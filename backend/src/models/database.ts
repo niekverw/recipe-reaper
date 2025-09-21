@@ -1,11 +1,8 @@
-import sqlite3 from 'sqlite3'
-import { promisify } from 'util'
-import { promises as fs } from 'fs'
-import { dirname } from 'path'
+import { Pool } from 'pg'
 
 export class Database {
   private static instance: Database
-  private db: sqlite3.Database | null = null
+  private pool: Pool | null = null
 
   private constructor() {}
 
@@ -16,181 +13,164 @@ export class Database {
     return Database.instance
   }
 
-  async initialize(dbPath: string = './data/recipes.db'): Promise<void> {
-    // Ensure data directory exists
-    const dataDir = dirname(dbPath)
-    try {
-      await fs.access(dataDir)
-    } catch {
-      await fs.mkdir(dataDir, { recursive: true })
+  async initialize(): Promise<void> {
+    const config = {
+      host: process.env.DB_HOST || 'localhost',
+      port: parseInt(process.env.DB_PORT || '5432'),
+      database: process.env.DB_NAME || 'recipeapp',
+      user: process.env.DB_USER || 'recipeapp_user',
+      password: process.env.DB_PASSWORD || 'recipeapp123',
+      max: 20, // Maximum number of clients in the pool
+      idleTimeoutMillis: 30000, // Close idle clients after 30 seconds
+      connectionTimeoutMillis: 2000, // Return an error after 2 seconds if connection could not be established
     }
-    return new Promise((resolve, reject) => {
-      this.db = new sqlite3.Database(dbPath, sqlite3.OPEN_READWRITE | sqlite3.OPEN_CREATE, (err) => {
-        if (err) {
-          reject(err)
-        } else {
-          console.log(`Connected to SQLite database: ${dbPath}`)
-          this.createTables().then(resolve).catch(reject)
-        }
-      })
-    })
+
+    this.pool = new Pool(config)
+
+    // Test the connection
+    try {
+      const client = await this.pool.connect()
+      console.log(`Connected to PostgreSQL database: ${config.database}`)
+      client.release()
+      await this.createTables()
+    } catch (error) {
+      console.error('Failed to connect to PostgreSQL:', error)
+      throw error
+    }
   }
 
   private async createTables(): Promise<void> {
-    // Users table
-    const createUsersTable = `
-      CREATE TABLE IF NOT EXISTS users (
-        id TEXT PRIMARY KEY,
-        email TEXT UNIQUE NOT NULL,
-        password_hash TEXT NOT NULL,
-        display_name TEXT NOT NULL,
-        household_id TEXT,
-        google_id TEXT UNIQUE,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (household_id) REFERENCES households(id)
-      )
-    `
-
-    // Households table
-    const createHouseholdsTable = `
-      CREATE TABLE IF NOT EXISTS households (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        invite_code TEXT UNIQUE,
-        created_by TEXT NOT NULL,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (created_by) REFERENCES users(id)
-      )
-    `
-
-    // Sessions table for express-session with connect-sqlite3
-    const createSessionsTable = `
-      CREATE TABLE IF NOT EXISTS sessions (
-        sid TEXT PRIMARY KEY,
-        sess TEXT NOT NULL,
-        expired INTEGER NOT NULL
-      )
-    `
-
-    const createRecipesTable = `
-      CREATE TABLE IF NOT EXISTS recipes (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        description TEXT NOT NULL,
-        prep_time_minutes INTEGER NOT NULL,
-        cook_time_minutes INTEGER,
-        total_time_minutes INTEGER,
-        servings INTEGER NOT NULL,
-        ingredients TEXT NOT NULL,
-        instructions TEXT NOT NULL,
-        image TEXT,
-        source_url TEXT,
-        is_public BOOLEAN DEFAULT true,
-        user_id TEXT,
-        household_id TEXT,
-        copied_from TEXT,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(id),
-        FOREIGN KEY (household_id) REFERENCES households(id),
-        FOREIGN KEY (copied_from) REFERENCES recipes(id)
-      )
-    `
-
-    // Add source_url column to existing tables if it doesn't exist
-    const addSourceUrlColumn = `
-      ALTER TABLE recipes ADD COLUMN source_url TEXT
-    `
-
-    // Add new time columns to existing tables if they don't exist
-    const addCookTimeColumn = `
-      ALTER TABLE recipes ADD COLUMN cook_time_minutes INTEGER
-    `
-
-    const addTotalTimeColumn = `
-      ALTER TABLE recipes ADD COLUMN total_time_minutes INTEGER
-    `
-
-    const addAiEnhancedNotesColumn = `
-      ALTER TABLE recipes ADD COLUMN ai_enhanced_notes TEXT
-    `
-
-    const addTagsColumn = `
-      ALTER TABLE recipes ADD COLUMN tags TEXT
-    `
-
-    const addCopiedFromColumn = `
-      ALTER TABLE recipes ADD COLUMN copied_from TEXT
-    `
+    const client = await this.pool!.connect()
 
     try {
-      // Create new tables first
-      await this.run(createUsersTable)
-      await this.run(createHouseholdsTable)
-      await this.run(createSessionsTable)
-      await this.run(createRecipesTable)
+      await client.query('BEGIN')
 
-      // Try to add the columns, but ignore errors if they already exist
-      await this.run(addSourceUrlColumn).catch(() => {})
-      await this.run(addCookTimeColumn).catch(() => {})
-      await this.run(addTotalTimeColumn).catch(() => {})
-      await this.run(addAiEnhancedNotesColumn).catch(() => {})
-      await this.run(addTagsColumn).catch(() => {})
-      await this.run(addCopiedFromColumn).catch(() => {})
-    } catch (error) {
-      // Column might already exist, check if it's a harmless error
-      if (!String(error).includes('duplicate column name')) {
-        throw error
+      // Households table (created first due to foreign key dependency)
+      const createHouseholdsTable = `
+        CREATE TABLE IF NOT EXISTS households (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          invite_code TEXT UNIQUE,
+          created_by TEXT NOT NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `
+
+      // Users table
+      const createUsersTable = `
+        CREATE TABLE IF NOT EXISTS users (
+          id TEXT PRIMARY KEY,
+          email TEXT UNIQUE NOT NULL,
+          password_hash TEXT NOT NULL,
+          display_name TEXT NOT NULL,
+          household_id TEXT,
+          google_id TEXT UNIQUE,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (household_id) REFERENCES households(id)
+        )
+      `
+
+      // Sessions table for express-session
+      const createSessionsTable = `
+        CREATE TABLE IF NOT EXISTS sessions (
+          sid TEXT PRIMARY KEY,
+          sess TEXT NOT NULL,
+          expire BIGINT NOT NULL
+        )
+      `
+
+      // Recipes table
+      const createRecipesTable = `
+        CREATE TABLE IF NOT EXISTS recipes (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          description TEXT NOT NULL,
+          prep_time_minutes INTEGER NOT NULL,
+          cook_time_minutes INTEGER,
+          total_time_minutes INTEGER,
+          servings INTEGER NOT NULL,
+          ingredients TEXT NOT NULL,
+          instructions TEXT NOT NULL,
+          image TEXT,
+          source_url TEXT,
+          is_public BOOLEAN DEFAULT true,
+          user_id TEXT,
+          household_id TEXT,
+          copied_from TEXT,
+          ai_enhanced_notes TEXT,
+          tags TEXT,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (user_id) REFERENCES users(id),
+          FOREIGN KEY (household_id) REFERENCES households(id),
+          FOREIGN KEY (copied_from) REFERENCES recipes(id)
+        )
+      `
+
+      // Create indexes for better performance
+      const createIndexes = [
+        'CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)',
+        'CREATE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id)',
+        'CREATE INDEX IF NOT EXISTS idx_recipes_user_id ON recipes(user_id)',
+        'CREATE INDEX IF NOT EXISTS idx_recipes_household_id ON recipes(household_id)',
+        'CREATE INDEX IF NOT EXISTS idx_recipes_is_public ON recipes(is_public)',
+        'CREATE INDEX IF NOT EXISTS idx_sessions_expire ON sessions(expire)'
+      ]
+
+      // Execute table creation
+      await client.query(createHouseholdsTable)
+      await client.query(createUsersTable)
+      await client.query(createSessionsTable)
+      await client.query(createRecipesTable)
+
+      // Create indexes
+      for (const indexQuery of createIndexes) {
+        await client.query(indexQuery)
       }
+
+      await client.query('COMMIT')
+      console.log('PostgreSQL tables and indexes created successfully')
+    } catch (error) {
+      await client.query('ROLLBACK')
+      console.error('Error creating tables:', error)
+      throw error
+    } finally {
+      client.release()
+    }
+  }
+
+  async query(text: string, params: any[] = []): Promise<any> {
+    if (!this.pool) throw new Error('Database not initialized')
+
+    const client = await this.pool.connect()
+    try {
+      const result = await client.query(text, params)
+      return result
+    } finally {
+      client.release()
     }
   }
 
   async run(sql: string, params: any[] = []): Promise<void> {
-    if (!this.db) throw new Error('Database not initialized')
-
-    return new Promise((resolve, reject) => {
-      this.db!.run(sql, params, (err) => {
-        if (err) reject(err)
-        else resolve()
-      })
-    })
+    await this.query(sql, params)
   }
 
   async get<T>(sql: string, params: any[] = []): Promise<T | undefined> {
-    if (!this.db) throw new Error('Database not initialized')
-
-    return new Promise((resolve, reject) => {
-      this.db!.get(sql, params, (err, row) => {
-        if (err) reject(err)
-        else resolve(row as T)
-      })
-    })
+    const result = await this.query(sql, params)
+    return result.rows[0] as T | undefined
   }
 
   async all<T>(sql: string, params: any[] = []): Promise<T[]> {
-    if (!this.db) throw new Error('Database not initialized')
-
-    return new Promise((resolve, reject) => {
-      this.db!.all(sql, params, (err, rows) => {
-        if (err) reject(err)
-        else resolve(rows as T[])
-      })
-    })
+    const result = await this.query(sql, params)
+    return result.rows as T[]
   }
 
   async close(): Promise<void> {
-    if (!this.db) return
-
-    return new Promise((resolve, reject) => {
-      this.db!.close((err) => {
-        if (err) reject(err)
-        else {
-          this.db = null
-          console.log('Database connection closed')
-          resolve()
-        }
-      })
-    })
+    if (this.pool) {
+      await this.pool.end()
+      this.pool = null
+      console.log('PostgreSQL connection pool closed')
+    }
   }
 }
