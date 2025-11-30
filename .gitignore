@@ -70,3 +70,5 @@ icons/*-generated.png
 CLAUDE.md
 DOCUMENTATION/
 .github/
+
+/scripts/backup/
