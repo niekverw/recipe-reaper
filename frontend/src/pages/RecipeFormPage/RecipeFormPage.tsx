@@ -1,0 +1,857 @@
+import { useState, useEffect, useRef, ChangeEvent, FormEvent } from 'react'
+import { useNavigate, useParams, useLocation } from 'react-router-dom'
+import { apiService, Recipe, CreateRecipeData } from '../../services/api'
+import { useAuth } from '../../contexts/AuthContext'
+import { IngredientHelper } from '../../utils/ingredientHelper'
+import { isOurUploadedImage, deleteUploadedImage } from '../../utils/imageUtils'
+import AlertBanner from '../../components/AlertBanner'
+import LayoutHeader from './components/LayoutHeader'
+import ImportRecipeCard from './components/ImportRecipeCard'
+import BasicInfoSection from './components/BasicInfoSection'
+import IngredientsSection from './components/IngredientsSection'
+import InstructionsSection from './components/InstructionsSection'
+import AdditionalDetailsSection from './components/AdditionalDetailsSection'
+import PrivacyAndTagsSection from './components/PrivacyAndTagsSection'
+import ActionButtons from './components/ActionButtons'
+import BottomActionBar from './components/BottomActionBar'
+import { useBookmarkletTip } from './hooks/useBookmarkletTip'
+import { RecipeFormData } from './types'
+import { BOOKMARKLET_HREF } from './constants/bookmarklet'
+
+function RecipeFormPage() {
+  const navigate = useNavigate()
+  const params = useParams<{ id?: string }>()
+  const rawId = params.id?.trim()
+  const id = rawId && rawId !== 'undefined' && rawId !== 'null' ? rawId : undefined
+  const location = useLocation()
+  const { user, household } = useAuth()
+  const isEdit = Boolean(id)
+  const copiedRecipe = location.state?.copiedRecipe as Recipe | undefined
+
+  const [formData, setFormData] = useState<RecipeFormData>({
+    name: '',
+    description: '',
+    ingredients: '',
+    instructions: '',
+    prepTimeMinutes: undefined,
+    cookTimeMinutes: undefined,
+    totalTimeMinutes: undefined,
+    servings: undefined,
+    image: '',
+    imageSizes: undefined,
+    sourceUrl: undefined,
+    tags: [],
+    isPublic: true,
+    language: user?.defaultTranslationLanguage || 'en'
+  })
+
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isLoadingRecipe, setIsLoadingRecipe] = useState(false)
+  const [availableTags, setAvailableTags] = useState<string[]>([])
+
+  const [nameExists, setNameExists] = useState(false)
+  const [isCheckingName, setIsCheckingName] = useState(false)
+  const [nameCheckDebounce, setNameCheckDebounce] = useState<NodeJS.Timeout | null>(null)
+  const [privacyMessage, setPrivacyMessage] = useState<string>('')
+  const [privacyError, setPrivacyError] = useState<string | null>(null)
+
+  const [importType, setImportType] = useState<'url' | 'text' | 'image'>('url')
+  const [importUrl, setImportUrl] = useState('')
+  const [importText, setImportText] = useState('')
+  const [importImage, setImportImage] = useState<File | null>(null)
+  const [isImporting, setIsImporting] = useState(false)
+  const [isImportingGemini, setIsImportingGemini] = useState(false)
+  const [isImportingImage, setIsImportingImage] = useState(false)
+  const [importError, setImportError] = useState<string | null>(null)
+  const [importLanguage, setImportLanguage] = useState<string | undefined>(user?.defaultTranslationLanguage)
+  const [hasManualImportLanguage, setHasManualImportLanguage] = useState(false)
+  const [isImportSettingsOpen, setIsImportSettingsOpen] = useState(false)
+  const [isUrlGeminiContextOpen, setIsUrlGeminiContextOpen] = useState(false)
+  const [urlGeminiContext, setUrlGeminiContext] = useState('')
+  const canImportFromUrl = Boolean(importUrl.trim())
+
+  const [uploadImageFile, setUploadImageFile] = useState<File | null>(null)
+  const [isUploadingImage, setIsUploadingImage] = useState(false)
+  const [previousImageUrl, setPreviousImageUrl] = useState<string>('')
+  const [formWasSubmitted, setFormWasSubmitted] = useState(false)
+  const [uploadedImages, setUploadedImages] = useState<string[]>([])
+  const [originalImageUrl, setOriginalImageUrl] = useState<string>('')
+
+  const importSettingsRef = useRef<HTMLDivElement | null>(null)
+  const hasAppliedQueryUrl = useRef(false)
+
+  const {
+    isBookmarkTipOpen,
+    setIsBookmarkTipOpen,
+    bookmarkCopyState,
+    setBookmarkCopyState,
+    bookmarkTipRef,
+    bookmarkButtonRef,
+    bookmarkTooltipStyle,
+    isSmallScreen
+  } = useBookmarkletTip()
+
+  const handleBookmarkletCopy = async () => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(BOOKMARKLET_HREF)
+      } else {
+        const textarea = document.createElement('textarea')
+        textarea.value = BOOKMARKLET_HREF
+        textarea.style.position = 'fixed'
+        textarea.style.top = '-9999px'
+        document.body.appendChild(textarea)
+        textarea.focus()
+        textarea.select()
+        document.execCommand('copy')
+        document.body.removeChild(textarea)
+      }
+      setBookmarkCopyState('copied')
+    } catch (copyError) {
+      console.error('Failed to copy bookmarklet', copyError)
+      setBookmarkCopyState('error')
+    }
+  }
+
+  useEffect(() => {
+    loadAvailableTags()
+
+    if (isEdit && id) {
+      loadRecipe(id)
+    } else if (copiedRecipe) {
+      setFormData({
+        name: copiedRecipe.name,
+        description: copiedRecipe.description,
+        ingredients: IngredientHelper.toTextareaFormat(copiedRecipe.ingredients),
+        instructions: copiedRecipe.instructions.join('\n'),
+        prepTimeMinutes: copiedRecipe.prepTimeMinutes,
+        cookTimeMinutes: copiedRecipe.cookTimeMinutes,
+        totalTimeMinutes: copiedRecipe.totalTimeMinutes,
+        servings: copiedRecipe.servings,
+        image: copiedRecipe.image || '',
+        imageSizes: copiedRecipe.imageSizes,
+        sourceUrl: copiedRecipe.sourceUrl,
+        tags: copiedRecipe.tags || [],
+        isPublic: false,
+        language: copiedRecipe.language || user?.defaultTranslationLanguage || 'en'
+      })
+      setPreviousImageUrl(copiedRecipe.image || '')
+      setOriginalImageUrl(copiedRecipe.image || '')
+    } else if (location.state?.importUrl) {
+      setImportUrl(location.state.importUrl)
+      setImportType('url')
+      handleImportUrl(location.state.importUrl)
+    } else if (location.state?.importText) {
+      setImportText(location.state.importText)
+      setImportType('text')
+      handleImportText(location.state.importText)
+    }
+  }, [isEdit, id, copiedRecipe, location.state])
+
+  useEffect(() => {
+    if (isEdit || hasAppliedQueryUrl.current) return
+
+    const params = new URLSearchParams(location.search)
+    const urlParam = params.get('url')?.trim()
+
+    if (!urlParam) return
+
+    hasAppliedQueryUrl.current = true
+    setImportType('url')
+    setImportUrl(urlParam)
+    setFormData(prev => {
+      if (prev.sourceUrl?.trim()) {
+        return prev
+      }
+      return {
+        ...prev,
+        sourceUrl: urlParam
+      }
+    })
+
+    handleImportUrl(urlParam)
+  }, [isEdit, location.search])
+
+  useEffect(() => {
+    if (formData.image !== previousImageUrl) {
+      setPreviousImageUrl(formData.image || '')
+    }
+  }, [formData.image, previousImageUrl])
+
+  useEffect(() => {
+    return () => {
+      if (!formWasSubmitted) {
+        uploadedImages.forEach(imageUrl => {
+          if (imageUrl !== formData.image && imageUrl !== originalImageUrl) {
+            deleteUploadedImage(imageUrl)
+          }
+        })
+      }
+    }
+  }, [formWasSubmitted, uploadedImages, formData.image, originalImageUrl])
+
+  useEffect(() => {
+    const normalizedDefault = user?.defaultTranslationLanguage || undefined
+
+    if (hasManualImportLanguage) {
+      if (importLanguage === normalizedDefault) {
+        setHasManualImportLanguage(false)
+      }
+      return
+    }
+
+    setImportLanguage(normalizedDefault)
+  }, [user?.defaultTranslationLanguage, hasManualImportLanguage, importLanguage])
+
+  useEffect(() => {
+    if (!isImportSettingsOpen) return
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (importSettingsRef.current && !importSettingsRef.current.contains(event.target as Node)) {
+        setIsImportSettingsOpen(false)
+      }
+    }
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsImportSettingsOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleEscape)
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [isImportSettingsOpen])
+
+  useEffect(() => {
+    if (importType !== 'url' && isUrlGeminiContextOpen) {
+      setIsUrlGeminiContextOpen(false)
+      setUrlGeminiContext('')
+    }
+  }, [importType, isUrlGeminiContextOpen])
+
+  const loadAvailableTags = async () => {
+    try {
+      const tags = await apiService.getAllTags()
+      setAvailableTags(tags)
+    } catch (loadError) {
+      console.error('Failed to load available tags:', loadError)
+    }
+  }
+
+  const loadRecipe = async (recipeId: string) => {
+    try {
+      setIsLoadingRecipe(true)
+      const recipe = await apiService.getRecipe(recipeId)
+
+      setFormData({
+        name: recipe.name,
+        description: recipe.description,
+        ingredients: IngredientHelper.toTextareaFormat(recipe.ingredients),
+        instructions: recipe.instructions.join('\n'),
+        prepTimeMinutes: recipe.prepTimeMinutes,
+        cookTimeMinutes: recipe.cookTimeMinutes,
+        totalTimeMinutes: recipe.totalTimeMinutes,
+        servings: recipe.servings,
+        image: recipe.image || '',
+        imageSizes: recipe.imageSizes,
+        sourceUrl: recipe.sourceUrl,
+        tags: recipe.tags || [],
+        isPublic: recipe.isPublic,
+        language: recipe.language || user?.defaultTranslationLanguage || 'en'
+      })
+      setPreviousImageUrl(recipe.image || '')
+      setOriginalImageUrl(recipe.image || '')
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Failed to load recipe')
+      console.error('Failed to load recipe:', loadError)
+    } finally {
+      setIsLoadingRecipe(false)
+    }
+  }
+
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target
+
+    let processedValue: string | number | undefined = value
+
+    if (name === 'image') {
+      const currentUrl = window.location
+      const hostname = currentUrl.hostname
+      const port = currentUrl.port || (currentUrl.protocol === 'https:' ? '443' : '80')
+      const frontendBaseUrl = `${currentUrl.protocol}//${hostname}:${port}`
+      const frontendBaseUrlWithoutPort = `${currentUrl.protocol}//${hostname}`
+
+      if (value.startsWith(`${frontendBaseUrl}/uploads/`) || value.startsWith(`${frontendBaseUrlWithoutPort}/uploads/`)) {
+        if (value.startsWith(`${frontendBaseUrl}/uploads/`)) {
+          processedValue = value.replace(frontendBaseUrl, '')
+        } else {
+          processedValue = value.replace(frontendBaseUrlWithoutPort, '')
+        }
+      }
+    } else if (
+      name === 'prepTimeMinutes' ||
+      name === 'cookTimeMinutes' ||
+      name === 'totalTimeMinutes' ||
+      name === 'servings'
+    ) {
+      processedValue = value === '' ? undefined : Number(value)
+    }
+
+    setFormData(prev => ({
+      ...prev,
+      [name]: processedValue,
+      ...(name === 'image' && !isOurUploadedImage(value) && { imageSizes: undefined })
+    }))
+
+    if (name === 'name' && value.trim() && !isEdit) {
+      checkNameAvailability(value.trim())
+    }
+  }
+
+  const handleImportUrl = async (url: string) => {
+    setImportUrl(url)
+    setImportType('url')
+    setIsImporting(true)
+    setImportError(null)
+
+    try {
+      const response = await apiService.scrapeRecipeFromUrl(url)
+      const recipeData = response.recipeData
+      setFormData(prev => ({
+        ...prev,
+        name: recipeData.name || '',
+        description: recipeData.description || '',
+        ingredients: recipeData.ingredients ? IngredientHelper.toTextareaFormat(recipeData.ingredients) : '',
+        instructions: recipeData.instructions ? recipeData.instructions.join('\n') : '',
+        prepTimeMinutes: recipeData.prepTimeMinutes,
+        servings: recipeData.servings,
+        image: recipeData.image || '',
+        sourceUrl: recipeData.sourceUrl || url
+      }))
+      setImportUrl('')
+    } catch (importErr) {
+      console.error('Failed to import recipe from URL:', importErr)
+      setImportError(importErr instanceof Error ? importErr.message : 'Failed to import recipe from URL. Please check the URL and try again.')
+    } finally {
+      setIsImporting(false)
+    }
+  }
+
+  const handleImportText = async (text: string) => {
+    setImportText(text)
+    setImportType('text')
+    setIsImporting(true)
+    setImportError(null)
+
+    try {
+      const response = await apiService.parseRecipeFromTextGemini(text)
+      const recipeData = response.recipeData
+      setFormData(prev => ({
+        ...prev,
+        name: recipeData.name || '',
+        description: recipeData.description || '',
+        ingredients: recipeData.ingredients ? IngredientHelper.toTextareaFormat(recipeData.ingredients) : '',
+        instructions: recipeData.instructions ? recipeData.instructions.join('\n') : '',
+        prepTimeMinutes: recipeData.prepTimeMinutes,
+        servings: recipeData.servings,
+        image: recipeData.image || '',
+        sourceUrl: recipeData.sourceUrl
+      }))
+      setImportText('')
+    } catch (importErr) {
+      console.error('Failed to parse recipe from text:', importErr)
+      setImportError(importErr instanceof Error ? importErr.message : 'Failed to parse recipe from text. Please try again.')
+    } finally {
+      setIsImporting(false)
+    }
+  }
+
+  const confirmOverwriteIfNeeded = () => {
+    const hasExistingData = formData.name.trim() || formData.description.trim() ||
+      formData.ingredients.trim() || formData.instructions.trim()
+
+    if (!hasExistingData) return true
+
+    return window.confirm('This will overwrite your current form data. Do you want to continue?')
+  }
+
+  const handleImportFromUrl = async () => {
+    const targetUrl = importUrl.trim()
+
+    if (!targetUrl) {
+      setImportError('Please enter a URL')
+      return
+    }
+
+    try {
+      setIsImporting(true)
+      setImportError(null)
+
+      const response = await apiService.scrapeRecipeFromUrl(
+        targetUrl,
+        importLanguage || undefined,
+        urlGeminiContext.trim() || undefined
+      )
+      const recipeData = response.recipeData
+
+      if (!confirmOverwriteIfNeeded()) return
+
+      const normalizedIngredients = recipeData.ingredients
+        ? IngredientHelper.toTextareaFormat(recipeData.ingredients)
+        : ''
+      const normalizedInstructions = recipeData.instructions
+        ? recipeData.instructions.join('\n')
+        : ''
+
+      setFormData(prev => ({
+        ...prev,
+        name: recipeData.name ?? '',
+        description: recipeData.description ?? '',
+        ingredients: normalizedIngredients,
+        instructions: normalizedInstructions,
+        prepTimeMinutes: recipeData.prepTimeMinutes,
+        cookTimeMinutes: recipeData.cookTimeMinutes,
+        totalTimeMinutes: recipeData.totalTimeMinutes,
+        servings: recipeData.servings,
+        image: recipeData.image || '',
+        imageSizes: undefined,
+        sourceUrl: recipeData.sourceUrl ?? targetUrl,
+        tags: prev.tags,
+        isPublic: prev.isPublic,
+        originalScrapedData: recipeData.originalScrapedData,
+        importAdditionalContext: recipeData.importAdditionalContext,
+        language: recipeData.language || prev.language
+      }))
+
+      setImportUrl('')
+    } catch (importErr) {
+      setImportError(importErr instanceof Error ? importErr.message : 'Failed to import recipe from URL')
+      console.error('Failed to import recipe:', importErr)
+    } finally {
+      setIsImporting(false)
+    }
+  }
+
+  const handleImportFromTextGemini = async () => {
+    if (!importText.trim()) {
+      setImportError('Please enter recipe text')
+      return
+    }
+
+    if (!confirmOverwriteIfNeeded()) return
+
+    try {
+      setIsImportingGemini(true)
+      setImportError(null)
+
+      const response = await apiService.parseRecipeFromTextGemini(
+        importText.trim(),
+        importLanguage || undefined
+      )
+      const recipeData = response.recipeData
+
+      setFormData(prev => ({
+        ...prev,
+        name: recipeData.name,
+        description: recipeData.description,
+        ingredients: recipeData.ingredients.join('\n'),
+        instructions: recipeData.instructions.join('\n'),
+        prepTimeMinutes: recipeData.prepTimeMinutes,
+        cookTimeMinutes: recipeData.cookTimeMinutes,
+        totalTimeMinutes: recipeData.totalTimeMinutes,
+        servings: recipeData.servings,
+        image: recipeData.image || '',
+        imageSizes: undefined,
+        sourceUrl: recipeData.sourceUrl,
+        tags: prev.tags,
+        isPublic: prev.isPublic,
+        originalTextInput: recipeData.originalTextInput,
+        importAdditionalContext: recipeData.importAdditionalContext,
+        language: recipeData.language || prev.language
+      }))
+
+      setImportText('')
+    } catch (importErr) {
+      setImportError(importErr instanceof Error ? importErr.message : 'Failed to parse recipe from text')
+      console.error('Failed to parse recipe:', importErr)
+    } finally {
+      setIsImportingGemini(false)
+    }
+  }
+
+  const handleImportFromImage = async () => {
+    if (!importImage) {
+      setImportError('Please select an image file')
+      return
+    }
+
+    if (!confirmOverwriteIfNeeded()) return
+
+    try {
+      setIsImportingImage(true)
+      setImportError(null)
+
+      const response = await apiService.parseRecipeFromImage(importImage, importLanguage || undefined)
+      const recipeData = response.recipeData
+
+      setFormData(prev => ({
+        ...prev,
+        name: recipeData.name,
+        description: recipeData.description,
+        ingredients: recipeData.ingredients.join('\n'),
+        instructions: recipeData.instructions.join('\n'),
+        prepTimeMinutes: recipeData.prepTimeMinutes,
+        cookTimeMinutes: recipeData.cookTimeMinutes,
+        totalTimeMinutes: recipeData.totalTimeMinutes,
+        servings: recipeData.servings,
+        image: recipeData.image || '',
+        imageSizes: undefined,
+        sourceUrl: recipeData.sourceUrl,
+        tags: prev.tags,
+        isPublic: prev.isPublic,
+        language: recipeData.language || prev.language
+      }))
+
+      setImportImage(null)
+      const fileInput = document.getElementById('import-image-file') as HTMLInputElement
+      if (fileInput) {
+        fileInput.value = ''
+      }
+    } catch (importErr) {
+      setImportError(importErr instanceof Error ? importErr.message : 'Failed to parse recipe from image')
+      console.error('Failed to parse recipe from image:', importErr)
+    } finally {
+      setIsImportingImage(false)
+    }
+  }
+
+  const handleImport = () => {
+    if (importType === 'url') {
+      handleImportFromUrl()
+    } else if (importType === 'text') {
+      handleImportFromTextGemini()
+    } else if (importType === 'image') {
+      handleImportFromImage()
+    }
+  }
+
+  const handleImageFileSelect = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      setUploadImageFile(file)
+
+      try {
+        setIsUploadingImage(true)
+        const response = await apiService.uploadImage(file)
+
+        setUploadedImages(prev => [...prev, response.imageUrl])
+
+        setFormData(prev => ({
+          ...prev,
+          image: response.imageUrl,
+          imageSizes: response.imageSizes
+        }))
+
+        setUploadImageFile(null)
+        e.target.value = ''
+      } catch (uploadErr) {
+        setError(uploadErr instanceof Error ? uploadErr.message : 'Failed to upload image')
+        console.error('Failed to upload image:', uploadErr)
+      } finally {
+        setIsUploadingImage(false)
+      }
+    }
+  }
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setError(null)
+
+    if (!formData.name.trim()) {
+      setError('Recipe name is required')
+      return
+    }
+
+    if (!formData.description.trim()) {
+      setError('Description is required')
+      return
+    }
+
+    if (!formData.ingredients.trim()) {
+      setError('Ingredients are required')
+      return
+    }
+
+    if (!formData.instructions.trim()) {
+      setError('Instructions are required')
+      return
+    }
+
+    if (!formData.language?.trim()) {
+      setError('Recipe language is required')
+      return
+    }
+
+    if (!user) {
+      setError('You must be logged in to save recipes')
+      return
+    }
+
+    if (formData.isPublic && formData.name.trim()) {
+      try {
+        const result = await apiService.checkRecipeName(formData.name.trim(), isEdit ? id : undefined)
+        if (result.exists) {
+          const message = `Cannot save recipe as public: A public recipe with the name "${formData.name.trim()}" already exists.`
+          setError(message)
+          setPrivacyError(message)
+          return
+        }
+      } catch (nameErr) {
+        console.error('Failed to check recipe name:', nameErr)
+        setError('Failed to validate recipe name. Please try again.')
+        return
+      }
+    }
+
+    try {
+      setLoading(true)
+
+      const recipeData: CreateRecipeData = {
+        name: formData.name.trim(),
+        description: formData.description.trim(),
+        ingredients: IngredientHelper.parseFromTextarea(formData.ingredients),
+        instructions: formData.instructions
+          .split('\n')
+          .map(line => line.trim())
+          .filter(line => line.length > 0),
+        prepTimeMinutes: formData.prepTimeMinutes,
+        cookTimeMinutes: formData.cookTimeMinutes,
+        totalTimeMinutes: formData.totalTimeMinutes,
+        servings: formData.servings,
+        image: formData.image?.trim() || '',
+        imageSizes: formData.imageSizes,
+        sourceUrl: formData.sourceUrl?.trim() || '',
+        tags: formData.tags,
+        isPublic: formData.isPublic,
+        householdId: household?.id,
+        originalScrapedData: formData.originalScrapedData,
+        originalTextInput: formData.originalTextInput,
+        importAdditionalContext: formData.importAdditionalContext,
+        language: formData.language.trim()
+      }
+
+      let savedRecipe: Recipe
+      if (isEdit && id) {
+        savedRecipe = await apiService.updateRecipe(id, recipeData)
+      } else {
+        savedRecipe = await apiService.createRecipe(recipeData)
+      }
+
+      setFormWasSubmitted(true)
+
+      uploadedImages.forEach(imageUrl => {
+        if (imageUrl !== savedRecipe.image && imageUrl !== originalImageUrl) {
+          deleteUploadedImage(imageUrl)
+        }
+      })
+
+      navigate(`/recipe/${savedRecipe.id}`)
+    } catch (submitErr) {
+      setError(submitErr instanceof Error ? submitErr.message : `Failed to ${isEdit ? 'update' : 'create'} recipe`)
+      console.error(`Failed to ${isEdit ? 'update' : 'create'} recipe:`, submitErr)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handlePrivacyChange = async (isPublic: boolean) => {
+    if (isPublic && formData.name.trim()) {
+      try {
+        const result = await apiService.checkRecipeName(formData.name.trim(), isEdit ? id : undefined)
+        if (result.exists) {
+          setPrivacyError(`Cannot make recipe public: A public recipe with the name "${formData.name.trim()}" already exists.`)
+          return
+        }
+      } catch (privacyErr) {
+        console.error('Failed to check recipe name:', privacyErr)
+      }
+    }
+
+    setFormData(prev => ({ ...prev, isPublic }))
+    setPrivacyError(null)
+  }
+
+  const checkNameAvailability = async (name: string) => {
+    if (nameCheckDebounce) {
+      clearTimeout(nameCheckDebounce)
+    }
+
+    const timeoutId = setTimeout(async () => {
+      try {
+        setIsCheckingName(true)
+        const result = await apiService.checkRecipeName(name, isEdit ? id : undefined)
+        setNameExists(result.exists)
+
+        if (result.exists && formData.isPublic) {
+          setFormData(prev => ({ ...prev, isPublic: false }))
+          setPrivacyMessage(
+            `A public recipe with the name "${name}" already exists. ` +
+            'This recipe has been automatically set to private to avoid duplicates.'
+          )
+        } else if (!result.exists && !formData.isPublic && !copiedRecipe) {
+          setPrivacyMessage(
+            `The name "${name}" is unique! Consider making this recipe public to share with the community.`
+          )
+        } else {
+          setPrivacyMessage('')
+        }
+      } catch (nameErr) {
+        console.error('Failed to check recipe name:', nameErr)
+        setNameExists(false)
+        setPrivacyMessage('')
+      } finally {
+        setIsCheckingName(false)
+      }
+    }, 500)
+
+    setNameCheckDebounce(timeoutId)
+  }
+
+  const handleCancel = () => {
+    navigate(isEdit && id ? `/recipe/${id}` : '/')
+  }
+
+  if (isEdit && isLoadingRecipe) {
+    return (
+      <div className="px-4 py-8 max-w-3xl mx-auto">
+        <div className="text-center py-20">
+          <div className="w-8 h-8 border-4 border-gray-300 border-t-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-400">Loading recipe...</p>
+        </div>
+      </div>
+    )
+  }
+
+  const isFormValid = Boolean(
+    formData.name.trim() &&
+    formData.description.trim() &&
+    formData.ingredients.trim() &&
+    formData.instructions.trim() &&
+    formData.language?.trim()
+  )
+
+  const canShowFloatingActions = Boolean(user && isFormValid && !loading)
+
+  return (
+    <div className="px-4 py-6 max-w-3xl mx-auto pb-20">
+      <LayoutHeader isEdit={isEdit} onBack={handleCancel} />
+
+      {error && (
+        <AlertBanner
+          variant="error"
+          description={error}
+          onDismiss={() => setError(null)}
+        />
+      )}
+
+      {!isEdit && !copiedRecipe && (
+        <ImportRecipeCard
+          importType={importType}
+          setImportType={setImportType}
+          importUrl={importUrl}
+          setImportUrl={setImportUrl}
+          importText={importText}
+          setImportText={setImportText}
+          importImage={importImage}
+          setImportImage={setImportImage}
+          importLanguage={importLanguage}
+          setImportLanguage={setImportLanguage}
+          hasManualImportLanguage={hasManualImportLanguage}
+          setHasManualImportLanguage={setHasManualImportLanguage}
+          isImportSettingsOpen={isImportSettingsOpen}
+          setIsImportSettingsOpen={setIsImportSettingsOpen}
+          importSettingsRef={importSettingsRef}
+          isUrlGeminiContextOpen={isUrlGeminiContextOpen}
+          setIsUrlGeminiContextOpen={setIsUrlGeminiContextOpen}
+          urlGeminiContext={urlGeminiContext}
+          setUrlGeminiContext={setUrlGeminiContext}
+          canImportFromUrl={canImportFromUrl}
+          isImporting={isImporting}
+          isImportingGemini={isImportingGemini}
+          isImportingImage={isImportingImage}
+          handleImport={handleImport}
+          handleImportFromTextGemini={handleImportFromTextGemini}
+          handleImportFromImage={handleImportFromImage}
+          importError={importError}
+          setImportError={setImportError}
+          isSmallScreen={isSmallScreen}
+          isBookmarkTipOpen={isBookmarkTipOpen}
+          setIsBookmarkTipOpen={setIsBookmarkTipOpen}
+          bookmarkCopyState={bookmarkCopyState}
+          handleBookmarkletCopy={handleBookmarkletCopy}
+          bookmarkTooltipStyle={bookmarkTooltipStyle}
+          bookmarkTipRef={bookmarkTipRef}
+          bookmarkButtonRef={bookmarkButtonRef}
+        />
+      )}
+
+      <form id="recipe-form" onSubmit={handleSubmit} className="space-y-6">
+        <BasicInfoSection
+          formData={formData}
+          onChange={handleInputChange}
+          nameExists={nameExists}
+          isCheckingName={isCheckingName}
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <IngredientsSection formData={formData} onChange={handleInputChange} />
+          <InstructionsSection formData={formData} onChange={handleInputChange} />
+        </div>
+
+        <AdditionalDetailsSection
+          formData={formData}
+          onChange={handleInputChange}
+          onImageFileSelect={handleImageFileSelect}
+          isUploadingImage={isUploadingImage}
+          uploadImageFile={uploadImageFile}
+        />
+
+        <PrivacyAndTagsSection
+          formData={formData}
+          onPrivacyChange={handlePrivacyChange}
+          privacyError={privacyError}
+          setPrivacyError={setPrivacyError}
+          privacyMessage={privacyMessage}
+          availableTags={availableTags}
+          onTagsChange={(tags) => setFormData(prev => ({ ...prev, tags }))}
+          loading={loading}
+          user={user}
+          household={household}
+        />
+
+        {!canShowFloatingActions && (
+          <ActionButtons
+            loading={loading}
+            isEdit={isEdit}
+            onCancel={handleCancel}
+          />
+        )}
+      </form>
+
+      <BottomActionBar
+        loading={loading}
+        isEdit={isEdit}
+        isFormValid={isFormValid}
+        onCancel={handleCancel}
+      />
+    </div>
+  )
+}
+
+export default RecipeFormPage
