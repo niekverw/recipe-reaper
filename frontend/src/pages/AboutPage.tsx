@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 const steps = [
@@ -12,12 +12,49 @@ const bookmarkletHref = "javascript:(function(){const target='https://recipereap
 
 function AboutPage() {
   const bookmarkletLinkRef = useRef<HTMLAnchorElement | null>(null)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle')
 
   useEffect(() => {
     if (bookmarkletLinkRef.current) {
       bookmarkletLinkRef.current.setAttribute('href', bookmarkletHref)
     }
   }, [])
+
+  const handleCopyBookmarklet = async () => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(bookmarkletHref)
+      } else {
+        const textarea = document.createElement('textarea')
+        textarea.value = bookmarkletHref
+        textarea.style.position = 'fixed'
+        textarea.style.top = '-9999px'
+        document.body.appendChild(textarea)
+        textarea.focus()
+        textarea.select()
+        document.execCommand('copy')
+        document.body.removeChild(textarea)
+      }
+      setCopyState('copied')
+      setTimeout(() => setCopyState('idle'), 3000)
+    } catch (err) {
+      console.error('Failed to copy bookmarklet', err)
+      setCopyState('error')
+      setTimeout(() => setCopyState('idle'), 3000)
+    }
+  }
+
+  const highlightBookmarkletCode = () => {
+    if (typeof window === 'undefined') return
+    const node = document.getElementById('bookmarklet-code')
+    if (!node) return
+    const selection = window.getSelection()
+    if (!selection) return
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    selection.removeAllRanges()
+    selection.addRange(range)
+  }
 
   return (
     <div className="px-4 py-8 max-w-3xl mx-auto space-y-6">
@@ -29,9 +66,9 @@ function AboutPage() {
       </div>
 
       <section className="rounded-2xl border border-blue-200 bg-white/80 p-6 shadow-sm dark:border-blue-900/40 dark:bg-gray-900/40 backdrop-blur">
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">Bookmarklet (Works in Any Browser)</h2>
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">Bookmarklet Shortcut (Any Browser)</h2>
         <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
-          The quickest way to “reap” a recipe is this bookmarklet. Drag the button below to your bookmarks bar (or create a bookmark and paste the code). Whenever you hit a tasty page, click the bookmark and Recipe Reaper opens the Add Recipe screen with the URL already filled in.
+          Add this bookmarklet once and you can send any recipe straight into Recipe Reaper with a single tap. On desktop, drag the button below into your bookmarks bar. On mobile, copy the bookmarklet, create a new bookmark, and paste the code into the URL field.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <a
@@ -39,13 +76,34 @@ function AboutPage() {
             href="#"
             className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-500"
           >
-            Reap this recipe (bookmarklet)
+            Reap current page
+            <span className="text-[0.65rem] uppercase tracking-wide rounded-full bg-white/20 px-2 py-0.5">
+              Bookmarklet
+            </span>
           </a>
-          <code className="text-xs bg-gray-100 dark:bg-gray-800 rounded-md px-2 py-1 text-gray-700 dark:text-gray-200 overflow-x-auto">
-            {bookmarkletHref}
-          </code>
+          <button
+            type="button"
+            onClick={handleCopyBookmarklet}
+            className="inline-flex items-center gap-2 rounded-full border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-600 dark:text-blue-100 dark:hover:bg-blue-900/40"
+          >
+            {copyState === 'copied' ? 'Copied!' : 'Copy bookmarklet'}
+          </button>
         </div>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-3">Tip: Right-click the button → “Bookmark Link”, or drag it to your bookmarks bar.</p>
+        <div className="mt-3 w-full rounded-xl border border-dashed border-blue-200 bg-white/70 p-3 text-xs text-gray-700 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-100">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-semibold uppercase tracking-wide text-[0.65rem] text-blue-900 dark:text-blue-100">Bookmarklet code</span>
+            <span className="text-[0.65rem] text-gray-500 dark:text-gray-300">Tap to select</span>
+          </div>
+          <pre
+            className="whitespace-pre-wrap break-all font-mono text-[0.7rem]"
+            onClick={highlightBookmarkletCode}
+          >
+            <code id="bookmarklet-code">{bookmarkletHref}</code>
+          </pre>
+        </div>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-3">
+          Tip: On desktop, drag the button into your bookmarks bar. On mobile, tap “Copy bookmarklet”, create a new bookmark, and replace its URL with the copied code.
+        </p>
       </section>
 
       <section className="rounded-2xl border border-violet-200 bg-white/80 p-6 shadow-sm dark:border-violet-900/40 dark:bg-gray-900/40 backdrop-blur">

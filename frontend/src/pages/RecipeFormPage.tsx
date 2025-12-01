@@ -19,6 +19,8 @@ import {
   MinusIcon
 } from '@heroicons/react/24/outline'
 
+const BOOKMARKLET_HREF = "javascript:(function(){const target='https://recipereaper.app/add-recipe?url='+encodeURIComponent(window.location.href);window.open(target,'_blank');})();"
+
 interface RecipeFormData {
   name: string
   description: string
@@ -99,6 +101,13 @@ function RecipeFormPage() {
   const [isUrlGeminiContextOpen, setIsUrlGeminiContextOpen] = useState(false)
   const [urlGeminiContext, setUrlGeminiContext] = useState('')
   const canImportFromUrl = Boolean(importUrl.trim())
+  const [isBookmarkTipOpen, setIsBookmarkTipOpen] = useState(false)
+  const [bookmarkCopyState, setBookmarkCopyState] = useState<'idle' | 'copied' | 'error'>('idle')
+  const [bookmarkTipPosition, setBookmarkTipPosition] = useState<{ top: number; left: number } | null>(null)
+  const [isSmallScreen, setIsSmallScreen] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return window.matchMedia('(max-width: 639px)').matches
+  })
 
   // Image upload state (for upload button next to Image URL)
   const [uploadImageFile, setUploadImageFile] = useState<File | null>(null)
@@ -109,6 +118,30 @@ function RecipeFormPage() {
   const [originalImageUrl, setOriginalImageUrl] = useState<string>('')
   const importSettingsRef = useRef<HTMLDivElement | null>(null)
   const hasAppliedQueryUrl = useRef(false)
+  const bookmarkTipRef = useRef<HTMLDivElement | null>(null)
+  const bookmarkButtonRef = useRef<HTMLButtonElement | null>(null)
+
+  const handleBookmarkletCopy = async () => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(BOOKMARKLET_HREF)
+      } else {
+        const textarea = document.createElement('textarea')
+        textarea.value = BOOKMARKLET_HREF
+        textarea.style.position = 'fixed'
+        textarea.style.top = '-9999px'
+        document.body.appendChild(textarea)
+        textarea.focus()
+        textarea.select()
+        document.execCommand('copy')
+        document.body.removeChild(textarea)
+      }
+      setBookmarkCopyState('copied')
+    } catch (error) {
+      console.error('Failed to copy bookmarklet', error)
+      setBookmarkCopyState('error')
+    }
+  }
 
   useEffect(() => {
     // Load available tags
@@ -198,6 +231,73 @@ function RecipeFormPage() {
       }
     }
   }, [formWasSubmitted, uploadedImages, formData.image, originalImageUrl])
+
+  useEffect(() => {
+    if (!isBookmarkTipOpen) return
+
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      if (bookmarkTipRef.current && !bookmarkTipRef.current.contains(event.target as Node)) {
+        setIsBookmarkTipOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('touchstart', handleClickOutside)
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('touchstart', handleClickOutside)
+    }
+  }, [isBookmarkTipOpen])
+
+  useEffect(() => {
+    if (!isBookmarkTipOpen) {
+      setBookmarkCopyState('idle')
+    }
+  }, [isBookmarkTipOpen])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    const mediaQuery = window.matchMedia('(max-width: 639px)')
+
+    const handleChange = (event: MediaQueryListEvent | MediaQueryList) => {
+      setIsSmallScreen(event.matches)
+    }
+
+    handleChange(mediaQuery)
+
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', handleChange)
+      return () => mediaQuery.removeEventListener('change', handleChange)
+    }
+
+    mediaQuery.addListener(handleChange)
+    return () => mediaQuery.removeListener(handleChange)
+  }, [])
+
+  useEffect(() => {
+    if (!isBookmarkTipOpen || !isSmallScreen) return
+
+    const updatePosition = () => {
+      if (!bookmarkButtonRef.current) return
+      const rect = bookmarkButtonRef.current.getBoundingClientRect()
+      setBookmarkTipPosition({
+        top: rect.bottom + 12,
+        left: rect.left + rect.width / 2
+      })
+    }
+
+    updatePosition()
+
+    window.addEventListener('scroll', updatePosition, true)
+    window.addEventListener('resize', updatePosition)
+
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true)
+      window.removeEventListener('resize', updatePosition)
+    }
+  }, [isBookmarkTipOpen, isSmallScreen])
 
   useEffect(() => {
     const normalizedDefault = user?.defaultTranslationLanguage || undefined
@@ -863,6 +963,11 @@ function RecipeFormPage() {
   )
 
   const canShowFloatingActions = Boolean(user && isFormValid && !loading)
+  const bookmarkTooltipStyle = isSmallScreen && bookmarkTipPosition
+    ? {
+        top: bookmarkTipPosition.top
+      }
+    : undefined
 
   return (
     <div className="px-4 py-6 max-w-3xl mx-auto pb-20">
@@ -1013,11 +1118,95 @@ function RecipeFormPage() {
           {/* Import Content */}
           {importType === 'url' ? (
             <>
-              <h3 className="text-base font-semibold text-blue-900 dark:text-blue-100 mb-2">
-                Import from URL
-              </h3>
               <p className="text-sm text-blue-700 dark:text-blue-300 mb-4">
                 Paste a recipe URL to automatically fill in the form with recipe data from supported websites.
+                <span className="inline-block ml-2 relative align-middle" ref={bookmarkTipRef}>
+                  <button
+                    type="button"
+                    ref={bookmarkButtonRef}
+                    onClick={() => setIsBookmarkTipOpen(prev => !prev)}
+                    aria-expanded={isBookmarkTipOpen}
+                    aria-haspopup="dialog"
+                    className="p-1 rounded-full text-blue-800 dark:text-blue-100 hover:bg-blue-100/80 dark:hover:bg-blue-900/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    title="How to use the bookmarklet"
+                  >
+                    <span className="sr-only">How to bookmark import shortcut</span>
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12A9 9 0 113 12a9 9 0 0118 0z" />
+                    </svg>
+                  </button>
+                  {isBookmarkTipOpen && (
+                    <div
+                      role="dialog"
+                      aria-label="Bookmark instructions"
+                      className={`${isSmallScreen
+                        ? 'fixed left-1/2 -translate-x-1/2 px-4 w-[calc(100vw-2rem)] max-w-sm'
+                        : 'absolute right-0 mt-2 w-72'} z-20 max-w-[90vw] rounded-lg border border-blue-200 bg-white p-3 text-sm shadow-lg dark:border-blue-700 dark:bg-blue-950`}
+                      style={bookmarkTooltipStyle}
+                    >
+                      <p className="text-xs font-semibold uppercase tracking-wide text-blue-900 dark:text-blue-100 mb-1">Quick tip</p>
+                      <p className="text-xs text-blue-800 dark:text-blue-100 mb-2">
+                        Add a bookmarklet so this page opens pre-filled with the recipe you're viewing.
+                      </p>
+                      <label className="text-[0.65rem] font-semibold text-blue-900 dark:text-blue-100 mb-1 block" htmlFor="bookmarklet-snippet">
+                        Bookmarklet code
+                      </label>
+                      <textarea
+                        id="bookmarklet-snippet"
+                        readOnly
+                        value={BOOKMARKLET_HREF}
+                        className="w-full rounded-md border border-blue-100 bg-blue-50/60 p-2 text-[0.65rem] font-mono text-blue-900 dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-100 break-all"
+                        rows={3}
+                        onFocus={(e) => e.target.select()}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleBookmarkletCopy}
+                        className="mt-2 w-full rounded-md bg-blue-600 px-2 py-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-70"
+                      >
+                        {bookmarkCopyState === 'copied' ? 'Copied!' : 'Copy bookmarklet' }
+                      </button>
+                      {bookmarkCopyState === 'error' && (
+                        <p className="mt-1 text-[0.65rem] text-red-600 dark:text-red-400">
+                          Copy failed. Manually select the code above and copy it.
+                        </p>
+                      )}
+                      <div className="mt-3 border-t border-blue-100 pt-3 dark:border-blue-700">
+                        <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-blue-900 dark:text-blue-100 mb-1">
+                          Mobile steps
+                        </p>
+                        <ol className="list-decimal list-inside space-y-1 text-[0.7rem] text-blue-900 dark:text-blue-100">
+                          <li>Tap “Copy bookmarklet” above.</li>
+                          <li>Open your browser menu and choose “Add Bookmark” (or “Add to Home Screen”).</li>
+                          <li>Edit the saved bookmark, paste the copied code into the URL field, and save.</li>
+                          <li>Use that bookmark whenever you want to send the current recipe here.</li>
+                        </ol>
+                      </div>
+                      <div className="mt-3 border-t border-blue-100 pt-3 dark:border-blue-700">
+                        <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-blue-900 dark:text-blue-100 mb-1">
+                          Desktop quick add
+                        </p>
+                        <p className="text-[0.7rem] text-blue-900 dark:text-blue-100">
+                          Drag the{' '}
+                          <a
+                            href={BOOKMARKLET_HREF}
+                            className="underline decoration-dashed underline-offset-2"
+                          >
+                            Reap Recipe bookmarklet
+                          </a>{' '}
+                          to your bookmarks bar. When you are on a recipe, click it to jump here with the URL pre-filled.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsBookmarkTipOpen(false)}
+                        className="mt-3 w-full rounded-md border border-blue-200/60 px-2 py-1 text-xs font-semibold text-blue-900 hover:bg-blue-50 dark:border-blue-600 dark:text-blue-100 dark:hover:bg-blue-800"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  )}
+                </span>
               </p>
               <div className="flex flex-col gap-3">
                 <div className="flex gap-3">

@@ -13,7 +13,7 @@ function AddRecipePage() {
 
   return (
     <div className="px-4 py-6 max-w-3xl mx-auto space-y-6">
-      <div className="text-center">
+      <div className="text-center space-y-3">
         <h1
           className="text-2xl font-normal tracking-tight mb-1"
           style={{
