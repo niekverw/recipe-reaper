@@ -9,6 +9,9 @@ const isTestEnvironment = () => {
   return process.env.NODE_ENV === 'test'
 }
 
+// Normalize ALLOW_PUBLIC_API to a boolean (case-insensitive)
+const allowPublicApi = String(process.env.ALLOW_PUBLIC_API || '').toLowerCase() === 'true'
+
 const conditionalAuth = (middleware: any) =>
   isTestEnvironment() ? optionalAuth : middleware
 
@@ -39,21 +42,21 @@ export const recipeRoutes = Router()
 
 // GET /api/recipes - List recipes with optional filters
 // In production, require auth unless ALLOW_PUBLIC_API=true
-const recipeListAuth = process.env.NODE_ENV === 'production' && process.env.ALLOW_PUBLIC_API !== 'true'
+const recipeListAuth = process.env.NODE_ENV === 'production' && !allowPublicApi
   ? requireAuth
   : optionalAuth
 recipeRoutes.get('/', recipeListAuth, recipeController.getRecipes)
 
 // GET /api/recipes/tags - Get all unique tags
 // In production, require auth unless ALLOW_PUBLIC_API=true
-const tagsAuth = process.env.NODE_ENV === 'production' && process.env.ALLOW_PUBLIC_API !== 'true'
+const tagsAuth = process.env.NODE_ENV === 'production' && !allowPublicApi
   ? requireAuth
   : (req: Request, res: Response, next: NextFunction) => next() // no auth required
 recipeRoutes.get('/tags', tagsAuth, recipeController.getAllTags)
 
 // GET /api/recipes/check-name - Check if recipe name exists in public recipes
 // In production, require auth unless ALLOW_PUBLIC_API=true
-const checkNameAuth = process.env.NODE_ENV === 'production' && process.env.ALLOW_PUBLIC_API !== 'true'
+const checkNameAuth = process.env.NODE_ENV === 'production' && !allowPublicApi
   ? requireAuth
   : (req: Request, res: Response, next: NextFunction) => next() // no auth required
 recipeRoutes.get('/check-name', checkNameAuth, recipeController.checkRecipeName)

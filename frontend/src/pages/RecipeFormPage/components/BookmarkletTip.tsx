@@ -75,7 +75,7 @@ const BookmarkletTip = ({
         )}
         <div className="mt-3 border-t border-blue-100 pt-3 dark:border-blue-700">
           <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-blue-900 dark:text-blue-100 mb-1">
-            Mobile steps
+            Steps to Install Bookmarklet
           </p>
           <ol className="list-decimal list-inside space-y-1 text-[0.7rem] text-blue-900 dark:text-blue-100">
                           <li>Tap "Copy bookmarklet" above.</li>
@@ -84,21 +84,23 @@ const BookmarkletTip = ({
             <li>Use that bookmark whenever you want to send the current recipe here.</li>
           </ol>
         </div>
-        <div className="mt-3 border-t border-blue-100 pt-3 dark:border-blue-700">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-blue-900 dark:text-blue-100 mb-1">
-            Desktop quick add
-          </p>
-          <p className="text-[0.7rem] text-blue-900 dark:text-blue-100">
-            Drag the{' '}
-            <a
-              href={BOOKMARKLET_HREF}
-              className="underline decoration-dashed underline-offset-2"
-            >
-              Reap Recipe bookmarklet
-            </a>{' '}
-            to your bookmarks bar. When you are on a recipe, click it to jump here with the URL pre-filled.
-          </p>
-        </div>
+        {!isSmallScreen && (
+          <div className="mt-3 border-t border-blue-100 pt-3 dark:border-blue-700">
+            <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-blue-900 dark:text-blue-100 mb-1">
+              Desktop quick add
+            </p>
+            <p className="text-[0.7rem] text-blue-900 dark:text-blue-100">
+              Drag the{' '}
+              <a
+                href={BOOKMARKLET_HREF}
+                className="underline decoration-dashed underline-offset-2"
+              >
+                Reap Recipe bookmarklet
+              </a>{' '}
+              to your bookmarks bar. When you are on a recipe, click it to jump here with the URL pre-filled (may not work on all browsers like Safari).
+            </p>
+          </div>
+        )}
         <button
           type="button"
           onClick={onToggle}

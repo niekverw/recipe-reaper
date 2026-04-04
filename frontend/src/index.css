@@ -19,7 +19,6 @@ html {
   width: 100vw;
   max-width: 100vw;
   overflow-x: hidden;
-  overscroll-behavior: none;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -33,7 +32,6 @@ body {
   width: 100vw;
   max-width: 100vw;
   overflow-x: hidden;
-  overscroll-behavior: none;
   transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
 }
 

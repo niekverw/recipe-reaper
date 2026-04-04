@@ -59,6 +59,8 @@ const parsePositiveInt = (value: string | undefined, fallback: number): number =
 }
 
 const isProduction = process.env.NODE_ENV === 'production'
+// Normalize ALLOW_PUBLIC_API to a boolean (case-insensitive)
+const allowPublicApi = String(process.env.ALLOW_PUBLIC_API || '').toLowerCase() === 'true'
 
 const apiRateLimitWindowMs = parsePositiveInt(process.env.API_RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000)
 const apiRateLimitMaxRequests = parsePositiveInt(
@@ -77,9 +79,7 @@ const notFoundRateLimitMax = parsePositiveInt(
   isProduction ? 10 : 50
 )
 
-const sessionMaxAgeDays = parsePositiveInt(process.env.SESSION_MAX_AGE_DAYS, 30)
-const sessionMaxAgeMs = sessionMaxAgeDays * 24 * 60 * 60 * 1000
-const sessionMaxAgeSeconds = Math.floor(sessionMaxAgeMs / 1000)
+const sessionMaxAgeMs = 400 * 24 * 60 * 60 * 1000 // 400 days (browser max)
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -178,7 +178,7 @@ app.use(session({
     conString: `postgresql://${process.env.DB_USER || 'recipeapp_user'}:${process.env.DB_PASSWORD || 'recipeapp123'}@${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || '5432'}/${process.env.DB_NAME || 'recipeapp'}`,
     tableName: 'session',
     createTableIfMissing: true,
-    ttl: sessionMaxAgeSeconds
+    ttl: 400 * 24 * 60 * 60 // 400 days (browser max)
   }),
   secret: process.env.SESSION_SECRET || 'your-secret-key-change-this-in-production',
   resave: false,
@@ -198,6 +198,11 @@ app.use(passport.session())
 
 const requireSignedInForApi = (req: Request, res: Response, next: NextFunction) => {
   if (req.path.startsWith('/auth')) {
+    return next()
+  }
+
+  // Allow unauthenticated access to public recipe endpoints when enabled
+  if (allowPublicApi && req.method === 'GET' && req.path.startsWith('/recipes')) {
     return next()
   }
 
@@ -268,7 +273,7 @@ app.use('/api/households', householdRoutes)
 app.use('/api/shopping-list', shoppingListRoutes)
 
 // Only serve public API routes if explicitly enabled
-if (process.env.ALLOW_PUBLIC_API === 'true') {
+if (allowPublicApi) {
   console.log('Public API access enabled')
 } else {
   console.log('Public API access restricted - authentication required for most endpoints')
