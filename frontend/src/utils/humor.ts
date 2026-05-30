@@ -7,7 +7,9 @@ const GENERAL_HUMOR = [
   '"Making cooking less grim, one recipe at a time."',
   '"Reaping recipes, not regrets."',
   '🎵 Don’t fear the recipe reaper 🎵',
-  '"The only thing we\'re killing is your hunger."'
+  '"The only thing we\'re killing is your hunger."',
+  '"Putting the \'die\' back in \'diet\'."',
+  '"The only thing more certain than death and taxes? Your hunger."'
 ] as const
 
 const LOADING_HUMOR = [
@@ -28,9 +30,11 @@ const SHOPPING_LIST_HUMOR = [
 
 const SETTINGS_HUMOR = [
   '"Tending to the mortal coil... and your account settings."',
+  '"The bureaucracy of the afterlife starts here."',
   '"Even reapers have paperwork. Manage your details here."',
   '"Configure your coven... I mean, household."',
-  '"The Reaper\'s Ledger: Manage your profile, account, and household."'
+  '"The Reaper\'s Ledger: Manage your profile, account, and household."',
+  '"Admin Hell: where even reapers manage their affairs."'
 ] as const
 
 const ALL_HUMOR = [...GENERAL_HUMOR, ...LOADING_HUMOR, ...SHOPPING_LIST_HUMOR, ...SETTINGS_HUMOR] as const
