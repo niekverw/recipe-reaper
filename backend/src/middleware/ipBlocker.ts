@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { PostgreSQLDatabase } from '../models/database-pg'
+import { CloudflareService } from '../services/cloudflareService'
 
 // Check if we're in development mode
 const isDevelopment = process.env.NODE_ENV === 'development'
@@ -147,6 +148,7 @@ export async function ipBlocker(req: Request, res: Response, next: NextFunction)
     // Path check already done above for localhost IPs
     if (isSuspicious) {
       // Block this IP permanently
+
       await db.run(`
         INSERT INTO blocked_ips (ip_address, blocked_reason, first_attempt_path, attempt_count)
         VALUES ($1, $2, $3, 1)
@@ -156,6 +158,14 @@ export async function ipBlocker(req: Request, res: Response, next: NextFunction)
           blocked_at = CURRENT_TIMESTAMP
         WHERE blocked_ips.ip_address = $1
       `, [clientIP, 'Suspicious path access', req.path])
+
+      // Attempt to block on Cloudflare as well
+      try {
+        await CloudflareService.blockIP(clientIP, `Blocked by backend for suspicious path: ${req.path}`)
+        console.log(`🌩️ Cloudflare: IP ${clientIP} block request sent.`)
+      } catch (cfErr) {
+        console.error('Cloudflare block error:', cfErr)
+      }
 
       console.log(`🚨 SECURITY ALERT - IP BLOCKED: ${clientIP}`)
       console.log(`   └─ Suspicious path accessed: ${req.path}`)

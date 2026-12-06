@@ -71,4 +71,6 @@ CLAUDE.md
 DOCUMENTATION/
 .github/
 
-/scripts/backup/
+# Helper scripts and startup scripts
+/scripts/
+start.sh

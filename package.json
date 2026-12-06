@@ -14,10 +14,15 @@
     "dev:backend": "npm run dev -w backend",
     "dev:frontend": "npm run dev -w frontend",
     "serve": "npm run build && npm run start:prod -w backend",
-    "serve:tunnel": "npm run build && npm run serve:tunnel -w backend" 
+    "serve:tunnel": "npm run build && npm run serve:tunnel -w backend"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "ts-node": "^10.9.2"
+  },
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "axios": "^1.16.1"
   }
 }

@@ -37,6 +37,16 @@ npm start      # Production build
 python scraper.py "https://cooking.nytimes.com/recipes/1027165-eggplant-chickpea-and-tomato-curry"
 ```
 
+## Cloudflare IP Sync
+
+To sync all blocked IPs in the database to Cloudflare, run:
+
+```bash
+npx ts-node src/scripts/syncCloudflareBlockedIPs.ts
+```
+
+This will attempt to block every IP in the `blocked_ips` table using the Cloudflare API. Make sure your environment variables `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID` are set.
+
 ## API Endpoints
 
 ### Authentication
