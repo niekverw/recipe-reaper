@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, ChangeEvent, FormEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { apiService, Recipe, CreateRecipeData } from '../../services/api'
 import { useAuth } from '../../contexts/AuthContext'
@@ -20,6 +21,7 @@ import { BOOKMARKLET_HREF } from './constants/bookmarklet'
 
 function RecipeFormPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const params = useParams<{ id?: string }>()
   const rawId = params.id?.trim()
   const id = rawId && rawId !== 'undefined' && rawId !== 'null' ? rawId : undefined
@@ -664,6 +666,8 @@ function RecipeFormPage() {
       }
 
       setFormWasSubmitted(true)
+      void queryClient.invalidateQueries({ queryKey: ['recipes'] })
+      void queryClient.invalidateQueries({ queryKey: ['tags'] })
 
       uploadedImages.forEach(imageUrl => {
         if (imageUrl !== savedRecipe.image && imageUrl !== originalImageUrl) {

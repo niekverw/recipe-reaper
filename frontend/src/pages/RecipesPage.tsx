@@ -1,10 +1,10 @@
-import { useMemo, useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { apiService } from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
 import type { User } from '../types/user'
 import { getRandomLoadingHumor, getRandomGeneralHumor } from '../utils/humor'
-import { filterAndSortRecipes } from '../utils/recipeFilters'
 import { toRecipeDraft } from '../utils/recipeDraft'
 import { useRecipes, useAvailableTags, RecipeScope } from '../hooks/useRecipes'
 import { useRecipeFilters } from '../hooks/useRecipeFilters'
@@ -17,6 +17,8 @@ import { TagFilterPanel } from '../components/recipes/TagFilterPanel'
 import { RecipeGrid } from '../components/recipes/RecipeGrid'
 import { RecipesEmptyState } from '../components/recipes/RecipesEmptyState'
 import { RecipesLoading } from '../components/recipes/RecipesLoading'
+import { LoadMoreSentinel } from '../components/recipes/LoadMoreSentinel'
+import { queryKeys } from '../query/keys'
 
 function getPageTitle(scope: RecipeScope, user: User | null) {
   if (!user) return 'Public Recipes'
@@ -41,17 +43,19 @@ function RecipesPage() {
   const [loadingHumor] = useState(() => getRandomLoadingHumor())
   const [generalHumor] = useState(() => getRandomGeneralHumor())
 
-  const { recipes, loading, error, setError, reload, removeRecipe } = useRecipes(scope)
-  const availableTags = useAvailableTags(scope)
+  const queryClient = useQueryClient()
   const filters = useRecipeFilters()
-  const { deferredQuery, selectedTags, sortBy, onlyMine, addTag } = filters
+  const { searchQuery, selectedTags, sortBy, onlyMine, addTag } = filters
+  const {
+    recipes, total, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage,
+    error: loadError, refetch
+  } = useRecipes({ scope, search: searchQuery, tags: selectedTags, sortBy, mine: onlyMine && !!user })
+  const availableTags = useAvailableTags(scope)
 
-  const visibleRecipes = useMemo(() => filterAndSortRecipes(recipes, {
-    query: deferredQuery,
-    tags: selectedTags,
-    onlyMineUserId: onlyMine ? user?.id : null,
-    sortBy
-  }), [recipes, deferredQuery, selectedTags, onlyMine, user?.id, sortBy])
+  // Errors from actions (delete/copy); load errors come from the query
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [dismissedLoadError, setDismissedLoadError] = useState<string | null>(null)
+  const error = actionError ?? (loadError && loadError !== dismissedLoadError ? loadError : null)
 
   const handleEdit = useCallback((id: string) => {
     navigate(`/recipe/${id}/edit`)
@@ -61,12 +65,12 @@ function RecipesPage() {
     if (!window.confirm('Are you sure you want to delete this recipe?')) return
     try {
       await apiService.deleteRecipe(id)
-      removeRecipe(id)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.recipes })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete recipe')
+      setActionError(err instanceof Error ? err.message : 'Failed to delete recipe')
       console.error('Failed to delete recipe:', err)
     }
-  }, [removeRecipe, setError])
+  }, [queryClient])
 
   const recipesRef = useRef(recipes)
   recipesRef.current = recipes
@@ -79,18 +83,28 @@ function RecipesPage() {
       if (original.isPublic && original.userId !== user?.id) {
         // Public recipes of others are copied server-side
         const copied = await apiService.copyRecipe(id, { householdId: household?.id })
+        await queryClient.invalidateQueries({ queryKey: queryKeys.recipes })
         navigate(scope === 'public' ? '/?scope=my' : `/recipe/${copied.id}/edit`)
       } else {
-        // Own recipes are copied into the add-recipe form
-        navigate('/add-recipe', { state: { copiedRecipe: toRecipeDraft(original) } })
+        // List items are summaries; fetch the full recipe before copying into the form
+        const full = await apiService.getRecipe(id)
+        navigate('/add-recipe', { state: { copiedRecipe: toRecipeDraft(full) } })
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to copy recipe')
+      setActionError(err instanceof Error ? err.message : 'Failed to copy recipe')
       console.error('Failed to copy recipe:', err)
     }
-  }, [navigate, user?.id, household?.id, scope, setError])
+  }, [navigate, queryClient, user?.id, household?.id, scope])
 
-  const handleDismissError = useCallback(() => setError(null), [setError])
+  const handleDismissError = useCallback(() => {
+    setActionError(null)
+    setDismissedLoadError(loadError)
+  }, [loadError])
+  const handleRetry = useCallback(() => {
+    setActionError(null)
+    setDismissedLoadError(null)
+    refetch()
+  }, [refetch])
   const handleSelectScope = useCallback(
     (next: 'my' | 'public') => setSearchParams({ scope: next }),
     [setSearchParams]
@@ -104,9 +118,9 @@ function RecipesPage() {
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             {user ? (
-              <ScopeTabs scope={scope} count={visibleRecipes.length} onSelect={handleSelectScope} />
+              <ScopeTabs scope={scope} count={total} onSelect={handleSelectScope} />
             ) : (
-              <RecipeCountBadge count={visibleRecipes.length} />
+              <RecipeCountBadge count={total} />
             )}
           </div>
 
@@ -140,7 +154,7 @@ function RecipesPage() {
             actions={(
               <button
                 type="button"
-                onClick={reload}
+                onClick={handleRetry}
                 className="font-medium text-red-700 underline underline-offset-2 hover:text-red-900 dark:text-red-300 dark:hover:text-red-100"
               >
                 Try again
@@ -149,19 +163,26 @@ function RecipesPage() {
           />
         )}
 
-        {loading ? (
+        {isLoading ? (
           <RecipesLoading humor={loadingHumor} />
-        ) : visibleRecipes.length === 0 ? (
+        ) : recipes.length === 0 ? (
           <RecipesEmptyState />
         ) : (
+          <>
           <RecipeGrid
-            recipes={visibleRecipes}
+            recipes={recipes}
             viewMode={filters.viewMode}
             onEdit={handleEdit}
             onDelete={handleDelete}
             onCopy={handleCopy}
             onTagClick={addTag}
           />
+          <LoadMoreSentinel
+            hasNextPage={hasNextPage}
+            isFetchingNextPage={isFetchingNextPage}
+            onLoadMore={fetchNextPage}
+          />
+          </>
         )}
       </div>
 

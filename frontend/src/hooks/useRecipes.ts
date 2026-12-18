@@ -1,63 +1,82 @@
-import { useCallback, useEffect, useState } from 'react'
-import { apiService, Recipe } from '../services/api'
+import { useMemo } from 'react'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { apiService, Recipe, RecipeSortBy } from '../services/api'
+import { queryKeys, RecipeScope } from '../query/keys'
+import { useDebouncedValue } from './useDebouncedValue'
 
-export type RecipeScope = 'my' | 'public' | 'all'
+export type { RecipeScope }
+
+export const RECIPES_PAGE_SIZE = 24
+export const SEARCH_DEBOUNCE_MS = 300
+
+/** Next offset to request, or undefined when everything has been loaded. */
+export function getNextOffset(
+  lastPage: { recipes: unknown[]; total: number },
+  allPages: { recipes: unknown[] }[]
+): number | undefined {
+  if (lastPage.recipes.length === 0) return undefined
+  const loaded = allPages.reduce((n, p) => n + p.recipes.length, 0)
+  return loaded < lastPage.total ? loaded : undefined
+}
+
+export interface UseRecipesParams {
+  scope: RecipeScope
+  search: string
+  tags: string[]
+  sortBy: RecipeSortBy
+  mine: boolean
+}
 
 export interface UseRecipesResult {
   recipes: Recipe[]
-  loading: boolean
+  total: number
+  /** True only while there is no data at all yet (not on filter changes). */
+  isLoading: boolean
+  isFetchingNextPage: boolean
+  hasNextPage: boolean
+  fetchNextPage: () => void
   error: string | null
-  setError: (error: string | null) => void
-  reload: () => Promise<void>
-  /** Remove a recipe from the local list (e.g. after a successful delete). */
-  removeRecipe: (id: string) => void
+  refetch: () => void
 }
 
-/**
- * Loads recipes for a scope. Refetches only when the scope changes (or on reload()).
- * The page depends solely on this return shape so the internals can be swapped
- * (e.g. for a query library with server-side paging/filtering).
- */
-export function useRecipes(scope: RecipeScope): UseRecipesResult {
-  const [recipes, setRecipes] = useState<Recipe[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+/** Server-side filtered, paged recipe summaries (infinite query). */
+export function useRecipes(params: UseRecipesParams): UseRecipesResult {
+  const search = useDebouncedValue(params.search.trim(), SEARCH_DEBOUNCE_MS)
+  const { scope, tags, sortBy, mine } = params
 
-  const reload = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      setRecipes(await apiService.getRecipes({ scope }))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load recipes')
-      console.error('Failed to load recipes:', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [scope])
+  const query = useInfiniteQuery({
+    queryKey: queryKeys.recipeList({ scope, search, tags, sortBy, mine }),
+    queryFn: ({ pageParam }) =>
+      apiService.getRecipesPage({
+        scope, search, tags, sortBy, mine,
+        fields: 'summary', limit: RECIPES_PAGE_SIZE, offset: pageParam
+      }),
+    initialPageParam: 0,
+    getNextPageParam: getNextOffset,
+    placeholderData: keepPreviousData
+  })
 
-  useEffect(() => {
-    reload()
-  }, [reload])
+  const { data, fetchNextPage, refetch } = query
+  const recipes = useMemo(() => data?.pages.flatMap(p => p.recipes) ?? [], [data])
+  const total = data?.pages[data.pages.length - 1]?.total ?? 0
 
-  const removeRecipe = useCallback((id: string) => {
-    setRecipes(prev => prev.filter(r => r.id !== id))
-  }, [])
-
-  return { recipes, loading, error, setError, reload, removeRecipe }
+  return {
+    recipes,
+    total,
+    isLoading: query.isLoading,
+    isFetchingNextPage: query.isFetchingNextPage,
+    hasNextPage: query.hasNextPage,
+    fetchNextPage: () => { void fetchNextPage() },
+    error: query.error ? (query.error instanceof Error ? query.error.message : 'Failed to load recipes') : null,
+    refetch: () => { void refetch() }
+  }
 }
 
-/** Loads all known tags; refetches when the scope changes. */
+/** Loads all known tags; cached per scope. */
 export function useAvailableTags(scope: RecipeScope): string[] {
-  const [tags, setTags] = useState<string[]>([])
-
-  useEffect(() => {
-    let cancelled = false
-    apiService.getAllTags()
-      .then(result => { if (!cancelled) setTags(result) })
-      .catch(err => console.error('Failed to load available tags:', err))
-    return () => { cancelled = true }
-  }, [scope])
-
-  return tags
+  const { data } = useQuery({
+    queryKey: queryKeys.tags(scope),
+    queryFn: () => apiService.getAllTags()
+  })
+  return data ?? []
 }

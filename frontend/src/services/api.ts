@@ -86,9 +86,11 @@ export interface CreateRecipeData {
 
 export interface UpdateRecipeData extends Partial<CreateRecipeData> {}
 
+export type RecipeSortBy = 'name' | 'time' | 'servings' | 'recent'
+
 export interface RecipeFilters {
   search?: string
-  sortBy?: 'name' | 'time' | 'servings' | 'recent'
+  sortBy?: RecipeSortBy
   tags?: string[]
   limit?: number
   offset?: number
@@ -223,21 +225,29 @@ class ApiService {
   }
 
   // Recipe CRUD operations
-  async getRecipes(filters?: RecipeFilters): Promise<Recipe[]> {
+  async getRecipesPage(
+    filters: RecipeFilters & { fields?: 'summary'; mine?: boolean } = {}
+  ): Promise<{ recipes: Recipe[]; total: number }> {
     const params = new URLSearchParams()
 
-    if (filters?.search) params.append('search', filters.search)
-    if (filters?.sortBy) params.append('sortBy', filters.sortBy)
-    if (filters?.tags && filters.tags.length > 0) params.append('tags', filters.tags.join(','))
-    if (filters?.limit) params.append('limit', filters.limit.toString())
-    if (filters?.offset) params.append('offset', filters.offset.toString())
-    if (filters?.scope) params.append('scope', filters.scope)
+    if (filters.search) params.append('search', filters.search)
+    if (filters.sortBy) params.append('sortBy', filters.sortBy)
+    if (filters.tags && filters.tags.length > 0) params.append('tags', filters.tags.join(','))
+    if (filters.limit) params.append('limit', filters.limit.toString())
+    if (filters.offset) params.append('offset', filters.offset.toString())
+    if (filters.scope) params.append('scope', filters.scope)
+    if (filters.mine) params.append('mine', 'true')
+    if (filters.fields) params.append('fields', filters.fields)
 
     const queryString = params.toString()
     const endpoint = queryString ? `/recipes?${queryString}` : '/recipes'
 
-    const response = await this.request<{recipes: Recipe[]}>(endpoint)
-    return response.recipes
+    const response = await this.request<{ recipes: Recipe[]; total?: number }>(endpoint)
+    return { recipes: response.recipes, total: response.total ?? response.recipes.length }
+  }
+
+  async getRecipes(filters?: RecipeFilters): Promise<Recipe[]> {
+    return (await this.getRecipesPage(filters)).recipes
   }
 
   async getRecipe(id: string): Promise<Recipe> {

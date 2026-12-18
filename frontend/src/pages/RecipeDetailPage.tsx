@@ -27,6 +27,7 @@ import TextWithHeaders from '../components/TextWithHeaders'
 import AlertBanner from '../components/AlertBanner'
 import { TextHeaderParser } from '../utils/textHeaderParser'
 import ResponsiveImage from '../components/ResponsiveImage'
+import { useQueryClient } from '@tanstack/react-query'
 import { scaleIngredient } from '../utils/scaleIngredient'
 import { SourceAttribution } from '../components/SourceAttribution'
 import { CONTENT } from '../constants/content'
@@ -250,6 +251,7 @@ function TruncatedDescription({ text, maxLength = 1000, parentHasImage = false }
 function RecipeDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { user } = useAuth()
   const [recipe, setRecipe] = useState<Recipe | null>(null)
   const [loading, setLoading] = useState(true)
@@ -502,6 +504,8 @@ function RecipeDetailPage() {
       setIsUpdatingTags(true)
       const updatedTags = [...(recipe.tags || []), tag]
       const updatedRecipe = await apiService.updateRecipe(recipe.id, { tags: updatedTags })
+      void queryClient.invalidateQueries({ queryKey: ['recipes'] })
+      void queryClient.invalidateQueries({ queryKey: ['tags'] })
       setRecipe(updatedRecipe)
       setNewTag('')
       setShowTagInput(false)
@@ -521,6 +525,8 @@ function RecipeDetailPage() {
       setIsUpdatingTags(true)
       const updatedTags = recipe.tags?.filter(tag => tag !== tagToRemove) || []
       const updatedRecipe = await apiService.updateRecipe(recipe.id, { tags: updatedTags })
+      void queryClient.invalidateQueries({ queryKey: ['recipes'] })
+      void queryClient.invalidateQueries({ queryKey: ['tags'] })
       setRecipe(updatedRecipe)
       loadAvailableTags() // Refresh available tags
     } catch (err) {
@@ -667,6 +673,7 @@ function RecipeDetailPage() {
                     if (window.confirm('Delete this recipe?')) {
                       try {
                         await apiService.deleteRecipe(recipe.id)
+                        await queryClient.invalidateQueries({ queryKey: ['recipes'] })
                         navigate('/')
                       } catch (err) {
                         alert('Failed to delete recipe: ' + (err instanceof Error ? err.message : 'Unknown error'))

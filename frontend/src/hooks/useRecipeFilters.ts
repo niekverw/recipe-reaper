@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { RecipeSortBy } from '../utils/recipeFilters'
+import type { RecipeSortBy } from '../services/api'
 
 export type ViewMode = 'grid' | 'list'
 

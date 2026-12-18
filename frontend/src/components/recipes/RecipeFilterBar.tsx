@@ -8,7 +8,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { CONTENT } from '../../constants/content'
 import { ToggleButton } from '../ui/ToggleButton'
-import type { RecipeSortBy } from '../../utils/recipeFilters'
+import type { RecipeSortBy } from '../../services/api'
 import type { ViewMode } from '../../hooks/useRecipeFilters'
 
 interface RecipeFilterBarProps {

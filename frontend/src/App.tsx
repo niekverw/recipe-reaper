@@ -1,5 +1,7 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import { Suspense, lazy, useEffect } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from './query/client'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { OfflineProvider } from './contexts/OfflineContext'
@@ -63,6 +65,7 @@ function App() {
   }, [])
 
   return (
+    <QueryClientProvider client={queryClient}>
     <ThemeProvider>
       <OfflineProvider>
         <AuthProvider>
@@ -98,6 +101,7 @@ function App() {
         </AuthProvider>
       </OfflineProvider>
     </ThemeProvider>
+    </QueryClientProvider>
   )
 }
 

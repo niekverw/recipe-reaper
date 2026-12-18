@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
+import { renderWithProviders } from '../test/renderWithProviders'
 import userEvent from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router-dom'
 import { vi, beforeEach, afterEach, describe, it, expect } from 'vitest'
@@ -146,7 +147,7 @@ vi.mock('react-router-dom', async () => {
 })
 
 const renderRecipeFormPage = () => {
-  return render(
+  return renderWithProviders(
     <BrowserRouter>
       <RecipeFormPage />
     </BrowserRouter>

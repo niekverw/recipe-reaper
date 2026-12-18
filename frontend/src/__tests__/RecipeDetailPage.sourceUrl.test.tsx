@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+import { renderWithProviders } from '../test/renderWithProviders'
 import { BrowserRouter } from 'react-router-dom'
 import { vi, beforeEach, describe, it, expect } from 'vitest'
 import RecipeDetailPage from '../pages/RecipeDetailPage'
@@ -46,7 +47,7 @@ vi.mock('react-router-dom', async () => {
 })
 
 const renderRecipeDetailPage = () => {
-  return render(
+  return renderWithProviders(
     <BrowserRouter>
       <RecipeDetailPage />
     </BrowserRouter>
