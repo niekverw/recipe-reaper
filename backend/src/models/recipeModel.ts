@@ -18,6 +18,7 @@ interface RecipeRow {
   instructions: string
   image: string | null
   image_sizes: string | null
+  blur_data_url?: string | null
   source_url: string | null
   is_public: boolean
   ai_enhanced_notes: string | null
@@ -67,6 +68,7 @@ function rowToRecipe(row: RecipeRow, currentUserId?: string, currentHouseholdId?
     instructions: JSON.parse(row.instructions),
     image: row.image || undefined,
     imageSizes: parsedImageSizes,
+    blurDataUrl: row.blur_data_url || undefined,
     sourceUrl: row.source_url || undefined,
     isPublic: row.is_public === true,
     aiEnhancedNotes: row.ai_enhanced_notes || undefined,
@@ -93,7 +95,7 @@ const SORT_ORDER: Record<string, string> = {
 
 // Columns needed for the lightweight tile ("summary") payload
 const SUMMARY_COLUMNS = [
-  'id', 'name', 'description', 'image', 'image_sizes', 'tags', 'is_public', 'user_id', 'household_id',
+  'id', 'name', 'description', 'image', 'image_sizes', 'blur_data_url', 'tags', 'is_public', 'user_id', 'household_id',
   'prep_time_minutes', 'cook_time_minutes', 'total_time_minutes', 'servings', 'created_at', 'updated_at'
 ].map(c => `recipes.${c}`).join(', ')
 
@@ -111,6 +113,7 @@ function rowToSummary(row: RecipeRow, currentUserId?: string, currentHouseholdId
     description: row.description,
     image: row.image || undefined,
     imageSizes: row.image_sizes ? JSON.parse(row.image_sizes) : undefined,
+    blurDataUrl: row.blur_data_url || undefined,
     tags: row.tags ? JSON.parse(row.tags) : [],
     isPublic: row.is_public === true,
     userId: row.user_id || undefined,
@@ -338,10 +341,10 @@ export const recipeModel = {
     const sql = `
       INSERT INTO recipes (
         id, name, description, prep_time_minutes, cook_time_minutes, total_time_minutes, servings,
-        ingredients, instructions, image, image_sizes, source_url, is_public, user_id, household_id, copied_from, tags,
+        ingredients, instructions, image, image_sizes, blur_data_url, source_url, is_public, user_id, household_id, copied_from, tags,
         original_scraped_data, original_text_input, import_additional_context, language,
         created_at, updated_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
     `
 
     const params = [
@@ -356,6 +359,7 @@ export const recipeModel = {
       JSON.stringify(data.instructions),
       data.image || null,
       data.imageSizes ? JSON.stringify(data.imageSizes) : null,
+      data.blurDataUrl || null,
       data.sourceUrl || null,
       isPublic,
       data.userId || null,
@@ -423,6 +427,10 @@ export const recipeModel = {
     if ('imageSizes' in data) {
       updates.push(`image_sizes = $${params.length + 1}`)
       params.push(data.imageSizes ? JSON.stringify(data.imageSizes) : null)
+    }
+    if ('blurDataUrl' in data) {
+      updates.push(`blur_data_url = $${params.length + 1}`)
+      params.push(data.blurDataUrl || null)
     }
     if (data.sourceUrl !== undefined) {
       updates.push(`source_url = $${params.length + 1}`)

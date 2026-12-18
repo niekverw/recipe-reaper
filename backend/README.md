@@ -18,6 +18,7 @@ npm install
 ```bash
 python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
 ```
+The scraper looks for the interpreter at `SCRAPER_PYTHON` (if set), then `backend/venv/bin/python`, then `<repo>/.venv/bin/python`, then `python3`. To set up the venv from the repo root: `python3 -m venv backend/venv && backend/venv/bin/pip install -r backend/requirements.txt`.
 
 **3. Set up ingredient categorizer (optional - for development):**
 ```bash
@@ -542,3 +543,22 @@ SESSION_MAX_AGE_DAYS=30                        # Days before auth session expire
   - `packages/ingredient-categorizer/node_modules/` (if present)
 
 The virtual environment should be recreated locally using the setup instructions above.
+
+## Database migrations
+
+SQL files in `migrations/` are applied in lexical order by a small runner that tracks them in `schema_migrations`.
+New migrations should be named `YYYYMMDD_NN_description.sql` and be idempotent (`IF NOT EXISTS`). Each file runs in a
+transaction, so avoid `CREATE INDEX CONCURRENTLY`.
+
+```bash
+npm run migrate:dry       # list pending migrations
+npm run migrate:baseline  # ONCE on an existing DB: mark legacy files as applied without running them
+npm run migrate           # apply pending migrations
+npm run backfill:blur     # fill recipes.blur_data_url for existing uploaded images (--dry-run supported)
+```
+
+`--baseline` only marks legacy, undated files (no `YYYYMMDD_` prefix) as applied and prints which were baselined and
+which were skipped; dated migrations are never baselined and always run. It is safe to run once on existing DBs, then
+run `npm run migrate`.
+
+Use `NODE_ENV=test` to target the test database (`recipeapp_test`).

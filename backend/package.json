@@ -18,7 +18,11 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "init-postgres": "npx ts-node init-postgres-tables.ts"
+    "init-postgres": "npx ts-node init-postgres-tables.ts",
+    "migrate": "ts-node scripts/migrate.ts",
+    "migrate:dry": "ts-node scripts/migrate.ts --dry-run",
+    "migrate:baseline": "ts-node scripts/migrate.ts --baseline",
+    "backfill:blur": "ts-node scripts/backfill-blur.ts"
   },
   "keywords": [],
   "author": "",

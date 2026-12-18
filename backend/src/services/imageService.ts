@@ -338,7 +338,7 @@ class ImageService {
     })
   }
 
-  private async generateBlurPlaceholder(imageBuffer: Buffer): Promise<string> {
+  async generateBlurPlaceholder(imageBuffer: Buffer): Promise<string> {
     try {
       // Generate a very small (20px wide) JPEG thumbnail for blur placeholder
       const blurBuffer = await sharp(imageBuffer)
