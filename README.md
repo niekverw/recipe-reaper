@@ -87,8 +87,7 @@ Features:
 
 4. **Set up environment variables:**
    ```bash
-   cd backend
-   cp .env.example .env
+   cp .env.example .env   # the backend loads the repo-root .env
    # Edit .env and add your API keys and database settings:
    # GEMINI_API_KEY=your_gemini_api_key_here (required)
    # SESSION_SECRET=your-secret-key-change-this-in-production (important!)
@@ -100,17 +99,17 @@ Features:
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `GEMINI_API_KEY` | ✅ | - | Google Gemini API key for AI recipe parsing and image processing |
-| `DB_HOST` | ❌ | localhost | PostgreSQL database host |
-| `DB_PORT` | ❌ | 5432 | PostgreSQL database port |
-| `DB_NAME` | ❌ | recipeapp | PostgreSQL database name |
-| `DB_USER` | ❌ | recipeapp_user | PostgreSQL database user |
-| `DB_PASSWORD` | ❌ | recipeapp123 | PostgreSQL database password |
-| `PORT` | ❌ | 3001 | Server port |
-| `FRONTEND_URL` | ❌ | http://localhost:5173 | Frontend URL(s) for CORS (comma-separated for multiple origins) |
-| `SESSION_SECRET` | ❌ | random | Secret key for session encryption (change in production!) |
-| `ALLOW_PUBLIC_API` | ❌ | false | Allow public access to recipe browsing (`true`/`false`) |
-| `NODE_ENV` | ❌ | development | Environment mode (`development`/`production`) |
+| `GEMINI_API_KEY` | yes | - | Google Gemini API key for AI recipe parsing and image processing |
+| `DB_HOST` | no | localhost | PostgreSQL database host |
+| `DB_PORT` | no | 5432 | PostgreSQL database port |
+| `DB_NAME` | no | recipeapp | PostgreSQL database name |
+| `DB_USER` | no | recipeapp_user | PostgreSQL database user |
+| `DB_PASSWORD` | no | recipeapp123 | PostgreSQL database password |
+| `PORT` | no | 3001 | Server port |
+| `FRONTEND_URL` | no | http://localhost:5173 | Frontend URL(s) for CORS (comma-separated for multiple origins) |
+| `SESSION_SECRET` | no | random | Secret key for session encryption (change in production!) |
+| `ALLOW_PUBLIC_API` | no | false | Allow public access to recipe browsing (`true`/`false`) |
+| `NODE_ENV` | no | development | Environment mode (`development`/`production`) |
 
 ### Running the Application
 
@@ -124,14 +123,14 @@ cd backend
 source venv/bin/activate  # Activate Python environment
 npm run dev
 ```
-✅ Backend API on: http://localhost:3001
+Backend API on: http://localhost:3001
 
 **Terminal 2 - Frontend Server:**
 ```bash
 cd frontend
 npm run dev
 ```
-✅ Frontend on: http://localhost:5173
+Frontend on: http://localhost:5173
 
 **Option 2: Production (Single Server)**
 
@@ -140,7 +139,7 @@ For production deployment with everything served from one port:
 cd backend
 npm run serve
 ```
-✅ Everything served on: http://localhost:3001
+Everything served on: http://localhost:3001
 
 This builds the frontend and serves both the API and static files from the same server.
 
@@ -155,7 +154,7 @@ This builds the frontend and serves both the API and static files from the same 
 - **PWA Manifest**: Check http://localhost:3001/manifest.webmanifest
 - **API Security**: Try accessing http://localhost:3001/api/recipes (should require auth if ALLOW_PUBLIC_API=false)
 
-## 🏗️ Architecture
+## Architecture
 
 - **Frontend**: React 19 + Vite + TypeScript + Tailwind CSS
 - **Backend**: Node.js + Express + PostgreSQL + TypeScript
@@ -164,7 +163,7 @@ This builds the frontend and serves both the API and static files from the same 
 - **Scraping**: Python + recipe-scrapers library (supports 530+ cooking websites)
 - **AI Processing**: Google Gemini for text parsing and image recognition
 
-## � Security Features
+## Security Features
 
 ### API Protection
 - **Rate Limiting**: Different limits for authenticated vs anonymous users
@@ -184,7 +183,7 @@ This builds the frontend and serves both the API and static files from the same 
 - **Development Mode**: More permissive for easier testing
 - **Configurable Origins**: Set allowed domains via `FRONTEND_URL`
 
-## �🔐 Authentication Features
+## Authentication Features
 
 ### User Management
 - Email/password registration and login
@@ -209,7 +208,7 @@ This builds the frontend and serves both the API and static files from the same 
 - **Recipe Copying**: Copy public recipes to your private collection
 - **Unified Collection**: "Recipes" shows your private recipes (personal + household)
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 recipeapp/
@@ -217,16 +216,12 @@ recipeapp/
 │   ├── src/
 │   ├── package.json
 │   └── vite.config.ts
-├── backend/           # Express API server
-│   ├── src/
-│   ├── venv/          # Python virtual environment
-│   ├── scraper.py     # Python recipe scraper
-│   ├── package.json
-│   └── data/          # PostgreSQL data directory
+├── backend/           # Express API server (scraper.py, migrations/)
+├── packages/          # ingredient-categorizer workspace package
 └── README.md          # This file
 ```
 
-## 🔧 Development
+## Development
 
 ### Backend Scripts
 ```bash
@@ -243,7 +238,8 @@ cd frontend
 npm run dev      # Development server
 npm run build    # Production build
 npm run preview  # Preview production build
-npm test         # Run tests
+npm test         # Run unit tests (Vitest)
+npm run test:e2e # Run Playwright end-to-end tests
 ```
 
 ### Environment Setup Notes
@@ -252,7 +248,7 @@ npm test         # Run tests
 - **Python Environment**: Recipe scraping requires a Python virtual environment with the `recipe-scrapers` library
 - **Database**: PostgreSQL database needs to be initialized with `npm run init-postgres`
 
-## � Deployment
+## Deployment
 
 ### Production Deployment
 
@@ -286,7 +282,7 @@ npm test         # Run tests
 
 4. **SSL/HTTPS**: Configure SSL certificates for PWA installation and security
 
-## �🐛 Troubleshooting
+## Troubleshooting
 
 ### Common Issues
 
@@ -305,7 +301,7 @@ npm test         # Run tests
 ### Getting Help
 
 - Check individual README files in `backend/` and `frontend/` directories for detailed information
-- Backend API documentation available in `backend/README.md`
+- Backend API overview and architecture: `backend/README.md`, `backend/ARCHITECTURE.md`
 
 ---
 

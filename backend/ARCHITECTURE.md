@@ -1,287 +1,58 @@
 # Backend Architecture
 
-## Layer Separation
+Express + TypeScript API backed by PostgreSQL. Code lives in `backend/src`.
+
+## Layers
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                    HTTP/Express Routes                   │
-│                   (routes/*.ts)                          │
-└──────────────────────┬──────────────────────────────────┘
-                       │
-                       ▼
-┌─────────────────────────────────────────────────────────┐
-│                     Controllers                          │
-│          (controllers/*.ts)                              │
-│  - Handle HTTP requests/responses                        │
-│  - Input validation                                      │
-│  - Delegate to services                                  │
-│                                                           │
-│  Examples:                                               │
-│  • recipeController (667 lines)                          │
-│  • authController (274 lines)                            │
-└──────────┬─────────────────────────┬────────────────────┘
-           │                         │
-           ▼                         ▼
-┌──────────────────────┐   ┌──────────────────────┐
-│    Services Layer    │   │   Utilities Layer    │
-│  (services/*.ts)     │   │   (utils/*.ts)       │
-│                      │   │                      │
-│ Business Logic:      │   │ Pure Functions:      │
-│ • authService        │   │ • recipeHelpers      │
-│ • authorizationSvc   │   │ • ingredientParser   │
-│ • scraperService     │   │ • languageHelper     │
-│ • geminiService      │   │ • tagHelper          │
-│ • imageService       │   │                      │
-│ • recipeEnhancement  │   │ No side effects      │
-│                      │   │ Easy to test         │
-└──────────┬───────────┘   └──────────────────────┘
-           │
-           ▼
-┌─────────────────────────────────────────────────────────┐
-│                      Models Layer                        │
-│                   (models/*.ts)                          │
-│  - Data access                                           │
-│  - Database operations                                   │
-│  - Data transformation                                   │
-│                                                           │
-│  Examples:                                               │
-│  • recipeModel - Recipe CRUD                             │
-│  • userModel - User management                           │
-│  • householdModel - Household operations                 │
-└──────────────────────┬──────────────────────────────────┘
-                       │
-                       ▼
-┌─────────────────────────────────────────────────────────┐
-│                    Database Layer                        │
-│              PostgreSQL (database-pg.ts)                 │
-│  - Connection pooling                                    │
-│  - Query execution                                       │
-│  - Transaction management                                │
-└─────────────────────────────────────────────────────────┘
+routes/ -> controllers/ -> services/ -> models/ -> PostgreSQL (models/database-pg.ts)
+                       \-> utils/ (pure helpers)
 ```
 
-## Module Dependencies
+| Layer | Location | Responsibility |
+|-------|----------|----------------|
+| Routes | `routes/` | Map URLs to controllers, attach auth/rate-limit middleware (`auth`, `recipes`, `households`, `ingredients`, `shoppingList`). |
+| Controllers | `controllers/` | HTTP only: read the request, validate input, call services/models, shape the response. No business logic or SQL. |
+| Services | `services/` | Business logic and external integrations. Exported as singletons (`export const fooService = new FooService()`) so tests can mock them. |
+| Models | `models/` | SQL and row-to-object mapping (`recipeModel`, `userModel`, `householdModel`). `database-pg.ts` owns the connection pool and transactions. |
+| Utils | `utils/` | Pure, side-effect-free helpers; no dependencies on other layers. |
+| Middleware | `middleware/` | `auth.ts` (session auth), `errorHandler.ts` (central error responses), `ipBlocker.ts` (blocked IPs). |
+| Config | `config/` | `passport.ts` (local + Google strategies), `languages.ts`, `prompts.ts` (AI prompts). |
 
-### Controllers depend on:
-- Services (business logic)
-- Models (data access)
-- Utilities (helpers)
-- Middleware (auth, error handling)
+Dependency direction is one-way: controllers may use services, models, utils and middleware; services may use other services, models, utils and external APIs; models use only the database layer and `types/`.
 
-### Services depend on:
-- Other services (composition)
-- Models (data access)
-- External APIs (Gemini, image processing)
-- Utilities (helpers)
+## Services
 
-### Utilities depend on:
-- Nothing (pure functions)
-- May use constants/configs
+- `authService` - registration/login validation, password handling.
+- `authorizationService` - can a user view/edit a recipe or shopping item (owner, household, public).
+- `scraperService` - spawns `scraper.py` (Python `recipe-scrapers`) and parses its JSON output.
+- `geminiClient` / `geminiService` - shared Google Gemini client (`@google/genai`); recipe parsing from text and images, translation.
+- `recipeEnhancementService` - AI recipe improvement.
+- `imageService` - upload handling, HEIC conversion, resizing (Sharp), UUID filenames, blur placeholders.
+- `shoppingListService` - combining and categorizing shopping list items.
+- `cloudflareService` - pushes blocked IPs to Cloudflare (used by `src/scripts/syncCloudflareBlockedIPs.ts`).
 
-### Models depend on:
-- Database layer
-- Type definitions
+## Utils
 
-## Request Flow Example
+- `ingredientParser` - natural-language ingredient strings to structured data, scaling.
+- `ingredientCategoryParser` - grocery-section categorization via the `packages/ingredient-categorizer` workspace package.
+- `recipeHelpers`, `tagHelper`, `languageHelper` - normalization of recipe fields, tags and language codes.
 
-### Recipe Creation Flow
+## Request flows
 
-```
-1. POST /api/recipes
-   │
-   ▼
-2. recipeRoutes
-   │ - Authentication middleware
-   │ - Request validation
-   │
-   ▼
-3. recipeController.createRecipe()
-   │ - Extract request data
-   │ - Validate language (using languageHelper)
-   │ - Check authorization
-   │
-   ▼
-4. recipeModel.create()
-   │ - Parse ingredients (using ingredientParser)
-   │ - Categorize (using IngredientCategoryParser)
-   │ - Insert to database
-   │
-   ▼
-5. PostgreSQL Database
-   │ - Store recipe data
-   │ - Return created recipe
-   │
-   ▼
-6. Response to client
-   - JSON with recipe data
-```
+Create recipe: `POST /api/recipes` -> auth middleware -> `recipeController` (validate, check language) -> `recipeModel.create` (parse and categorize ingredients, insert) -> JSON response.
 
-### Recipe Scraping Flow
+Scrape recipe: `POST /api/recipes/scrape` -> `recipeController` (validate URL) -> `scraperService` (Python subprocess) -> `geminiService` (clean up, translate) -> `imageService` (download, optimize, blur placeholder) -> normalized recipe returned to the client for review.
 
-```
-1. POST /api/recipes/scrape
-   │
-   ▼
-2. recipeController.scrapeRecipe()
-   │ - Validate URL
-   │
-   ▼
-3. scraperService.scrapeRecipe()
-   │ - Spawn Python process
-   │ - Parse recipe-scrapers output
-   │
-   ▼
-4. geminiService.parseRecipeText()
-   │ - Enhance with AI
-   │ - Translate if needed
-   │
-   ▼
-5. imageService.downloadAndStoreImageFromUrl()
-   │ - Download external image
-   │ - Optimize and resize
-   │ - Generate blur placeholder
-   │
-   ▼
-6. Recipe data transformation
-   │ - Use recipeHelpers.normalizeArray()
-   │ - Use recipeHelpers.parseServings()
-   │
-   ▼
-7. Return formatted recipe data
-```
+## Errors
 
-## Service Interaction Patterns
+Controllers and services throw; `middleware/errorHandler.ts` converts errors into JSON responses.
 
-### Singleton Services
+## Testing
 
-All services are exported as singletons:
+Jest tests in `src/__tests__/`. Service and util tests mock their dependencies; API tests use supertest against the app with external APIs mocked and need the test database (`NODE_ENV=test`).
 
-```typescript
-export class MyService {
-  // Service implementation
-}
+## Adding code
 
-export const myService = new MyService()
-```
-
-**Benefits:**
-- Consistent instance across app
-- Easy to mock in tests
-- Simple dependency management
-
-### Service Composition
-
-Services can use other services:
-
-```typescript
-class RecipeController {
-  async updateRecipe(req, res) {
-    // Use authorization service
-    const canEdit = await authorizationService.canEditRecipe(...)
-    
-    // Use image service
-    if (imageUrl) {
-      const image = await imageService.downloadAndStoreImageFromUrl(...)
-    }
-    
-    // Use model
-    const recipe = await recipeModel.update(...)
-  }
-}
-```
-
-## Testing Strategy
-
-### Unit Tests
-- Test services in isolation
-- Mock dependencies
-- Fast execution
-- No database required
-
-```typescript
-// Example: Testing authService
-jest.mock('../models/userModel')
-test('should validate email', () => {
-  const result = authService.validateRegistration(...)
-  expect(result.valid).toBe(true)
-})
-```
-
-### Integration Tests
-- Test full request/response cycle
-- Real services (mocked external APIs)
-- Database required
-- Test controller + service + model
-
-```typescript
-// Example: Testing recipe creation
-test('POST /api/recipes', async () => {
-  const response = await request(app)
-    .post('/api/recipes')
-    .send(recipeData)
-  expect(response.status).toBe(201)
-})
-```
-
-## Error Handling
-
-Errors flow through middleware:
-
-```
-Controller → Service → throws Error
-              │
-              ▼
-     errorHandler middleware
-              │
-              ▼
-        JSON response
-```
-
-## Best Practices
-
-### Controllers
-✅ Thin - delegate to services
-✅ Handle HTTP concerns only
-✅ No business logic
-✅ No direct database access
-
-### Services
-✅ Contain business logic
-✅ Reusable across controllers
-✅ Testable independently
-✅ Single responsibility
-
-### Utilities
-✅ Pure functions
-✅ No side effects
-✅ No dependencies
-✅ Easily testable
-
-### Models
-✅ Data access only
-✅ SQL queries
-✅ Data transformation
-✅ No business logic
-
-## Key Design Principles
-
-1. **Separation of Concerns**
-   - Each layer has distinct responsibility
-   - Clear boundaries between layers
-
-2. **Single Responsibility**
-   - Each module does one thing well
-   - Easy to understand and maintain
-
-3. **Dependency Injection**
-   - Services can be mocked
-   - Flexible architecture
-
-4. **DRY (Don't Repeat Yourself)**
-   - Reusable services
-   - Shared utilities
-
-5. **SOLID Principles**
-   - Open for extension
-   - Closed for modification
-   - Interface segregation
+- New business rule or external integration: a service. Reusable pure logic: a util. HTTP-specific code stays in controllers.
+- Migrations live in `backend/migrations/` (see the README).
