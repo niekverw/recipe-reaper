@@ -74,3 +74,6 @@ DOCUMENTATION/
 # Helper scripts and startup scripts
 /scripts/
 start.sh
+# Logs / curl artifacts
+*.log
+cookies.txt

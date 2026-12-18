@@ -1,4 +1,5 @@
 import { onCLS, onFCP, onLCP, onTTFB, type Metric } from 'web-vitals'
+import { logger } from './logger'
 
 // Declare gtag function for Google Analytics
 declare global {
@@ -59,7 +60,7 @@ class PerformanceMonitor {
     const rating = this.getRating(metric.name, metric.value)
     const emoji = rating === 'good' ? '✅' : rating === 'needs-improvement' ? '⚠️' : '❌'
 
-    console.log(`${emoji} ${metric.name}: ${metric.value.toFixed(2)}ms (${rating})`)
+    logger.debug(`${emoji} ${metric.name}: ${metric.value.toFixed(2)}ms (${rating})`)
 
     // Send to analytics if enabled
     if (this.analyticsEnabled) {
@@ -113,7 +114,7 @@ class PerformanceMonitor {
   }
 
   private logPWAMetric(metric: PWAMetric) {
-    console.log(`🔧 PWA ${metric.name}:`, metric.value)
+    logger.debug(`🔧 PWA ${metric.name}:`, metric.value)
 
     // Send to analytics if enabled
     if (this.analyticsEnabled) {
@@ -144,14 +145,14 @@ class PerformanceMonitor {
     if (this.isInitialized) return
     this.isInitialized = true
 
-    console.log('🚀 Initializing PWA Performance Monitoring...')
+    logger.debug('🚀 Initializing PWA Performance Monitoring...')
 
     // Check if analytics is enabled
     this.analyticsEnabled = import.meta.env.VITE_GA_MEASUREMENT_ID ||
                            import.meta.env.VITE_ANALYTICS_ENDPOINT ? true : false
 
     if (this.analyticsEnabled) {
-      console.log('📊 Analytics integration enabled')
+      logger.debug('📊 Analytics integration enabled')
     }
 
     // Track install start time
@@ -218,7 +219,7 @@ class PerformanceMonitor {
       this.logMetric(performanceMetric)
     }
 
-    console.log('✅ PWA Performance Monitoring initialized')
+    logger.debug('✅ PWA Performance Monitoring initialized')
 
     // Automatically log summary after a short delay to catch all metrics
     setTimeout(() => {

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { logger } from '../utils/logger'
 
 // Declare gtag function for Google Analytics
 declare global {
@@ -14,7 +15,7 @@ export default function GoogleAnalytics({ measurementId }: GoogleAnalyticsProps)
     const gaId = measurementId || import.meta.env.VITE_GA_MEASUREMENT_ID
 
     if (!gaId) {
-      console.log('Google Analytics not configured (VITE_GA_MEASUREMENT_ID not set)')
+      logger.debug('Google Analytics not configured (VITE_GA_MEASUREMENT_ID not set)')
       return
     }
 
@@ -36,7 +37,7 @@ export default function GoogleAnalytics({ measurementId }: GoogleAnalyticsProps)
     `
     document.head.appendChild(script2)
 
-    console.log('📊 Google Analytics initialized with ID:', gaId)
+    logger.debug('📊 Google Analytics initialized with ID:', gaId)
 
     // Cleanup function
     return () => {

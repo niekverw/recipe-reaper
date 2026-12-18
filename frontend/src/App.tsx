@@ -18,6 +18,7 @@ import { ConfirmProvider } from './components/ui/ConfirmDialog'
 // Critical routes - loaded eagerly
 import RecipesPage from './pages/RecipesPage'
 import LoginPage from './pages/LoginPage'
+import { logger } from './utils/logger'
 
 // Non-critical routes - lazy loaded for performance
 const RecipeDetailPage = lazy(() => import('./pages/RecipeDetailPage'))
@@ -46,8 +47,8 @@ function App() {
             // Add debug commands to console
             ;(window as any).debugPerformance = () => performanceMonitor.debug()
             ;(window as any).clearPerformanceMetrics = () => performanceMonitor.clearStoredMetrics()
-            console.log('✅ Performance monitoring enabled (loaded after idle). Use debugPerformance() in console.')
-            console.log('💡 Tip: Use debugPerformance() in console to see metrics, clearPerformanceMetrics() to reset')
+            logger.debug('✅ Performance monitoring enabled (loaded after idle). Use debugPerformance() in console.')
+            logger.debug('💡 Tip: Use debugPerformance() in console to see metrics, clearPerformanceMetrics() to reset')
           }).catch((error) => {
             console.error('Failed to initialize performance monitoring:', error)
           })
