@@ -1,6 +1,7 @@
 import { spawn } from 'child_process'
 import { existsSync } from 'fs'
 import { join } from 'path'
+import { logger } from '../utils/logger'
 
 /**
  * Resolve the Python interpreter for scraper.py. Works from both src/services
@@ -18,11 +19,11 @@ function resolvePythonExecutable(): string {
   ]
   for (const [label, path] of candidates) {
     if (path && (label === 'SCRAPER_PYTHON' || existsSync(path))) {
-      console.debug(`[scraper] using Python interpreter (${label}): ${path}`)
+      logger.debug(`[scraper] using Python interpreter (${label}): ${path}`)
       return path
     }
   }
-  console.debug('[scraper] using Python interpreter (fallback): python3')
+  logger.debug('[scraper] using Python interpreter (fallback): python3')
   return 'python3'
 }
 

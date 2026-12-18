@@ -20,6 +20,7 @@ import { errorHandler } from './middleware/errorHandler'
 import { ipBlocker } from './middleware/ipBlocker'
 import { User } from './types/user'
 import passport from './config/passport'
+import { logger } from './utils/logger'
 
 // Import connect-pg-simple and create session store
 const connectPgSimple = require('connect-pg-simple')
@@ -68,7 +69,7 @@ const apiRateLimitMaxRequests = parsePositiveInt(
   isProduction ? 2000 : 10000
 )
 
-console.log(`API Rate Limit Config: ${apiRateLimitMaxRequests} requests per ${apiRateLimitWindowMs / 1000 / 60} minutes (${isProduction ? 'production' : 'development'} mode)`)
+logger.info(`API Rate Limit Config: ${apiRateLimitMaxRequests} requests per ${apiRateLimitWindowMs / 1000 / 60} minutes (${isProduction ? 'production' : 'development'} mode)`)
 
 const notFoundRateLimitWindowMs = parsePositiveInt(
   process.env.NOT_FOUND_RATE_LIMIT_WINDOW_MS,
@@ -102,7 +103,7 @@ app.use(cors({
       return callback(null, true)
     }
 
-    console.log(`CORS blocked origin: ${origin}`)
+    logger.debug(`CORS blocked origin: ${origin}`)
     return callback(new Error('Not allowed by CORS'))
   },
   credentials: true
@@ -235,13 +236,13 @@ const apiRateLimiter = rateLimit({
     const user = req.user as User | undefined
     if (user) {
       const key = `user:${user.id}`
-      console.log(`Rate limit key for ${req.method} ${req.path}: ${key} (${user.displayName})`)
+      logger.debug(`Rate limit key for ${req.method} ${req.path}: ${key} (${user.displayName})`)
       return key
     }
     // For non-authenticated requests, use IP as fallback
     const rawIp = req.ip || req.socket.remoteAddress
     const generatedIpKey = rawIp ? ipKeyGenerator(rawIp) : 'unknown'
-    console.log(`Rate limit key for ${req.method} ${req.path}: ip:${generatedIpKey}`)
+    logger.debug(`Rate limit key for ${req.method} ${req.path}: ip:${generatedIpKey}`)
     return `ip:${generatedIpKey}`
   },
   skip: (req) => req.path === '/health' || req.path.startsWith('/auth'),
@@ -250,7 +251,8 @@ const apiRateLimiter = rateLimit({
     const user = req.user as User | undefined
     const identifier = user?.id
     const displayName = user?.displayName
-    console.log(`RATE LIMIT HIT for ${identifier ? `user:${identifier}${displayName ? ` (${displayName})` : ''}` : req.ip} on ${req.method} ${req.path}`)
+    logger.warn(`Rate limit hit for ${identifier ? `user:${identifier}` : 'anonymous client'} on ${req.method} ${req.path}`)
+    logger.debug(`Rate limit hit details: ${identifier ? `user:${identifier}${displayName ? ` (${displayName})` : ''}` : req.ip}`)
     res.status(429).json({
       error: {
         message: 'Too many requests. Please slow down and try again later.'
@@ -279,9 +281,9 @@ app.use('/api/shopping-list', shoppingListRoutes)
 
 // Only serve public API routes if explicitly enabled
 if (allowPublicApi) {
-  console.log('Public API access enabled')
+  logger.info('Public API access enabled')
 } else {
-  console.log('Public API access restricted - authentication required for most endpoints')
+  logger.info('Public API access restricted - authentication required for most endpoints')
 }
 
 // Error handling
@@ -347,7 +349,7 @@ if (true) { // Always apply whitelist - was: process.env.NODE_ENV === 'productio
     })
 
     if (!isAllowed) {
-      console.log('Blocked unauthorized path:', req.path)
+      logger.debug('Blocked unauthorized path:', req.path)
       return res.status(404).send('Not Found')
     }
 
@@ -361,18 +363,18 @@ if (true) { // Always apply whitelist - was: process.env.NODE_ENV === 'productio
     
     if (resolvedPath.startsWith(distResolved) && existsSync(filePath)) {
       // Serve the actual file
-      console.log('Serving static file:', req.path)
+      logger.debug('Serving static file:', req.path)
       return res.sendFile(filePath)
     }
 
     // For SPA routes, serve index.html without additional cache headers
-    console.log('Serving React app for path:', req.path)
+    logger.debug('Serving React app for path:', req.path)
     res.sendFile(join(distPath, 'index.html'))
   })
 
   // Catch any API routes that weren't handled
   app.get(/^\/api\/.*/, (req, res) => {
-    console.log('Unhandled API path:', req.path)
+    logger.debug('Unhandled API path:', req.path)
     res.status(404).json({ error: 'API route not found' })
   })
 }
@@ -388,18 +390,18 @@ async function startServer() {
     await PostgreSQLDatabase.getInstance().initialize()
 
     app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`)
-      console.log(`Health check available at http://localhost:${PORT}/health`)
+      logger.info(`Server running on port ${PORT}`)
+      logger.info(`Health check available at http://localhost:${PORT}/health`)
     })
   } catch (error) {
-    console.error('Failed to start server:', error)
+    logger.error('Failed to start server:', error)
     process.exit(1)
   }
 }
 
 // Handle graceful shutdown
 process.on('SIGINT', async () => {
-  console.log('\nShutting down server...')
+  logger.info('Shutting down server...')
   await PostgreSQLDatabase.getInstance().close()
   process.exit(0)
 })

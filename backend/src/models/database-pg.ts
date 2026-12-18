@@ -1,4 +1,5 @@
 import { Pool, Client } from 'pg'
+import { logger } from '../utils/logger'
 
 export class PostgreSQLDatabase {
   private static instance: PostgreSQLDatabase
@@ -30,11 +31,11 @@ export class PostgreSQLDatabase {
     // Test the connection
     try {
       const client = await this.pool.connect()
-      console.log(`Connected to PostgreSQL database: ${config.database}`)
+      logger.info(`Connected to PostgreSQL database: ${config.database}`)
       client.release()
       await this.createTables()
     } catch (error) {
-      console.error('Failed to connect to PostgreSQL:', error)
+      logger.error('Failed to connect to PostgreSQL:', error)
       throw error
     }
   }
@@ -217,10 +218,10 @@ export class PostgreSQLDatabase {
       `)
 
       await client.query('COMMIT')
-      console.log('PostgreSQL tables and indexes created successfully')
+      logger.info('PostgreSQL tables and indexes created successfully')
     } catch (error) {
       await client.query('ROLLBACK')
-      console.error('Error creating tables:', error)
+      logger.error('Error creating tables:', error)
       throw error
     } finally {
       client.release()
@@ -257,7 +258,7 @@ export class PostgreSQLDatabase {
     if (this.pool) {
       await this.pool.end()
       this.pool = null
-      console.log('PostgreSQL connection pool closed')
+      logger.info('PostgreSQL connection pool closed')
     }
   }
 }

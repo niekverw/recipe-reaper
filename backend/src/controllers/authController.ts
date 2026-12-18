@@ -5,6 +5,7 @@ import { userModel, mapUserRowToUser } from '../models/userModel'
 import { SUPPORTED_LANGUAGE_CODES } from '../config/languages'
 import { CreateUserRequest, LoginRequest } from '../types/user'
 import { authService } from '../services/authService'
+import { logger } from '../utils/logger'
 
 // Extend Express session to include OAuth state and PKCE
 declare module 'express-session' {
@@ -34,7 +35,7 @@ export const authController = {
       // Log the user in automatically
       req.login(user, (err) => {
         if (err) {
-          console.error('Auto-login failed after registration:', err)
+          logger.error('Auto-login failed after registration:', err)
           return res.status(201).json({
             message: 'User created successfully. Please log in.',
             user: { id: user.id, email: user.email, displayName: user.displayName }
@@ -47,7 +48,7 @@ export const authController = {
         })
       })
     } catch (error) {
-      console.error('Registration error:', error)
+      logger.error('Registration error:', error)
       const errorMessage = error instanceof Error ? error.message : 'Failed to create user'
       res.status(400).json({
         error: { message: errorMessage }
@@ -59,7 +60,7 @@ export const authController = {
   async login(req: Request, res: Response) {
     passport.authenticate('local', (err: any, user: any, info: any) => {
       if (err) {
-        console.error('Login error:', err)
+        logger.error('Login error:', err)
         return res.status(500).json({
           error: { message: 'Login failed' }
         })
@@ -73,7 +74,7 @@ export const authController = {
 
       req.login(user, (loginErr) => {
         if (loginErr) {
-          console.error('Session creation error:', loginErr)
+          logger.error('Session creation error:', loginErr)
           return res.status(500).json({
             error: { message: 'Failed to create session' }
           })
@@ -91,7 +92,7 @@ export const authController = {
   logout(req: Request, res: Response) {
     req.logout((err) => {
       if (err) {
-        console.error('Logout error:', err)
+        logger.error('Logout error:', err)
         return res.status(500).json({
           error: { message: 'Logout failed' }
         })
@@ -162,7 +163,7 @@ export const authController = {
     // Validate OAuth state parameter to prevent CSRF attacks
     const { state } = req.query
     if (!state || state !== req.session.oauthState) {
-      console.error('OAuth state validation failed - possible CSRF attack')
+      logger.error('OAuth state validation failed - possible CSRF attack')
       return res.redirect(`${frontendUrl}/login?error=invalid_state`)
     }
 
@@ -171,36 +172,36 @@ export const authController = {
     // Clear the used code verifier for security
     delete req.session.codeVerifier
 
-    console.log('=== GOOGLE CALLBACK DEBUG ===')
-    console.log('NODE_ENV:', process.env.NODE_ENV)
-    console.log('FRONTEND_URL:', process.env.FRONTEND_URL)
-    console.log('Computed Frontend URL:', frontendUrl)
-    console.log('Request URL:', req.url)
-    console.log('Request query:', req.query)
-    console.log('==============================')
+    logger.debug('=== GOOGLE CALLBACK DEBUG ===')
+    logger.debug('NODE_ENV:', process.env.NODE_ENV)
+    logger.debug('FRONTEND_URL:', process.env.FRONTEND_URL)
+    logger.debug('Computed Frontend URL:', frontendUrl)
+    logger.debug('Request path:', req.path)
+    logger.debug('Request query keys:', Object.keys(req.query || {}))
+    logger.debug('==============================')
 
     passport.authenticate('google', {
       failureRedirect: `${frontendUrl}/login?error=auth_failed`
     }, (err: any, user: any) => {
-      console.log('=== PASSPORT CALLBACK DEBUG ===')
-      console.log('Error:', err)
-      console.log('User:', user ? `${user.email} (${user.id})` : 'null')
-      console.log('================================')
+      logger.debug('=== PASSPORT CALLBACK DEBUG ===')
+      logger.debug('Error:', err instanceof Error ? err.message : err)
+      logger.debug('User:', user ? `${user.email} (${user.id})` : 'null')
+      logger.debug('================================')
 
       if (err) {
-        console.error('Google auth error:', err)
+        logger.error('Google auth error:', err)
         return res.redirect(`${frontendUrl}/login?error=auth_failed`)
       }
       if (!user) {
-        console.log('No user returned from passport')
+        logger.debug('No user returned from passport')
         return res.redirect(`${frontendUrl}/login?error=auth_failed`)
       }
       req.login(user, (loginErr) => {
         if (loginErr) {
-          console.error('Google login error:', loginErr)
+          logger.error('Google login error:', loginErr)
           return res.redirect(`${frontendUrl}/login?error=login_failed`)
         }
-        console.log('Login successful, redirecting to:', `${frontendUrl}/dashboard`)
+        logger.debug('Login successful, redirecting to:', `${frontendUrl}/dashboard`)
         res.redirect(`${frontendUrl}/dashboard`)
       })
     })(req, res, next)
@@ -266,7 +267,7 @@ export const authController = {
           user: sessionUser
       })
     } catch (error) {
-      console.error('Update translation preference error:', error)
+      logger.error('Update translation preference error:', error)
       res.status(500).json({
         error: { message: 'Failed to update translation preference' }
       })

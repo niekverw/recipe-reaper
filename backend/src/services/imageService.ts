@@ -5,6 +5,7 @@ import sharp from 'sharp'
 import heicConvert from 'heic-convert'
 import https from 'https'
 import http from 'http'
+import { logger } from '../utils/logger'
 
 interface StoredImageResult {
   filename: string
@@ -48,11 +49,11 @@ class ImageService {
     // Handle HEIC files using heic-convert library
     if (this.isHeicFile(originalName)) {
       try {
-        console.log('Converting HEIC file to JPEG...')
+        logger.debug('Converting HEIC file to JPEG...')
         processedBuffer = await this.convertHeicToJpeg(imageBuffer)
-        console.log('HEIC conversion successful')
+        logger.debug('HEIC conversion successful')
       } catch (error) {
-        console.error('HEIC conversion failed:', error)
+        logger.error('HEIC conversion failed:', error)
         throw new Error('Failed to process HEIC image file. Please try uploading a JPEG or PNG instead.')
       }
     }
@@ -178,7 +179,7 @@ class ImageService {
     } catch (error) {
       // Ignore if WebP file doesn't exist
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-        console.warn(`Failed to delete WebP version: ${webpFilename}`, error)
+        logger.warn(`Failed to delete WebP version: ${webpFilename}`, error)
       }
     }
 
@@ -192,7 +193,7 @@ class ImageService {
         await fs.unlink(jpegVariantPath)
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-          console.warn(`Failed to delete JPEG variant: ${jpegVariant}`, error)
+          logger.warn(`Failed to delete JPEG variant: ${jpegVariant}`, error)
         }
       }
 
@@ -203,7 +204,7 @@ class ImageService {
         await fs.unlink(webpVariantPath)
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-          console.warn(`Failed to delete WebP variant: ${webpVariant}`, error)
+          logger.warn(`Failed to delete WebP variant: ${webpVariant}`, error)
         }
       }
     }
@@ -256,7 +257,7 @@ class ImageService {
     }
 
     try {
-      console.log(`Downloading image from URL: ${imageUrl}`)
+      logger.debug(`Downloading image from URL: ${imageUrl}`)
 
       // Download the image
       const imageBuffer = await this.downloadImage(imageUrl)
@@ -268,11 +269,11 @@ class ImageService {
 
       // Process the downloaded image through our existing pipeline
       const result = await this.storeImage(imageBuffer, originalName)
-      console.log(`Successfully processed external image: ${originalName}`)
+      logger.debug(`Successfully processed external image: ${originalName}`)
 
       return result
     } catch (error) {
-      console.error(`Failed to download and process image from ${imageUrl}:`, error)
+      logger.error(`Failed to download and process image from ${imageUrl}:`, error)
       throw new Error(`Failed to process external image: ${error instanceof Error ? error.message : 'Unknown error'}`)
     }
   }
@@ -287,7 +288,7 @@ class ImageService {
         if (response.statusCode === 301 || response.statusCode === 302) {
           const redirectUrl = response.headers.location
           if (redirectUrl) {
-            console.log(`Redirecting to: ${redirectUrl}`)
+            logger.debug(`Redirecting to: ${redirectUrl}`)
             return this.downloadImage(redirectUrl).then(resolve).catch(reject)
           }
         }
@@ -357,7 +358,7 @@ class ImageService {
       const base64 = blurBuffer.toString('base64')
       return `data:image/jpeg;base64,${base64}`
     } catch (error) {
-      console.warn('Failed to generate blur placeholder:', error)
+      logger.warn('Failed to generate blur placeholder:', error)
       // Return a simple gray placeholder as fallback
       return 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIGZpbGw9IiNjY2MiIHZpZXdCb3g9IjAgMCAyMCAyMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAiIGhlaWdodD0iMjAiLz48L3N2Zz4='
     }
