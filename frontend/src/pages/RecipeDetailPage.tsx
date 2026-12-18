@@ -31,6 +31,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { scaleIngredient } from '../utils/scaleIngredient'
 import { SourceAttribution } from '../components/SourceAttribution'
 import { CONTENT } from '../constants/content'
+import { useConfirm } from '../components/ui/ConfirmDialog'
+import { useToast } from '../components/ui/Toast'
 
 interface ShoppingListButtonState {
   isLoading: boolean
@@ -251,6 +253,8 @@ function TruncatedDescription({ text, maxLength = 1000, parentHasImage = false }
 function RecipeDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const confirm = useConfirm()
+  const { toast } = useToast()
   const queryClient = useQueryClient()
   const { user } = useAuth()
   const [recipe, setRecipe] = useState<Recipe | null>(null)
@@ -670,14 +674,19 @@ function RecipeDetailPage() {
                 </button>
                 <button
                   onClick={async () => {
-                    if (window.confirm('Delete this recipe?')) {
-                      try {
-                        await apiService.deleteRecipe(recipe.id)
-                        await queryClient.invalidateQueries({ queryKey: ['recipes'] })
-                        navigate('/')
-                      } catch (err) {
-                        alert('Failed to delete recipe: ' + (err instanceof Error ? err.message : 'Unknown error'))
-                      }
+                    const ok = await confirm({
+                      title: 'Delete this recipe?',
+                      description: `"${recipe.name}" will be permanently deleted.`,
+                      confirmLabel: 'Delete',
+                      tone: 'danger'
+                    })
+                    if (!ok) return
+                    try {
+                      await apiService.deleteRecipe(recipe.id)
+                      await queryClient.invalidateQueries({ queryKey: ['recipes'] })
+                      navigate('/')
+                    } catch (err) {
+                      toast({ variant: 'error', message: 'Failed to delete recipe: ' + (err instanceof Error ? err.message : 'Unknown error') })
                     }
                   }}
                   className="p-3 rounded-full bg-white/0 dark:bg-transparent hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"

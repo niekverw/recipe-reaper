@@ -13,6 +13,8 @@ import PageTracker from './components/PageTracker'
 import PerformanceDashboard from './components/PerformanceDashboard'
 import LoadingScreen from './components/LoadingScreen'
 import ScrollToTop from './components/ScrollToTop'
+import { ToastProvider } from './components/ui/Toast'
+import { ConfirmProvider } from './components/ui/ConfirmDialog'
 // Critical routes - loaded eagerly
 import RecipesPage from './pages/RecipesPage'
 import LoginPage from './pages/LoginPage'
@@ -71,6 +73,8 @@ function App() {
         <AuthProvider>
           <GoogleAnalytics />
           <Router>
+            <ToastProvider>
+            <ConfirmProvider>
             <ScrollToTop />
             <PageTracker />
             <div className="min-h-screen bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors duration-200">
@@ -97,6 +101,8 @@ function App() {
               <PWAInstallPrompt />
             </div>
             {import.meta.env.DEV && <PerformanceDashboard />}
+            </ConfirmProvider>
+            </ToastProvider>
           </Router>
         </AuthProvider>
       </OfflineProvider>

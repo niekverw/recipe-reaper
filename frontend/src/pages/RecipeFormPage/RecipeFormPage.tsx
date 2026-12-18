@@ -18,6 +18,8 @@ import BottomActionBar from './components/BottomActionBar'
 import { useBookmarkletTip } from './hooks/useBookmarkletTip'
 import { RecipeFormData } from './types'
 import { BOOKMARKLET_HREF } from './constants/bookmarklet'
+import { useConfirm } from '../../components/ui/ConfirmDialog'
+import { useRecipeDraft } from './hooks/useRecipeDraft'
 
 function RecipeFormPage() {
   const navigate = useNavigate()
@@ -46,6 +48,17 @@ function RecipeFormPage() {
     isPublic: true,
     language: user?.defaultTranslationLanguage || 'en'
   })
+
+  // Baseline for dirty tracking; reset when a recipe is loaded/copied into the form.
+  const baselineRef = useRef<string>('')
+  if (baselineRef.current === '') baselineRef.current = JSON.stringify(formData)
+  const isDirty = JSON.stringify(formData) !== baselineRef.current
+  const confirm = useConfirm()
+
+  const setLoadedFormData = (data: RecipeFormData) => {
+    baselineRef.current = JSON.stringify(data)
+    setFormData(data)
+  }
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -77,6 +90,28 @@ function RecipeFormPage() {
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [previousImageUrl, setPreviousImageUrl] = useState<string>('')
   const [formWasSubmitted, setFormWasSubmitted] = useState(false)
+  const allowLeaveRef = useRef(false)
+  const hasPrefill = Boolean(copiedRecipe || location.state?.importUrl || location.state?.importText ||
+    new URLSearchParams(location.search).get('url') || location.pathname.includes('share-target'))
+  const { pendingDraft, restoreDraft, discardDraft, clearDraft } = useRecipeDraft({
+    enabled: !isEdit && !hasPrefill && !formWasSubmitted,
+    formData,
+    isDirty
+  })
+
+
+  // Warn before reload/close with unsaved changes (App uses BrowserRouter, not a data router,
+  // so useBlocker is unavailable; in-app Cancel/back are guarded via useConfirm in handleCancel).
+  useEffect(() => {
+    if (!isDirty || formWasSubmitted) return
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (allowLeaveRef.current) return
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [isDirty, formWasSubmitted])
   const [uploadedImages, setUploadedImages] = useState<string[]>([])
   const [originalImageUrl, setOriginalImageUrl] = useState<string>('')
 
@@ -132,7 +167,7 @@ function RecipeFormPage() {
     if (isEdit && id) {
       loadRecipe(id)
     } else if (copiedRecipe) {
-      setFormData({
+      setLoadedFormData({
         name: copiedRecipe.name,
         description: copiedRecipe.description,
         ingredients: IngredientHelper.toTextareaFormat(copiedRecipe.ingredients),
@@ -261,7 +296,7 @@ function RecipeFormPage() {
       setIsLoadingRecipe(true)
       const recipe = await apiService.getRecipe(recipeId)
 
-      setFormData({
+      setLoadedFormData({
         name: recipe.name,
         description: recipe.description,
         ingredients: IngredientHelper.toTextareaFormat(recipe.ingredients),
@@ -384,13 +419,18 @@ function RecipeFormPage() {
     }
   }
 
-  const confirmOverwriteIfNeeded = () => {
+  const confirmOverwriteIfNeeded = async (): Promise<boolean> => {
     const hasExistingData = formData.name.trim() || formData.description.trim() ||
       formData.ingredients.trim() || formData.instructions.trim()
 
     if (!hasExistingData) return true
 
-    return window.confirm('This will overwrite your current form data. Do you want to continue?')
+    return confirm({
+      title: 'Overwrite current form?',
+      description: 'Importing will replace the recipe details you have entered.',
+      confirmLabel: 'Overwrite',
+      tone: 'danger'
+    })
   }
 
   const handleImportFromUrl = async () => {
@@ -412,7 +452,7 @@ function RecipeFormPage() {
       )
       const recipeData = response.recipeData
 
-      if (!confirmOverwriteIfNeeded()) return
+      if (!(await confirmOverwriteIfNeeded())) return
 
       const normalizedIngredients = recipeData.ingredients
         ? IngredientHelper.toTextareaFormat(recipeData.ingredients)
@@ -456,7 +496,7 @@ function RecipeFormPage() {
       return
     }
 
-    if (!confirmOverwriteIfNeeded()) return
+    if (!(await confirmOverwriteIfNeeded())) return
 
     try {
       setIsImportingGemini(true)
@@ -503,7 +543,7 @@ function RecipeFormPage() {
       return
     }
 
-    if (!confirmOverwriteIfNeeded()) return
+    if (!(await confirmOverwriteIfNeeded())) return
 
     try {
       setIsImportingImage(true)
@@ -666,6 +706,7 @@ function RecipeFormPage() {
       }
 
       setFormWasSubmitted(true)
+      clearDraft()
       void queryClient.invalidateQueries({ queryKey: ['recipes'] })
       void queryClient.invalidateQueries({ queryKey: ['tags'] })
 
@@ -737,7 +778,20 @@ function RecipeFormPage() {
     nameCheckDebounce.current = timeoutId
   }
 
-  const handleCancel = () => {
+  const handleCancel = async () => {
+    if (isDirty && !formWasSubmitted) {
+      const discard = await confirm({
+        title: 'Discard changes?',
+        description: 'Your unsaved changes will be lost.',
+        confirmLabel: 'Discard',
+        cancelLabel: 'Keep editing',
+        tone: 'danger'
+      })
+      if (!discard) return
+      if (!isEdit) clearDraft()
+    }
+    // Skip the beforeunload prompt for this intentional in-app navigation
+    allowLeaveRef.current = true
     navigate(isEdit && id ? `/recipe/${id}` : '/')
   }
 
@@ -771,6 +825,35 @@ function RecipeFormPage() {
           variant="error"
           description={error}
           onDismiss={() => setError(null)}
+        />
+      )}
+
+      {pendingDraft && (
+        <AlertBanner
+          variant="info"
+          description="Restore unsaved draft?"
+          isCompact
+          actions={
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const draft = restoreDraft()
+                  if (draft) setFormData(draft)
+                }}
+                className="min-h-9 rounded-md bg-blue-600 px-3 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                Restore
+              </button>
+              <button
+                type="button"
+                onClick={discardDraft}
+                className="min-h-9 rounded-md px-3 text-sm font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-200 dark:hover:bg-gray-700"
+              >
+                Discard
+              </button>
+            </div>
+          }
         />
       )}
 

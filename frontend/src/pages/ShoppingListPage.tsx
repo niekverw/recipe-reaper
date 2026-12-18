@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import type { KeyboardEvent, MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -15,6 +15,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { getCategoryById, IngredientCategory } from '../utils/categories'
 import { getRandomLoadingHumor, getRandomShoppingListHumor } from '../utils/humor'
 import AlertBanner, { AlertVariant } from '../components/AlertBanner'
+import { useToast } from '../components/ui/Toast'
 
 interface CustomCheckboxProps {
   id: string
@@ -89,7 +90,7 @@ function ShoppingListItemComponent({ item, onToggle, onDelete }: ShoppingListIte
 
   return (
     <div
-      className="flex items-center gap-3 py-2 px-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"
+      className="group flex items-center gap-3 py-2 pl-3 pr-1 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"
       onClick={handleContainerClick}
     >
       <label
@@ -125,7 +126,7 @@ function ShoppingListItemComponent({ item, onToggle, onDelete }: ShoppingListIte
 
       <button
         onClick={() => onDelete(item.id)}
-        className="p-2 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-gray-500 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:text-red-400 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
         aria-label="Delete item"
       >
         <TrashIcon className="w-4 h-4" />
@@ -137,6 +138,7 @@ function ShoppingListItemComponent({ item, onToggle, onDelete }: ShoppingListIte
 export default function ShoppingListPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { toast, dismiss } = useToast()
   const [items, setItems] = useState<ShoppingListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -233,24 +235,64 @@ export default function ShoppingListPage() {
     }
   }, [items, updating, showBanner])
 
-  const handleClearAll = useCallback(async () => {
-    if (items.length === 0) return
+  // Clear-all is a single server call (DELETE /shopping-list) and re-adding items would
+  // produce new ids/lose completion state, so: clear optimistically in the UI, show an
+  // Undo toast, and only send the DELETE once the toast closes (timeout/dismiss/unmount).
+  const pendingClear = useRef<{ toastId: number; snapshot: ShoppingListItem[]; done: boolean } | null>(null)
 
-    if (!window.confirm(`Clear all ${items.length} item(s) from your shopping list? This action cannot be undone.`)) return
-
+  const flushPendingClear = useCallback(async () => {
+    const pending = pendingClear.current
+    if (!pending || pending.done) return
+    pending.done = true
+    pendingClear.current = null
     try {
       await apiService.clearAllShoppingItems()
-      // Reload the shopping list to ensure UI is in sync with server
-      await loadShoppingList()
     } catch (err) {
       console.error('Failed to clear all items:', err)
-      showBanner('error', 'Failed to clear shopping list. Please try again.')
+      setItems(pending.snapshot)
+      toast({ variant: 'error', message: 'Failed to clear shopping list. Items were restored.' })
     }
-  }, [items, loadShoppingList, showBanner])
+  }, [toast])
+
+  const handleClearAll = useCallback(async () => {
+    if (items.length === 0) return
+    await flushPendingClear()
+
+    const pending = { toastId: -1, snapshot: items, done: false }
+    pendingClear.current = pending
+    setItems([])
+    pending.toastId = toast({
+      message: `Cleared ${pending.snapshot.length} item${pending.snapshot.length === 1 ? '' : 's'}`,
+      duration: 6000,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          if (pending.done) return
+          pending.done = true
+          if (pendingClear.current === pending) pendingClear.current = null
+          setItems(pending.snapshot)
+        }
+      },
+      onClose: (reason) => { if (reason !== 'action') void flushPendingClear() }
+    })
+    if (pending.toastId === -1) void flushPendingClear() // no toast provider: nothing to undo
+  }, [items, toast, flushPendingClear])
+
+  useEffect(() => {
+    const onPageHide = () => { void flushPendingClear() }
+    window.addEventListener('pagehide', onPageHide)
+    return () => {
+      window.removeEventListener('pagehide', onPageHide)
+      const pending = pendingClear.current
+      if (pending) dismiss(pending.toastId) // closes toast -> flushes the server call
+    }
+  }, [dismiss, flushPendingClear])
 
   const handleAddManualItem = useCallback(async () => {
     const trimmedItem = newItem.trim()
     if (!trimmedItem || isAddingManualItem) return
+    // Make sure a pending clear hits the server before adding, so it can't wipe the new item
+    if (pendingClear.current) { const t = pendingClear.current.toastId; dismiss(t); await flushPendingClear() }
 
     try {
       setIsAddingManualItem(true)
@@ -279,7 +321,7 @@ export default function ShoppingListPage() {
     } finally {
       setIsAddingManualItem(false)
     }
-  }, [isAddingManualItem, newItem, showBanner])
+  }, [isAddingManualItem, newItem, showBanner, dismiss, flushPendingClear])
 
   const handleManualItemKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {

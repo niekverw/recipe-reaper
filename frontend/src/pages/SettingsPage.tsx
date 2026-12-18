@@ -6,6 +6,7 @@ import { Household } from '../types/user'
 import { generatePKCEPair } from '../utils/pkce'
 import { SUPPORTED_LANGUAGES, getLanguageName } from '../constants/languages'
 import AlertBanner from '../components/AlertBanner'
+import { useConfirm } from '../components/ui/ConfirmDialog'
 import {
   UserIcon,
   Cog6ToothIcon,
@@ -23,6 +24,7 @@ import {
 import { getRandomSettingsHumor } from '../utils/humor'
 
 function SettingsPage() {
+  const confirm = useConfirm()
   const { user, household, createHousehold, joinHousehold, leaveHousehold, logout, refreshUser } = useAuth()
   const [householdData, setHouseholdData] = useState<Household | null>(null)
   const [loading, setLoading] = useState(false)
@@ -111,9 +113,13 @@ function SettingsPage() {
   }
 
   const handleLeaveHousehold = async () => {
-    if (!confirm('Are you sure you want to leave this household? You will lose access to all household recipes.')) {
-      return
-    }
+    const ok = await confirm({
+      title: 'Leave this household?',
+      description: 'You will lose access to all household recipes.',
+      confirmLabel: 'Leave household',
+      tone: 'danger'
+    })
+    if (!ok) return
 
     try {
       setLoading(true)
@@ -129,9 +135,13 @@ function SettingsPage() {
   }
 
   const handleRegenerateInviteCode = async () => {
-    if (!confirm('Are you sure you want to regenerate the invite code? The old code will no longer work.')) {
-      return
-    }
+    const ok = await confirm({
+      title: 'Regenerate invite code?',
+      description: 'The old code will no longer work.',
+      confirmLabel: 'Regenerate',
+      tone: 'danger'
+    })
+    if (!ok) return
 
     try {
       setRegeneratingCode(true)
@@ -160,10 +170,6 @@ function SettingsPage() {
   }
 
   const handleLogout = async () => {
-    if (!confirm('Are you sure you want to sign out?')) {
-      return
-    }
-
     try {
       await logout()
     } catch (err) {

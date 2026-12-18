@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../test/renderWithProviders'
 import userEvent from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router-dom'
@@ -376,15 +376,11 @@ describe('RecipeFormPage - URL Import Feature', () => {
       await user.type(urlInput, 'https://example.com/recipe')
       await user.click(importButton)
 
-      // Verify confirm was called
-      expect(window.confirm).toHaveBeenCalledWith(
-        'This will overwrite your current form data. Do you want to continue?'
-      )
+      // Verify the confirm dialog was shown
+      expect(await screen.findByText('Overwrite current form?')).toBeInTheDocument()
     })
 
     it('should not import if user cancels overwrite confirmation', async () => {
-      window.confirm = vi.fn().mockReturnValue(false)
-
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
         json: () => Promise.resolve({ recipeData: mockRecipeData })
@@ -403,6 +399,10 @@ describe('RecipeFormPage - URL Import Feature', () => {
 
       await user.type(urlInput, 'https://example.com/recipe')
       await user.click(importButton)
+
+      // Cancel in the confirm dialog
+      await screen.findByText('Overwrite current form?')
+      await user.click(within(screen.getByRole('dialog', { hidden: true })).getByRole('button', { name: 'Cancel', hidden: true }))
 
       // Verify form data wasn't overwritten
       expect(nameInput).toHaveValue('Existing Recipe')
