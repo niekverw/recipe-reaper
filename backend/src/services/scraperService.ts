@@ -5,7 +5,7 @@ import { join } from 'path'
 /**
  * Resolve the Python interpreter for scraper.py. Works from both src/services
  * (ts-node) and dist/services (compiled), since both are two levels below backend/.
- * Order: SCRAPER_PYTHON env → backend/venv → <repo>/.venv → python3.
+ * Order: SCRAPER_PYTHON env → <repo>/.venv → backend/venv → python3.
  */
 function resolvePythonExecutable(): string {
   const backendDir = join(__dirname, '../..')
@@ -13,8 +13,8 @@ function resolvePythonExecutable(): string {
   const envOverride = process.env.SCRAPER_PYTHON
   const candidates: Array<[string, string | undefined]> = [
     ['SCRAPER_PYTHON', envOverride],
-    ['backend/venv', join(backendDir, 'venv/bin/python')],
     ['repo .venv', join(repoDir, '.venv/bin/python')],
+    ['backend/venv', join(backendDir, 'venv/bin/python')],
   ]
   for (const [label, path] of candidates) {
     if (path && (label === 'SCRAPER_PYTHON' || existsSync(path))) {

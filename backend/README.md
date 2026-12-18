@@ -18,7 +18,7 @@ npm install
 ```bash
 python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
 ```
-The scraper looks for the interpreter at `SCRAPER_PYTHON` (if set), then `backend/venv/bin/python`, then `<repo>/.venv/bin/python`, then `python3`. To set up the venv from the repo root: `python3 -m venv backend/venv && backend/venv/bin/pip install -r backend/requirements.txt`.
+The scraper looks for the interpreter at `SCRAPER_PYTHON` (if set), then `<repo>/.venv/bin/python`, then `backend/venv/bin/python`, then `python3`. To set up the venv from the repo root: `python3 -m venv backend/venv && backend/venv/bin/pip install -r backend/requirements.txt`.
 
 **3. Set up ingredient categorizer (optional - for development):**
 ```bash
