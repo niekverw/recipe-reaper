@@ -88,7 +88,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
-    globals: true
+    globals: true,
+    exclude: ['node_modules/**', 'dist/**', 'e2e/**']
   },
   server: {
     host: '0.0.0.0', // Bind to all network interfaces for phone access
