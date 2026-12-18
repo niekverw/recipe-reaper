@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from 'uuid'
+import { randomUUID } from 'crypto'
 import { PostgreSQLDatabase } from './database-pg'
 import { Recipe, CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, IngredientCategory } from '../types/recipe'
 import { ingredientParser } from '../utils/ingredientParser'
@@ -298,7 +298,7 @@ export const recipeModel = {
 
   async create(data: CreateRecipeRequest): Promise<Recipe> {
     const db = PostgreSQLDatabase.getInstance()
-    const id = uuidv4()
+    const id = randomUUID()
     const now = new Date().toISOString()
 
     // Process ingredients - convert to categorized format

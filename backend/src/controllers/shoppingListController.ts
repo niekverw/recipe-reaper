@@ -4,7 +4,7 @@ import { createError } from '../middleware/errorHandler'
 import { ingredientParser } from '../utils/ingredientParser'
 import { ingredientCategorizer } from '@ingredient-categorizer/core'
 import { ShoppingListService, ShoppingListItem } from '../services/shoppingListService'
-import { v4 as uuidv4 } from 'uuid'
+import { randomUUID } from 'crypto'
 import { User } from '../types/user'
 
 interface AddToShoppingListRequest {
@@ -93,7 +93,7 @@ export const shoppingListController = {
 
       // Add new items
       for (const itemData of result.itemsToAdd) {
-        const itemId = uuidv4()
+        const itemId = randomUUID()
         const now = new Date().toISOString()
 
         const item: Omit<ShoppingListItem, 'id'> = {

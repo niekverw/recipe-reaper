@@ -1,6 +1,6 @@
 import { promises as fs } from 'fs'
 import { join } from 'path'
-import { v4 as uuidv4 } from 'uuid'
+import { randomUUID } from 'crypto'
 import sharp from 'sharp'
 import heicConvert from 'heic-convert'
 import https from 'https'
@@ -40,7 +40,7 @@ class ImageService {
 
     // Generate unique filename
     const fileExtension = this.getFileExtension(originalName) || 'jpg'
-    const baseFilename = uuidv4()
+    const baseFilename = randomUUID()
     const filename = `${baseFilename}.${fileExtension}`
     const filePath = join(this.uploadsDir, filename)
 

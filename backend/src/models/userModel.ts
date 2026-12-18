@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from 'uuid'
+import { randomUUID } from 'crypto'
 import bcrypt from 'bcryptjs'
 import { PostgreSQLDatabase } from './database-pg'
 import { User, CreateUserRequest, UserRow } from '../types/user'
@@ -18,7 +18,7 @@ export const userModel = {
 
   async create(data: CreateUserRequest): Promise<User> {
     const db = PostgreSQLDatabase.getInstance()
-    const id = uuidv4()
+    const id = randomUUID()
     const now = new Date().toISOString()
 
     // Hash password
@@ -78,7 +78,7 @@ export const userModel = {
 
   async createGoogleUser(data: { email: string; displayName: string; googleId: string }): Promise<User> {
     const db = PostgreSQLDatabase.getInstance()
-    const id = uuidv4()
+    const id = randomUUID()
     const now = new Date().toISOString()
 
     const sql = `

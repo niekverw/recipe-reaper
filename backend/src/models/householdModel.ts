@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from 'uuid'
+import { randomUUID } from 'crypto'
 import { PostgreSQLDatabase } from './database-pg'
 import { Household, CreateHouseholdRequest, HouseholdRow, HouseholdMember } from '../types/household'
 import { userModel } from './userModel'
@@ -28,7 +28,7 @@ export const householdModel = {
 
   async create(data: CreateHouseholdRequest, createdBy: string): Promise<Household> {
     const db = PostgreSQLDatabase.getInstance()
-    const id = uuidv4()
+    const id = randomUUID()
     const now = new Date().toISOString()
     const inviteCode = generateInviteCode()
 
