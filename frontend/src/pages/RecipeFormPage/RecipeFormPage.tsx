@@ -52,7 +52,7 @@ function RecipeFormPage() {
 
   const [nameExists, setNameExists] = useState(false)
   const [isCheckingName, setIsCheckingName] = useState(false)
-  const [nameCheckDebounce, setNameCheckDebounce] = useState<NodeJS.Timeout | null>(null)
+  const nameCheckDebounce = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [privacyMessage, setPrivacyMessage] = useState<string>('')
   const [privacyError, setPrivacyError] = useState<string | null>(null)
 
@@ -113,6 +113,16 @@ function RecipeFormPage() {
       setBookmarkCopyState('error')
     }
   }
+
+  // Cancel a pending name-availability check when the page unmounts so its timer
+  // cannot call setIsCheckingName after teardown.
+  useEffect(() => {
+    return () => {
+      if (nameCheckDebounce.current) {
+        clearTimeout(nameCheckDebounce.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     loadAvailableTags()
@@ -688,8 +698,8 @@ function RecipeFormPage() {
   }
 
   const checkNameAvailability = async (name: string) => {
-    if (nameCheckDebounce) {
-      clearTimeout(nameCheckDebounce)
+    if (nameCheckDebounce.current) {
+      clearTimeout(nameCheckDebounce.current)
     }
 
     const timeoutId = setTimeout(async () => {
@@ -720,7 +730,7 @@ function RecipeFormPage() {
       }
     }, 500)
 
-    setNameCheckDebounce(timeoutId)
+    nameCheckDebounce.current = timeoutId
   }
 
   const handleCancel = () => {

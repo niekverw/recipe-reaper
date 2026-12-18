@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react'
 import { User, Household, LoginData, RegisterData, CreateHouseholdData, JoinHouseholdData } from '../types/user'
 
 interface AuthContextType {
@@ -35,12 +35,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [household, setHousehold] = useState<Household | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  // Check authentication status on mount
-  useEffect(() => {
-    checkAuthStatus()
+  const loadHousehold = useCallback(async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/households/current`, {
+        credentials: 'include'
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setHousehold(data.household)
+      }
+    } catch (error) {
+      console.error('Failed to load household:', error)
+    }
   }, [])
 
-  const checkAuthStatus = async () => {
+  const checkAuthStatus = useCallback(async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/status`, {
         credentials: 'include'
@@ -56,23 +65,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [loadHousehold])
 
-  const loadHousehold = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/households/current`, {
-        credentials: 'include'
-      })
-      if (response.ok) {
-        const data = await response.json()
-        setHousehold(data.household)
-      }
-    } catch (error) {
-      console.error('Failed to load household:', error)
-    }
-  }
-
-  const login = async (loginData: LoginData) => {
+  const login = useCallback(async (loginData: LoginData) => {
     const response = await fetch(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
       headers: {
@@ -90,9 +85,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     setUser(data.user)
     await loadHousehold()
-  }
+  }, [loadHousehold])
 
-  const register = async (registerData: RegisterData) => {
+  const register = useCallback(async (registerData: RegisterData) => {
     const response = await fetch(`${API_BASE_URL}/auth/register`, {
       method: 'POST',
       headers: {
@@ -110,9 +105,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     setUser(data.user)
     setHousehold(null) // New users don't have households
-  }
+  }, [])
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     const response = await fetch(`${API_BASE_URL}/auth/logout`, {
       method: 'POST',
       credentials: 'include'
@@ -124,9 +119,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } else {
       throw new Error('Logout failed')
     }
-  }
+  }, [])
 
-  const createHousehold = async (householdData: CreateHouseholdData) => {
+  const refreshUser = useCallback(async () => {
+    await checkAuthStatus()
+  }, [checkAuthStatus])
+
+  // Check authentication status on mount
+  useEffect(() => {
+    checkAuthStatus()
+  }, [checkAuthStatus])
+
+  const createHousehold = useCallback(async (householdData: CreateHouseholdData) => {
     const response = await fetch(`${API_BASE_URL}/households`, {
       method: 'POST',
       headers: {
@@ -144,9 +148,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     setHousehold(data.household)
     await refreshUser() // Refresh user to get updated household info
-  }
+  }, [refreshUser])
 
-  const joinHousehold = async (joinData: JoinHouseholdData) => {
+  const joinHousehold = useCallback(async (joinData: JoinHouseholdData) => {
     const response = await fetch(`${API_BASE_URL}/households/join`, {
       method: 'POST',
       headers: {
@@ -164,9 +168,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     setHousehold(data.household)
     await refreshUser() // Refresh user to get updated household info
-  }
+  }, [refreshUser])
 
-  const leaveHousehold = async () => {
+  const leaveHousehold = useCallback(async () => {
     const response = await fetch(`${API_BASE_URL}/households/leave`, {
       method: 'POST',
       credentials: 'include'
@@ -180,13 +184,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     setHousehold(null)
     await refreshUser() // Refresh user to get updated info
-  }
+  }, [refreshUser])
 
-  const refreshUser = async () => {
-    await checkAuthStatus()
-  }
-
-  const value = {
+  const value = useMemo(() => ({
     user,
     household,
     isLoading,
@@ -197,7 +197,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     joinHousehold,
     leaveHousehold,
     refreshUser
-  }
+  }), [user, household, isLoading, login, register, logout, createHousehold, joinHousehold, leaveHousehold, refreshUser])
 
   return (
     <AuthContext.Provider value={value}>

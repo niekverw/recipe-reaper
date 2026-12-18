@@ -200,7 +200,7 @@ describe('RecipeFormPage - URL Import Feature', () => {
     it('should show URL import section when creating new recipe', () => {
       renderRecipeFormPage()
 
-      expect(screen.getByText('Import from URL')).toBeInTheDocument()
+      expect(screen.getByText(/Paste a recipe URL to automatically fill in the form/)).toBeInTheDocument()
       expect(screen.getByPlaceholderText('https://example.com/recipe')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /^import(ing\.\.\.)?$/i })).toBeInTheDocument()
     })

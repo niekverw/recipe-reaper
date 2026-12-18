@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
 interface ThemeContextType {
   isDark: boolean
@@ -33,11 +33,11 @@ function getStoredTheme(): 'light' | 'dark' {
 export function ThemeProvider({ children }: ThemeProviderProps) {
   const [theme, setTheme] = useState<'light' | 'dark'>(getStoredTheme())
 
-  const toggleTheme = () => {
+  const toggleTheme = useCallback(() => {
     const newTheme = theme === 'light' ? 'dark' : 'light'
     setTheme(newTheme)
     localStorage.setItem('theme', newTheme)
-  }
+  }, [theme])
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
@@ -62,11 +62,11 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     }
   }, [theme])
 
-  const value: ThemeContextType = {
+  const value = useMemo<ThemeContextType>(() => ({
     isDark: theme === 'dark',
     toggleTheme,
     theme
-  }
+  }), [theme, toggleTheme])
 
   return (
     <ThemeContext.Provider value={value}>
