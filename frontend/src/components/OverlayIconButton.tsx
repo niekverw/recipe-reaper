@@ -16,7 +16,7 @@ export const OverlayIconButton = memo(function OverlayIconButton({ icon: Icon, l
         e.stopPropagation()
         onClick()
       }}
-      className="p-2 rounded-full bg-black/50 hover:bg-black/60 text-white transition-colors"
+      className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full bg-black/60 hover:bg-black/70 ring-1 ring-white/20 text-white transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
       aria-label={label}
       title={label}
     >

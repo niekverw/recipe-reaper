@@ -10,11 +10,11 @@ interface ScopeTabsProps {
 
 export function ScopeTabs({ scope, count, onSelect }: ScopeTabsProps) {
   return (
-    <div className="flex flex-1 flex-wrap items-center gap-1 border-b border-gray-200 dark:border-gray-700">
-      <ToggleButton variant="tab" active={scope === 'my'} onClick={() => onSelect('my')}>
+    <div role="tablist" aria-label="Recipe scope" className="flex flex-1 flex-wrap items-center gap-1 border-b border-gray-200 dark:border-gray-700">
+      <ToggleButton variant="tab" role="tab" aria-selected={scope === 'my'} active={scope === 'my'} onClick={() => onSelect('my')}>
         Recipes
       </ToggleButton>
-      <ToggleButton variant="tab" active={scope === 'public'} onClick={() => onSelect('public')}>
+      <ToggleButton variant="tab" role="tab" aria-selected={scope === 'public'} active={scope === 'public'} onClick={() => onSelect('public')}>
         Public
       </ToggleButton>
       <span className="ml-auto">

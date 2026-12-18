@@ -53,7 +53,19 @@ function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
 }
 
-export async function installApiMocks(page: Page, recipes: MockRecipe[] = makeRecipes()) {
+const MOCK_USER = {
+  id: 'me',
+  email: 'me@example.com',
+  displayName: 'Me',
+  createdAt: '2025-01-01T00:00:00.000Z',
+  updatedAt: '2025-01-01T00:00:00.000Z',
+}
+
+export async function installApiMocks(
+  page: Page,
+  recipes: MockRecipe[] = makeRecipes(),
+  opts: { loggedIn?: boolean } = {},
+) {
   await page.route('**/uploads/**', (route) =>
     route.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG }))
 
@@ -62,7 +74,7 @@ export async function installApiMocks(page: Page, recipes: MockRecipe[] = makeRe
     const path = url.pathname.replace(/^\/api/, '')
     const method = route.request().method()
 
-    if (path === '/auth/status') return json(route, { authenticated: false })
+    if (path === '/auth/status') return json(route, opts.loggedIn ? { authenticated: true, user: MOCK_USER } : { authenticated: false })
     if (path === '/households/current') return json(route, { household: null })
     if (path === '/recipes/tags') return json(route, { tags: ALL_TAGS })
 
@@ -93,16 +105,29 @@ export async function installApiMocks(page: Page, recipes: MockRecipe[] = makeRe
       })
     }
 
+    if (detail && method === 'DELETE') {
+      const i = recipes.findIndex((x) => x.id === detail[1])
+      if (i === -1) return json(route, { error: { message: 'Not found' } }, 404)
+      recipes.splice(i, 1)
+      return json(route, { message: 'Recipe deleted' })
+    }
+
     // Anything unmocked: fail loudly rather than hitting a nonexistent backend
     return json(route, { error: { message: `Unmocked ${method} ${path}` } }, 404)
   })
 }
 
-export const test = base.extend<{ recipes: MockRecipe[]; mockApi: void }>({
-  recipes: async ({}, use) => use(makeRecipes()),
+export const test = base.extend<{ recipes: MockRecipe[]; recipeSet: 'default' | 'empty' | 'editable'; loggedIn: boolean; mockApi: void }>({
+  recipeSet: ['default', { option: true }],
+  recipes: async ({ recipeSet }, use) => {
+    if (recipeSet === 'empty') return use([])
+    const all = makeRecipes()
+    return use(recipeSet === 'editable' ? all.map((r) => ({ ...r, canEdit: true })) : all)
+  },
+  loggedIn: [false, { option: true }],
   mockApi: [
-    async ({ page, recipes }, use) => {
-      await installApiMocks(page, recipes)
+    async ({ page, recipes, loggedIn }, use) => {
+      await installApiMocks(page, recipes, { loggedIn })
       await use()
     },
     { auto: true },

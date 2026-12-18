@@ -34,6 +34,8 @@ export interface UseRecipesResult {
   isLoading: boolean
   isFetchingNextPage: boolean
   hasNextPage: boolean
+  /** The last fetchNextPage failed. */
+  isFetchNextPageError: boolean
   fetchNextPage: () => void
   error: string | null
   refetch: () => void
@@ -66,6 +68,7 @@ export function useRecipes(params: UseRecipesParams): UseRecipesResult {
     isLoading: query.isLoading,
     isFetchingNextPage: query.isFetchingNextPage,
     hasNextPage: query.hasNextPage,
+    isFetchNextPageError: query.isFetchNextPageError,
     fetchNextPage: () => { void fetchNextPage() },
     error: query.error ? (query.error instanceof Error ? query.error.message : 'Failed to load recipes') : null,
     refetch: () => { void refetch() }

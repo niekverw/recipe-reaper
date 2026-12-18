@@ -11,7 +11,7 @@ import { useRecipeFilters } from '../hooks/useRecipeFilters'
 import AlertBanner from '../components/AlertBanner'
 import { ScopeTabs } from '../components/recipes/ScopeTabs'
 import { RecipeCountBadge } from '../components/recipes/RecipeCountBadge'
-import { RecipeFilterBar } from '../components/recipes/RecipeFilterBar'
+import { RecipeFilterBar, TAG_PANEL_ID } from '../components/recipes/RecipeFilterBar'
 import { ActiveTagChips } from '../components/recipes/ActiveTagChips'
 import { TagFilterPanel } from '../components/recipes/TagFilterPanel'
 import { RecipeGrid } from '../components/recipes/RecipeGrid'
@@ -19,6 +19,8 @@ import { RecipesEmptyState } from '../components/recipes/RecipesEmptyState'
 import { RecipesLoading } from '../components/recipes/RecipesLoading'
 import { LoadMoreSentinel } from '../components/recipes/LoadMoreSentinel'
 import { queryKeys } from '../query/keys'
+import { useConfirm } from '../components/ui/ConfirmDialog'
+import { useToast } from '../components/ui/Toast'
 
 function getPageTitle(scope: RecipeScope, user: User | null) {
   if (!user) return 'Public Recipes'
@@ -47,7 +49,7 @@ function RecipesPage() {
   const filters = useRecipeFilters()
   const { searchQuery, selectedTags, sortBy, onlyMine, addTag } = filters
   const {
-    recipes, total, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage,
+    recipes, total, isLoading, isFetchingNextPage, hasNextPage, isFetchNextPageError, fetchNextPage,
     error: loadError, refetch
   } = useRecipes({ scope, search: searchQuery, tags: selectedTags, sortBy, mine: onlyMine && !!user })
   const availableTags = useAvailableTags(scope)
@@ -61,19 +63,35 @@ function RecipesPage() {
     navigate(`/recipe/${id}/edit`)
   }, [navigate])
 
+  const recipesRef = useRef(recipes)
+  recipesRef.current = recipes
+
+  const confirm = useConfirm()
+  const { toast } = useToast()
+  // Latest-value refs keep handleDelete referentially stable for memoized cards
+  const confirmRef = useRef(confirm)
+  confirmRef.current = confirm
+  const toastRef = useRef(toast)
+  toastRef.current = toast
+
   const handleDelete = useCallback(async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this recipe?')) return
+    const name = recipesRef.current.find(r => r.id === id)?.name
+    const ok = await confirmRef.current({
+      title: 'Delete recipe?',
+      description: name ? `"${name}" will be permanently deleted. This cannot be undone.` : 'This cannot be undone.',
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    })
+    if (!ok) return
     try {
       await apiService.deleteRecipe(id)
       await queryClient.invalidateQueries({ queryKey: queryKeys.recipes })
+      toastRef.current({ variant: 'success', message: 'Recipe deleted' })
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to delete recipe')
+      toastRef.current({ variant: 'error', message: err instanceof Error ? err.message : 'Failed to delete recipe' })
       console.error('Failed to delete recipe:', err)
     }
   }, [queryClient])
-
-  const recipesRef = useRef(recipes)
-  recipesRef.current = recipes
 
   const handleCopy = useCallback(async (id: string) => {
     try {
@@ -141,7 +159,7 @@ function RecipesPage() {
             />
             <ActiveTagChips tags={selectedTags} onRemove={filters.removeTag} onClear={filters.clearTags} />
             {filters.showTagFilter && (
-              <TagFilterPanel availableTags={availableTags} selectedTags={selectedTags} onAdd={addTag} />
+              <TagFilterPanel id={TAG_PANEL_ID} availableTags={availableTags} selectedTags={selectedTags} onAdd={addTag} />
             )}
           </div>
         </div>
@@ -164,9 +182,14 @@ function RecipesPage() {
         )}
 
         {isLoading ? (
-          <RecipesLoading humor={loadingHumor} />
+          <RecipesLoading humor={loadingHumor} viewMode={filters.viewMode} />
         ) : recipes.length === 0 ? (
-          <RecipesEmptyState />
+          <RecipesEmptyState
+            filtersActive={searchQuery.trim() !== '' || selectedTags.length > 0 || onlyMine}
+            isPublicScope={scope === 'public' || !user}
+            canAdd={!!user}
+            onClearFilters={filters.clearAll}
+          />
         ) : (
           <>
           <RecipeGrid
@@ -180,6 +203,8 @@ function RecipesPage() {
           <LoadMoreSentinel
             hasNextPage={hasNextPage}
             isFetchingNextPage={isFetchingNextPage}
+            isError={isFetchNextPageError}
+            total={total}
             onLoadMore={fetchNextPage}
           />
           </>

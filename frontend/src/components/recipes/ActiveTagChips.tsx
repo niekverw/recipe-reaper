@@ -18,7 +18,7 @@ export function ActiveTagChips({ tags, onRemove, onClear }: ActiveTagChipsProps)
           key={tag}
           type="button"
           onClick={() => onRemove(tag)}
-          className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-sm text-blue-700 shadow-sm transition-colors hover:bg-blue-100 dark:bg-blue-900/40 dark:text-blue-100 dark:hover:bg-blue-800/60"
+          className="inline-flex items-center gap-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 bg-white px-2 py-1 text-sm text-blue-700 shadow-sm transition-colors hover:bg-blue-100 dark:bg-blue-900/40 dark:text-blue-100 dark:hover:bg-blue-800/60"
         >
           {tag}
           <XMarkIcon className="h-3 w-3" />
@@ -27,7 +27,7 @@ export function ActiveTagChips({ tags, onRemove, onClear }: ActiveTagChipsProps)
       <button
         type="button"
         onClick={onClear}
-        className="ml-auto text-sm font-medium text-blue-700 underline-offset-2 transition-colors hover:text-blue-900 dark:text-blue-200 dark:hover:text-blue-100"
+        className="ml-auto rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 text-sm font-medium text-blue-700 underline-offset-2 transition-colors hover:text-blue-900 dark:text-blue-200 dark:hover:text-blue-100"
       >
         Clear
       </button>

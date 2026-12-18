@@ -45,6 +45,11 @@ export function useRecipeFilters() {
   const clearTags = useCallback(() => writeTags(() => []), [writeTags])
 
   const toggleTagFilter = useCallback(() => setShowTagFilter(v => !v), [])
+  const clearAll = useCallback(() => {
+    setSearchQuery('')
+    setOnlyMine(false)
+    writeTags(() => [])
+  }, [writeTags])
   const toggleOnlyMine = useCallback(() => setOnlyMine(v => !v), [])
 
   return {
@@ -62,6 +67,7 @@ export function useRecipeFilters() {
     selectedTags,
     addTag,
     removeTag,
-    clearTags
+    clearTags,
+    clearAll
   }
 }

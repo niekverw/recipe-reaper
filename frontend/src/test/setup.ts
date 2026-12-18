@@ -1,5 +1,10 @@
 import '@testing-library/jest-dom'
 import { vi } from 'vitest'
+import { configure } from '@testing-library/react'
+
+// Default 1000ms findBy* timeout is too tight when the suite runs under CPU load
+// (e.g. alongside backend tests) and user.type() is slow; this caused flaky failures.
+configure({ asyncUtilTimeout: 5000 })
 
 // Mock fetch for tests
 ;(globalThis as any).fetch = vi.fn()

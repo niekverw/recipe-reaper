@@ -54,19 +54,23 @@ function Navigation({}: NavigationProps) {
                 {/* Recipes Button */}
                 <RouterLink
                   to="/"
+                  aria-label="Recipes"
+                  title="Recipes"
                   className={`inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
                     location.pathname === '/' && !location.search
                       ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300'
                       : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white'
                   }`}
                 >
-                  <HomeIcon className="w-4 h-4" />
+                  <HomeIcon className="w-4 h-4" aria-hidden="true" />
                   <span className="hidden sm:inline">Recipes</span>
                 </RouterLink>
 
                 {/* Shopping List Button */}
                 <RouterLink
                   to="/shopping-list"
+                  aria-label="Shopping List"
+                  title="Shopping List"
                   className={`inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
                     location.pathname === '/shopping-list'
                       ? 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300'
@@ -80,6 +84,8 @@ function Navigation({}: NavigationProps) {
                 {/* Add Recipe Button */}
                 <RouterLink
                   to="/add-recipe"
+                  aria-label="Add Recipe"
+                  title="Add Recipe"
                   className="inline-flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors duration-200"
                 >
                   <PlusIcon className="w-4 h-4" />
@@ -95,6 +101,8 @@ function Navigation({}: NavigationProps) {
                 {/* Settings Button */}
                 <RouterLink
                   to="/settings"
+                  aria-label={user.displayName || 'Settings'}
+                  title={user.displayName || 'Settings'}
                   className={`inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
                     location.pathname === '/settings'
                       ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white'

@@ -39,8 +39,11 @@ export const TagList = memo(function TagList({
         <button
           key={tag}
           onClick={(e) => handleClick(e, tag)}
+          type="button"
           disabled={!onTagClick}
-          className={`inline-flex items-center gap-1 px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs rounded transition-colors ${
+          className={`inline-flex items-center gap-1 relative z-10 px-1.5 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs rounded transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
+            onTagClick ? "before:absolute before:-inset-1 before:content-['']" : ''
+          } ${
             onTagClick ? 'hover:bg-blue-200 dark:hover:bg-blue-800/50 cursor-pointer' : 'cursor-default'
           }`}
         >
@@ -49,7 +52,7 @@ export const TagList = memo(function TagList({
         </button>
       ))}
       {remainingCount > 0 && (
-        <span className="inline-flex items-center px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 text-xs rounded">
+        <span className="inline-flex items-center px-1.5 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 text-xs rounded">
           +{remainingCount}
         </span>
       )}
