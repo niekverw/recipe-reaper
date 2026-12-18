@@ -187,7 +187,8 @@ describe('Recipe Scraper API', () => {
     it('should parse image URLs from various formats', async () => {
       const testCases = [
         { image: 'https://example.com/image.jpg', expected: 'https://example.com/image.jpg' },
-        { image: null, expected: null },
+        // No image from scraper -> controller omits the image field
+        { image: null, expected: undefined },
         { image: undefined, expected: undefined }
       ]
 
@@ -285,22 +286,16 @@ describe('Recipe Scraper API', () => {
       expect(response.body.error.message).toBeDefined()
     })
 
-    it('should use default values when scraper returns minimal data', async () => {
+    it('should return 404 when scraper returns no ingredients or instructions', async () => {
       ;(scraperService.scrapeRecipe as jest.MockedFunction<typeof scraperService.scrapeRecipe>).mockResolvedValue({})
-      parseRecipeTextMock.mockResolvedValue({})
 
       const response = await request(app)
         .post('/api/recipes/scrape')
         .send({ url: validUrl })
-        .expect(200)
+        .expect(404)
 
-      expect(response.body.recipeData).toMatchObject({
-        name: 'Imported Recipe',
-        description: 'Recipe imported from web',
-        ingredients: [],
-        instructions: [],
-        sourceUrl: validUrl
-      })
+      expect(response.body.error.message).toContain('No recipe data found')
+      expect(parseRecipeTextMock).not.toHaveBeenCalled()
     })
 
     it('should fall back to scraped data when Gemini parsing fails', async () => {

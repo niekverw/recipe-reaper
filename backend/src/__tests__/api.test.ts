@@ -35,6 +35,7 @@ describe('Recipe API Tests', () => {
         description: 'A test recipe',
         ingredients: ['1 cup flour', '2 eggs'],
         instructions: ['Mix ingredients', 'Cook for 10 minutes'],
+        language: 'en',
         prepTimeMinutes: 30,
         servings: 4,
         image: 'https://example.com/image.jpg',
@@ -66,7 +67,8 @@ describe('Recipe API Tests', () => {
         name: 'Simple Recipe',
         description: 'A simple recipe',
         ingredients: ['ingredient1', 'ingredient2'],
-        instructions: ['step1', 'step2', 'step3']
+        instructions: ['step1', 'step2', 'step3'],
+        language: 'en'
       }
 
       const response = await agent
@@ -83,7 +85,8 @@ describe('Recipe API Tests', () => {
       const invalidData = {
         description: 'Missing name',
         ingredients: ['ingredient'],
-        instructions: ['step']
+        instructions: ['step'],
+        language: 'en'
       }
 
       const response = await agent
@@ -99,7 +102,8 @@ describe('Recipe API Tests', () => {
         name: 'Test Recipe',
         description: 'Description',
         ingredients: [],
-        instructions: ['step1']
+        instructions: ['step1'],
+        language: 'en'
       }
 
       const response = await agent
@@ -115,7 +119,8 @@ describe('Recipe API Tests', () => {
         name: 'Test Recipe',
         description: 'Description',
         ingredients: ['ingredient1'],
-        instructions: []
+        instructions: [],
+        language: 'en'
       }
 
       const response = await agent
@@ -137,6 +142,7 @@ describe('Recipe API Tests', () => {
           description: 'Rich chocolate dessert',
           ingredients: ['chocolate', 'flour'],
           instructions: ['mix', 'bake'],
+          language: 'en',
           prepTimeMinutes: 60,
           servings: 8,
           isPublic: true
@@ -152,6 +158,7 @@ describe('Recipe API Tests', () => {
           description: 'Simple cookies',
           ingredients: ['vanilla', 'flour'],
           instructions: ['mix', 'bake'],
+          language: 'en',
           prepTimeMinutes: 30,
           servings: 12,
           isPublic: false
@@ -245,7 +252,8 @@ describe('Recipe API Tests', () => {
           name: 'Test Recipe',
           description: 'Test description',
           ingredients: ['ingredient1'],
-          instructions: ['step1']
+          instructions: ['step1'],
+          language: 'en'
         })
       recipeId = response.body.recipe.id
     })
@@ -278,7 +286,8 @@ describe('Recipe API Tests', () => {
           name: 'Original Recipe',
           description: 'Original description',
           ingredients: ['ingredient1'],
-          instructions: ['step1']
+          instructions: ['step1'],
+          language: 'en'
         })
       recipeId = response.body.recipe.id
     })
@@ -320,7 +329,8 @@ describe('Recipe API Tests', () => {
           name: 'To Delete',
           description: 'Will be deleted',
           ingredients: ['ingredient1'],
-          instructions: ['step1']
+          instructions: ['step1'],
+          language: 'en'
         })
       recipeId = response.body.recipe.id
     })
@@ -354,6 +364,7 @@ describe('Recipe API Tests', () => {
           description: 'Only household should see this',
           ingredients: ['ingredient1'],
           instructions: ['step1'],
+          language: 'en',
           isPublic: false
         })
 

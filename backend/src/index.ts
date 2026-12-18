@@ -197,6 +197,11 @@ app.use(passport.initialize())
 app.use(passport.session())
 
 const requireSignedInForApi = (req: Request, res: Response, next: NextFunction) => {
+  // Test environment: no authorization required (see CLAUDE.md), matching route-level conditionalAuth
+  if (process.env.NODE_ENV === 'test') {
+    return next()
+  }
+
   if (req.path.startsWith('/auth')) {
     return next()
   }

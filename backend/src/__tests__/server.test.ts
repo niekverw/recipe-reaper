@@ -32,9 +32,18 @@ describe('Server Basic Tests', () => {
         .get('/unknown-route')
         .expect(404)
 
-      expect(response.body).toEqual({
-        error: 'Route not found'
-      })
+      // Non-API paths outside the SPA whitelist are rejected by the whitelist handler
+      expect(response.text).toBe('Not Found')
+    })
+
+    it('should respond with JSON 404 for unknown API GET routes', async () => {
+      const response = await request(app).get('/api/unknown-route').expect(404)
+      expect(response.body).toEqual({ error: 'API route not found' })
+    })
+
+    it('should respond with JSON 404 for unknown non-GET routes', async () => {
+      const response = await request(app).post('/unknown-route').expect(404)
+      expect(response.body).toEqual({ error: 'Route not found' })
     })
   })
 
@@ -47,7 +56,8 @@ describe('Server Basic Tests', () => {
           name: 'Test Recipe',
           description: 'Test Description',
           ingredients: ['1 cup flour'],
-          instructions: ['Mix ingredients']
+          instructions: ['Mix ingredients'],
+          language: 'en'
         })
 
       // Should not error on JSON parsing, even if recipe creation fails
