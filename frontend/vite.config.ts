@@ -8,7 +8,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'prompt', // never auto-reload; user confirms via toast
+      devOptions: { enabled: false },
       injectRegister: null,
       includeAssets: ['favicon-16x16.png', 'favicon-32x32.png', 'icon-192.png', 'icon-512.png', 'icon.svg'],
       manifest: {
@@ -78,8 +79,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp}'],
         // Runtime caching intentionally disabled; re-introduce entries here when ready.
         runtimeCaching: [],
-        // Explicitly skip auth routes to prevent Service Worker interference
-        navigateFallbackDenylist: [/^\/api\/auth/]
+        // API and uploads are never precached or served via the SPA fallback
+        // (no runtime caching => API responses always hit the network)
+        navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//]
       }
     })
   ],
