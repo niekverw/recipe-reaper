@@ -10,6 +10,23 @@ Object.defineProperty(window, 'confirm', {
   value: vi.fn().mockImplementation(() => true),
 })
 
+// jsdom does not implement matchMedia; provide a guarded no-op mock
+if (!window.matchMedia) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(() => false),
+    }),
+  })
+}
+
 // Mock console methods to reduce noise in tests
 const originalConsole = { ...console }
 ;(globalThis as any).console = {

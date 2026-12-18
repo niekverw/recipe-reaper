@@ -1,13 +1,10 @@
-import { useState, useMemo, useEffect } from 'react'
-import { useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom'
+import { useState, useMemo, useEffect, useCallback, useRef, useDeferredValue } from 'react'
+import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import {
   MagnifyingGlassIcon,
-  PencilIcon,
-  TrashIcon,
   FunnelIcon,
   Bars3BottomLeftIcon,
   Squares2X2Icon,
-  DocumentDuplicateIcon,
   XMarkIcon,
   TagIcon,
   UserIcon
@@ -17,83 +14,13 @@ import { useAuth } from '../contexts/AuthContext'
 import { getRandomLoadingHumor, getRandomGeneralHumor } from '../utils/humor'
 import AlertBanner from '../components/AlertBanner'
 import { RecipeCard } from '../components/RecipeCard'
-import { buildHeroImagePreloadData } from '../utils/recipeImages'
 import { CONTENT } from '../constants/content'
 
 const PRIORITIZED_IMAGE_COUNT = 6
 
-interface RecipeActionsProps {
-  recipe: Recipe
-  onEdit: (id: string, e: React.MouseEvent) => void
-  onDelete: (id: string, e: React.MouseEvent) => void
-  onCopy: (id: string, e: React.MouseEvent) => void
-}
-
-function RecipeActions({ recipe, onEdit, onDelete, onCopy }: RecipeActionsProps) {
-  // For recipes user cannot edit, only show copy button
-  if (!recipe.canEdit) {
-    return (
-      <div className="flex items-center gap-2">
-        <button
-          onClick={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
-            onCopy(recipe.id, e)
-          }}
-          className="p-2 rounded-full bg-black/30 hover:bg-black/40 dark:bg-black/30 dark:hover:bg-black/40 text-white backdrop-blur-sm transition-colors"
-          aria-label="Copy to my recipes"
-        >
-          <DocumentDuplicateIcon className="w-5 h-5 text-white" />
-        </button>
-      </div>
-    )
-  }
-
-  // For user's own recipes or household recipes, show edit and delete
-  return (
-    <div className="flex items-center gap-2">
-      <button
-        onClick={(e) => {
-          e.preventDefault()
-          e.stopPropagation()
-          onCopy(recipe.id, e)
-        }}
-        className="p-2 rounded-full bg-black/30 hover:bg-black/40 dark:bg-black/30 dark:hover:bg-black/40 text-white backdrop-blur-sm transition-colors"
-        aria-label="Duplicate recipe"
-      >
-        <DocumentDuplicateIcon className="w-5 h-5 text-white" />
-      </button>
-      <button
-        onClick={(e) => {
-          e.preventDefault()
-          e.stopPropagation()
-          onEdit(recipe.id, e)
-        }}
-        className="p-2 rounded-full bg-black/30 hover:bg-black/40 dark:bg-black/30 dark:hover:bg-black/40 text-white backdrop-blur-sm transition-colors"
-        aria-label="Edit recipe"
-      >
-        <PencilIcon className="w-5 h-5 text-white" />
-      </button>
-      <button
-        onClick={(e) => {
-          e.preventDefault()
-          e.stopPropagation()
-          onDelete(recipe.id, e)
-        }}
-        className="p-2 rounded-full bg-black/30 hover:bg-black/40 dark:bg-black/30 dark:hover:bg-black/40 text-white backdrop-blur-sm transition-colors"
-        aria-label="Delete recipe"
-      >
-        <TrashIcon className="w-5 h-5 text-white" />
-      </button>
-    </div>
-  )
-}
-
-// RecipeGridCard and RecipeListCard removed - now using unified RecipeCard component
 
 function RecipesPage() {
   const navigate = useNavigate()
-  const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const { user, household } = useAuth()
   const [searchQuery, setSearchQuery] = useState('')
@@ -110,12 +37,18 @@ function RecipesPage() {
   // Get scope from URL parameters
   const scope = searchParams.get('scope') as 'my' | 'public' | 'all' || (user ? 'my' : 'public')
 
+  const [loadingHumor] = useState(() => getRandomLoadingHumor())
+  const [generalHumor] = useState(() => getRandomGeneralHumor())
+
+  const deferredQuery = useDeferredValue(searchQuery)
+
   const filteredAndSortedRecipes = useMemo(() => {
-    let filtered = recipes.filter(recipe => {
+    const query = deferredQuery.toLowerCase()
+    const filtered = recipes.filter(recipe => {
       // Text search filter
-      const matchesSearch = !searchQuery ||
-        recipe.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        recipe.description.toLowerCase().includes(searchQuery.toLowerCase())
+      const matchesSearch = !query ||
+        recipe.name.toLowerCase().includes(query) ||
+        recipe.description.toLowerCase().includes(query)
 
       // Tag filter (OR logic - recipe must have at least one of the selected tags)
       const matchesTags = selectedTags.length === 0 ||
@@ -127,6 +60,11 @@ function RecipesPage() {
       return matchesSearch && matchesTags && matchesMyRecipes
     })
 
+    // Precompute timestamps once instead of constructing Dates per comparison
+    const createdAtMs = sortBy === 'recent'
+      ? new Map(filtered.map(r => [r.id, new Date(r.createdAt).getTime()]))
+      : null
+
     return filtered.sort((a, b) => {
       switch (sortBy) {
         case 'name':
@@ -136,86 +74,21 @@ function RecipesPage() {
         case 'servings':
           return a.servings - b.servings
         case 'recent':
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          return createdAtMs!.get(b.id)! - createdAtMs!.get(a.id)!
         default:
           return 0
       }
     })
-  }, [recipes, searchQuery, sortBy, selectedTags, showOnlyMyRecipes, user?.id])
+  }, [recipes, deferredQuery, sortBy, selectedTags, showOnlyMyRecipes, user?.id])
 
-  // Hero image preload optimization - stable dependencies to prevent churn
-  const firstRecipe = filteredAndSortedRecipes[0]
-  const heroImageSignature = firstRecipe
-    ? [
-        firstRecipe.id,
-        firstRecipe.updatedAt,
-        firstRecipe.image,
-        firstRecipe.imageSizes?.small?.url,
-        firstRecipe.imageSizes?.medium?.url,
-        firstRecipe.imageSizes?.large?.url
-      ].join('|')
-    : null
 
-  const heroImageData = useMemo(
-    () => buildHeroImagePreloadData(firstRecipe ?? null),
-    [heroImageSignature]
-  )
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return
-
-    const head = document.head
-    if (!head) return
-
-    const preloadId = 'preload-first-recipe-image'
-    const existingLink = head.querySelector<HTMLLinkElement>(`link[data-preload-id="${preloadId}"]`)
-
-    if (!heroImageData.src) {
-      if (existingLink) {
-        head.removeChild(existingLink)
-      }
-      return
-    }
-
-    // Check if existing link matches current data (href + srcset)
-    if (existingLink?.href === heroImageData.src &&
-        existingLink.getAttribute('imagesrcset') === (heroImageData.srcset || '')) {
-      return
-    }
-
-    if (existingLink) {
-      head.removeChild(existingLink)
-    }
-
-    const link = document.createElement('link')
-    link.rel = 'preload'
-    link.as = 'image'
-    link.href = heroImageData.src
-    link.setAttribute('fetchpriority', 'high')
-    link.setAttribute('data-preload-id', preloadId)
-
-    // Set responsive preload attributes for better LCP alignment
-    if (heroImageData.srcset) {
-      link.setAttribute('imagesrcset', heroImageData.srcset)
-    }
-    if (heroImageData.sizes) {
-      link.setAttribute('imagesizes', heroImageData.sizes)
-    }
-
-    head.appendChild(link)
-
-    return () => {
-      if (head.contains(link)) {
-        head.removeChild(link)
-      }
-    }
-  }, [heroImageData.src, heroImageData.srcset, heroImageData.sizes])
-
-  // Load recipes on mount and when scope changes
+  // Load recipes on mount and when scope changes. Route changes remount this
+  // component (single <Route path="/">), so mount-time load covers returning
+  // from detail/edit pages; tag-filter URL updates must not refetch.
   useEffect(() => {
     loadRecipes()
     loadAvailableTags()
-  }, [scope, location.key]) // Also reload when location.key changes (navigation)
+  }, [scope])
 
   // Handle URL parameters for tag filtering
   useEffect(() => {
@@ -255,13 +128,29 @@ function RecipesPage() {
     }
   }
 
-  const addTagFilter = (tag: string) => {
-    if (!selectedTags.includes(tag)) {
-      const newTags = [...selectedTags, tag]
-      setSelectedTags(newTags)
-      updateURLWithTags(newTags)
+
+  const updateURLWithTags = useCallback((tags: string[]) => {
+    const newSearchParams = new URLSearchParams()
+    if (tags.length >= 1) {
+      // Only the first tag is reflected in the URL
+      newSearchParams.set('tag', tags[0])
     }
-  }
+    // Update URL without causing a navigation
+    setSearchParams(newSearchParams, { replace: true })
+  }, [setSearchParams])
+
+  const selectedTagsRef = useRef(selectedTags)
+  selectedTagsRef.current = selectedTags
+
+  // Reads latest tags via ref: keeps identity stable and avoids side effects in a state updater
+  const addTagFilter = useCallback((tag: string) => {
+    const prev = selectedTagsRef.current
+    if (prev.includes(tag)) return
+    const newTags = [...prev, tag]
+    selectedTagsRef.current = newTags
+    setSelectedTags(newTags)
+    updateURLWithTags(newTags)
+  }, [updateURLWithTags])
 
   const removeTagFilter = (tag: string) => {
     const newTags = selectedTags.filter(t => t !== tag)
@@ -274,46 +163,28 @@ function RecipesPage() {
     updateURLWithTags([])
   }
 
-  const updateURLWithTags = (tags: string[]) => {
-    const newSearchParams = new URLSearchParams()
-    if (tags.length === 1) {
-      newSearchParams.set('tag', tags[0])
-    } else if (tags.length > 1) {
-      // For multiple tags, we could use a different approach
-      // For now, we'll just show the first tag in the URL
-      newSearchParams.set('tag', tags[0])
-    }
-    // Update URL without causing a navigation
-    setSearchParams(newSearchParams, { replace: true })
-  }
-
-  const handleEdit = (id: string, e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
+  const handleEdit = useCallback((id: string) => {
     navigate(`/recipe/${id}/edit`)
-  }
+  }, [navigate])
 
-  const handleDelete = async (id: string, e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-
+  const handleDelete = useCallback(async (id: string) => {
     if (window.confirm('Are you sure you want to delete this recipe?')) {
       try {
         await apiService.deleteRecipe(id)
-        await loadRecipes()
+        setRecipes(prev => prev.filter(r => r.id !== id))
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to delete recipe')
         console.error('Failed to delete recipe:', err)
       }
     }
-  }
+  }, [])
 
-  const handleCopy = async (id: string, e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
+  const recipesRef = useRef(recipes)
+  recipesRef.current = recipes
 
+  const handleCopy = useCallback(async (id: string) => {
     try {
-      const originalRecipe = recipes.find(r => r.id === id)
+      const originalRecipe = recipesRef.current.find(r => r.id === id)
       if (!originalRecipe) return
 
       // For public recipes, use the API copy endpoint
@@ -353,7 +224,7 @@ function RecipesPage() {
       setError(err instanceof Error ? err.message : 'Failed to copy recipe')
       console.error('Failed to copy recipe:', err)
     }
-  }
+  }, [navigate, user?.id, household?.id, scope])
 
   return (
     <div className="px-4 py-6 max-w-7xl mx-auto">
@@ -575,7 +446,7 @@ function RecipesPage() {
             <div className="w-8 h-8 border-4 border-gray-300 border-t-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
             <p className="text-gray-600 dark:text-gray-400">Loading recipes...</p>
             <p className="text-sm text-gray-500 dark:text-gray-500 mt-2 italic">
-              {getRandomLoadingHumor()}
+              {loadingHumor}
             </p>
           </div>
         ) : filteredAndSortedRecipes.length === 0 ? (
@@ -590,62 +461,33 @@ function RecipesPage() {
           </div>
         ) : (
           <>
-            {viewMode === 'grid' ? (
-              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
-                {filteredAndSortedRecipes.map((recipe, index) => (
-                  <RecipeCard
-                    key={recipe.id}
-                    recipe={recipe}
-                    layout="grid"
-                    onEdit={handleEdit}
-                    onDelete={handleDelete}
-                    onCopy={handleCopy}
-                    onTagClick={addTagFilter}
-                    prioritize={index < PRIORITIZED_IMAGE_COUNT}
-                    formatDate={formatDateShort}
-                    renderActions={(recipe) => (
-                      <RecipeActions
-                        recipe={recipe}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                        onCopy={handleCopy}
-                      />
-                    )}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-2 sm:space-y-3">
-                {filteredAndSortedRecipes.map((recipe, index) => (
-                  <RecipeCard
-                    key={recipe.id}
-                    recipe={recipe}
-                    layout="list"
-                    onEdit={handleEdit}
-                    onDelete={handleDelete}
-                    onCopy={handleCopy}
-                    onTagClick={addTagFilter}
-                    prioritize={index < PRIORITIZED_IMAGE_COUNT}
-                    formatDate={formatDateShort}
-                    renderActions={(recipe) => (
-                      <RecipeActions
-                        recipe={recipe}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                        onCopy={handleCopy}
-                      />
-                    )}
-                  />
-                ))}
-              </div>
-            )}
+            <div
+              className={
+                viewMode === 'grid'
+                  ? 'grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3 md:gap-4'
+                  : 'space-y-2 sm:space-y-3'
+              }
+            >
+              {filteredAndSortedRecipes.map((recipe, index) => (
+                <RecipeCard
+                  key={recipe.id}
+                  recipe={recipe}
+                  layout={viewMode}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  onCopy={handleCopy}
+                  onTagClick={addTagFilter}
+                  prioritize={index < PRIORITIZED_IMAGE_COUNT}
+                />
+              ))}
+            </div>
           </>
         )}
       </div>
 
       <footer className="text-center mt-8">
         <p className="text-sm text-gray-500 dark:text-gray-400 italic flex flex-wrap items-center justify-center gap-2">
-          <span>{getRandomGeneralHumor()}</span>
+          <span>{generalHumor}</span>
           <span aria-hidden="true">•</span>
           <Link
             to="/about"
@@ -661,24 +503,8 @@ function RecipesPage() {
 
 export default RecipesPage
 
+
 // Static content now imported from constants/content.ts
-
-// Interfaces
-export interface RecipeListProps {
-  recipes: Recipe[]
-}
-
-// Helpers
-function formatDateShort(dateStr: string) {
-  try {
-    const d = new Date(dateStr)
-    const monthDay = d.toLocaleString(undefined, { month: 'short', day: 'numeric' })
-    const twoDigitYear = String(d.getFullYear()).slice(-2)
-    return `${monthDay} '${twoDigitYear}`
-  } catch (e) {
-    return ''
-  }
-}
 
 function getPageTitle(scope: string, user: any) {
   if (!user) return 'Public Recipes'

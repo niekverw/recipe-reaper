@@ -1,4 +1,3 @@
-import { useMemo, useRef } from 'react'
 import { ImageSizes, generateSrcSet, generateWebPSrcSet, generateSizes } from '../utils/imageUtils'
 
 interface ResponsiveImageProps {
@@ -34,47 +33,27 @@ export default function ResponsiveImage({
   disableAspectRatio = false,
   imageClassName
 }: ResponsiveImageProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-
-  const dimensionSource = useMemo(() => {
-    if (!imageSizes) return undefined
-    return imageSizes.large ?? imageSizes.medium ?? imageSizes.small
-  }, [imageSizes])
+  const dimensionSource = imageSizes
+    ? (imageSizes.large ?? imageSizes.medium ?? imageSizes.small)
+    : undefined
 
   const intrinsicWidth = dimensionSource?.width
-  const intrinsicHeight = useMemo(() => {
-    if (!dimensionSource?.height && dimensionSource?.width) {
-      return Math.round(dimensionSource.width * 0.75)
-    }
-    return dimensionSource?.height
-  }, [dimensionSource])
+  const intrinsicHeight =
+    !dimensionSource?.height && dimensionSource?.width
+      ? Math.round(dimensionSource.width * 0.75)
+      : dimensionSource?.height
 
   const resolvedLoading = loading ?? (fetchPriority === 'high' ? 'eager' : 'lazy')
 
-  const handleImageLoad = () => {
-    if (blurDataUrl && containerRef.current) {
-      containerRef.current.style.filter = 'none'
-    }
+  // Tiny blur placeholder as a plain background; upscaling a ~20px image is already blurry (no CSS filter).
+  const containerStyle: React.CSSProperties = {}
+  if (blurDataUrl) {
+    containerStyle.backgroundImage = `url(${blurDataUrl})`
+    containerStyle.backgroundSize = 'cover'
+    containerStyle.backgroundPosition = 'center'
   }
-
-  const baseContainerStyle = blurDataUrl ? {
-    backgroundImage: `url(${blurDataUrl})`,
-    backgroundSize: 'cover',
-    backgroundPosition: 'center',
-    filter: 'blur(5px)',
-    transition: 'filter 0.3s ease'
-  } : undefined
-
-  const containerStyle = !disableAspectRatio && intrinsicWidth && intrinsicHeight
-    ? {
-        ...baseContainerStyle,
-        aspectRatio: `${intrinsicWidth} / ${intrinsicHeight}`
-      }
-    : baseContainerStyle
-
-  const imageStyle = {
-    opacity: blurDataUrl ? 0.8 : 1,
-    transition: 'opacity 0.3s ease'
+  if (!disableAspectRatio && intrinsicWidth && intrinsicHeight) {
+    containerStyle.aspectRatio = `${intrinsicWidth} / ${intrinsicHeight}`
   }
 
   const sizeClass = disableAspectRatio ? 'w-full h-auto' : 'w-full h-full'
@@ -95,7 +74,6 @@ export default function ResponsiveImage({
 
     return (
       <div
-        ref={containerRef}
         className={className}
         onClick={onClick}
         style={containerStyle}
@@ -120,9 +98,7 @@ export default function ResponsiveImage({
             fetchPriority={fetchPriority}
             decoding={decoding}
             onError={onError}
-            onLoad={handleImageLoad}
             className={combinedImageClassName}
-            style={imageStyle}
             width={intrinsicWidth}
             height={intrinsicHeight}
           />
@@ -134,7 +110,6 @@ export default function ResponsiveImage({
   // Fallback for simple images without size variants
   return (
     <div
-      ref={containerRef}
       className={className}
       onClick={onClick}
       style={containerStyle}
@@ -146,9 +121,7 @@ export default function ResponsiveImage({
         fetchPriority={fetchPriority}
         decoding={decoding}
         onError={onError}
-        onLoad={handleImageLoad}
         className={combinedImageClassName}
-        style={imageStyle}
         width={intrinsicWidth}
         height={intrinsicHeight}
       />

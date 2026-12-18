@@ -1,10 +1,10 @@
+import { memo } from 'react'
 import { TagIcon } from '@heroicons/react/24/outline'
 
 export interface TagListProps {
   tags: string[]
   maxDisplay?: number
   onTagClick?: (tag: string) => void
-  variant?: 'compact' | 'default'
   className?: string
 }
 
@@ -12,11 +12,11 @@ export interface TagListProps {
  * Reusable component for displaying recipe tags
  * Supports different variants and customizable tag click behavior
  */
-export function TagList({ 
-  tags, 
-  maxDisplay, 
-  onTagClick, 
-  className = '' 
+export const TagList = memo(function TagList({
+  tags,
+  maxDisplay,
+  onTagClick,
+  className = ''
 }: TagListProps) {
   if (!tags || tags.length === 0) {
     return null
@@ -55,4 +55,4 @@ export function TagList({
       )}
     </div>
   )
-}
+})
