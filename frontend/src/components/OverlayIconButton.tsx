@@ -1,4 +1,5 @@
 import { memo, type ComponentType, type SVGProps } from 'react'
+import { OVERLAY_CIRCLE, OVERLAY_CIRCLE_ICON } from './chipStyles'
 
 export interface OverlayIconButtonProps {
   icon: ComponentType<SVGProps<SVGSVGElement>>
@@ -16,11 +17,11 @@ export const OverlayIconButton = memo(function OverlayIconButton({ icon: Icon, l
         e.stopPropagation()
         onClick()
       }}
-      className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full bg-black/60 hover:bg-black/70 ring-1 ring-white/20 text-white transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+      className={`${OVERLAY_CIRCLE} before:absolute before:-inset-1 before:content-[''] hover:bg-black/70 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2`}
       aria-label={label}
       title={label}
     >
-      <Icon className="w-5 h-5 text-white" />
+      <Icon className={OVERLAY_CIRCLE_ICON} />
     </button>
   )
 })

@@ -45,6 +45,56 @@ export function makeRecipes(count = 40): MockRecipe[] {
   })
 }
 
+const REAL_NAMES = [
+  'Slow-Roasted Lamb Shoulder with Rosemary, Garlic and Anchovy Butter',
+  'Creamy Tuscan Chicken with Sun-Dried Tomatoes and Baby Spinach',
+  'Grandma\'s Famous Sunday Beef Stew with Red Wine and Root Vegetables',
+  'Quick Weeknight Vegetarian Pad Thai',
+  'Thai Green Curry with Aubergine, Bamboo Shoots and Fresh Thai Basil',
+  'Lemon Ricotta Pancakes with Blueberry Compote and Maple Syrup',
+  'Smoky Black Bean Chili',
+  'Crispy Skin Salmon with Miso Glazed Greens and Sesame Rice Bowls',
+  'Classic Italian Tiramisu with Mascarpone and Espresso-Soaked Savoiardi',
+  'Overnight Sourdough Focaccia with Cherry Tomatoes, Olives and Sea Salt',
+  'One-Pot Mediterranean Chickpea and Spinach Stew with Harissa',
+  'Honey Garlic Glazed Chicken Thighs with Roasted Broccolini',
+]
+const REAL_DESC =
+  'A deeply flavourful dish that is perfect for feeding a crowd on a cold evening. The ingredients are simple, the method is forgiving, and the leftovers taste even better the next day, so make a double batch and freeze half for later.'
+const REAL_TAGS = [
+  [], ['vegetarian'], ['quick weeknight', 'vegetarian', 'gluten-free'],
+  ['dinner', 'comfort food', 'slow cooker', 'make-ahead', 'freezer-friendly', 'family', 'winter', 'beef'],
+  ['vegan', 'gluten-free'], ['dessert', 'italian', 'no-bake', 'party', 'coffee', 'classic'],
+  ['quick'], ['breakfast', 'brunch', 'sweet'],
+]
+const REAL_TIMES = [5, 25, 45, 75, 90, 150, 240, 60]
+const REAL_SERVINGS = [1, 2, 4, 6, 8, 12, 4, 3]
+
+/** 24 recipes with long names/descriptions, varied tags/times/servings/privacy. */
+export function makeRealisticRecipes(): MockRecipe[] {
+  return Array.from({ length: 24 }, (_, i) => {
+    const total = REAL_TIMES[i % REAL_TIMES.length]
+    const date = new Date(Date.UTC(2025, 0, 1) - i * 86_400_000 * 9).toISOString()
+    return {
+      id: `r${i + 1}`,
+      name: REAL_NAMES[i % REAL_NAMES.length],
+      description: i % 5 === 3 ? 'Short and sweet.' : REAL_DESC,
+      image: i % 4 === 1 ? undefined : '/uploads/mock.svg',
+      tags: REAL_TAGS[i % REAL_TAGS.length],
+      isPublic: i % 3 === 0,
+      householdId: i % 3 === 1 ? 'h1' : undefined,
+      userId: 'someone',
+      prepTimeMinutes: Math.min(15, total),
+      cookTimeMinutes: Math.max(0, total - 15),
+      totalTimeMinutes: total,
+      servings: REAL_SERVINGS[i % REAL_SERVINGS.length],
+      createdAt: date,
+      updatedAt: date,
+      canEdit: i % 2 === 0,
+    }
+  })
+}
+
 export const ALL_TAGS = TAG_POOL
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#9ca3af"/></svg>'
@@ -117,10 +167,11 @@ export async function installApiMocks(
   })
 }
 
-export const test = base.extend<{ recipes: MockRecipe[]; recipeSet: 'default' | 'empty' | 'editable'; loggedIn: boolean; mockApi: void }>({
+export const test = base.extend<{ recipes: MockRecipe[]; recipeSet: 'default' | 'empty' | 'editable' | 'realistic'; loggedIn: boolean; mockApi: void }>({
   recipeSet: ['default', { option: true }],
   recipes: async ({ recipeSet }, use) => {
     if (recipeSet === 'empty') return use([])
+    if (recipeSet === 'realistic') return use(makeRealisticRecipes())
     const all = makeRecipes()
     return use(recipeSet === 'editable' ? all.map((r) => ({ ...r, canEdit: true })) : all)
   },

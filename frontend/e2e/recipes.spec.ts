@@ -86,11 +86,9 @@ test.describe('no recipes at all', () => {
 })
 
 test.describe('logged in', () => {
-  test.use({ loggedIn: true })
+  test.use({ loggedIn: true, recipeSet: 'empty' })
 
   test('empty state offers Add recipe CTA', async ({ page }) => {
-    await page.route('**/api/recipes?*', (route) =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ recipes: [], total: 0 }) }), { times: 1 })
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'No recipes yet' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Add recipe' }).last()).toHaveAttribute('href', '/add-recipe')
@@ -143,7 +141,7 @@ test.describe('mobile actions menu', () => {
     await expect(card).toHaveCount(0)
   })
 
-  test('compact meta row is visible on mobile', async ({ page }, info) => {
+  test('time badge is visible on mobile', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile-chromium', 'mobile only')
     await page.goto('/')
     await expect(page.locator('span:visible', { hasText: '30m' }).first()).toBeVisible()

@@ -46,7 +46,7 @@ describe('TagList Component', () => {
     
     render(<TagList tags={tags} />)
     
-    const button = screen.getByText('Italian')
+    const button = screen.getByText('Italian').closest('button')!
     expect(button).toBeDisabled()
   })
 })

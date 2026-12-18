@@ -1,20 +1,23 @@
 import { memo } from 'react'
-import { TagIcon } from '@heroicons/react/24/outline'
+import { TAG_CHIP, TAG_CHIP_MORE, TAG_CHIP_TONE } from './chipStyles'
 
 export interface TagListProps {
   tags: string[]
+  /** Max tags shown from `sm` up; the rest collapse into "+N". */
   maxDisplay?: number
+  /** Max tags shown below `sm` (defaults to maxDisplay). */
+  maxDisplayMobile?: number
   onTagClick?: (tag: string) => void
   className?: string
 }
 
 /**
- * Reusable component for displaying recipe tags
- * Supports different variants and customizable tag click behavior
+ * Single-row tag chips (never wraps). Long names truncate; overflow collapses into "+N".
  */
 export const TagList = memo(function TagList({
   tags,
   maxDisplay,
+  maxDisplayMobile = maxDisplay,
   onTagClick,
   className = ''
 }: TagListProps) {
@@ -22,8 +25,11 @@ export const TagList = memo(function TagList({
     return null
   }
 
-  const displayTags = maxDisplay ? tags.slice(0, maxDisplay) : tags
-  const remainingCount = maxDisplay && tags.length > maxDisplay ? tags.length - maxDisplay : 0
+  const desktopMax = maxDisplay ?? tags.length
+  const mobileMax = maxDisplayMobile ?? tags.length
+  const shown = tags.slice(0, Math.max(desktopMax, mobileMax))
+  const moreDesktop = Math.max(0, tags.length - desktopMax)
+  const moreMobile = Math.max(0, tags.length - mobileMax)
 
   const handleClick = (e: React.MouseEvent, tag: string) => {
     if (onTagClick) {
@@ -33,28 +39,33 @@ export const TagList = memo(function TagList({
     }
   }
 
+  const more = TAG_CHIP_MORE
+
   return (
-    <div className={`flex flex-wrap gap-1 ${className}`}>
-      {displayTags.map(tag => (
+    <div className={`flex flex-nowrap items-center gap-1 overflow-hidden ${className}`}>
+      {shown.map((tag, i) => (
         <button
           key={tag}
           onClick={(e) => handleClick(e, tag)}
           type="button"
           disabled={!onTagClick}
-          className={`inline-flex items-center gap-1 relative z-10 px-1.5 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs rounded transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
-            onTagClick ? "before:absolute before:-inset-1 before:content-['']" : ''
-          } ${
-            onTagClick ? 'hover:bg-blue-200 dark:hover:bg-blue-800/50 cursor-pointer' : 'cursor-default'
+          title={tag}
+          className={`${TAG_CHIP} ${i >= mobileMax ? 'max-sm:hidden' : ''} ${i >= desktopMax ? 'sm:hidden' : ''} relative z-10 shrink max-w-[10rem] ${TAG_CHIP_TONE} transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
+            onTagClick
+              ? "cursor-pointer before:absolute before:-inset-x-0.5 before:-inset-y-2 before:content-[''] hover:bg-gray-200 dark:hover:bg-gray-600"
+              : 'cursor-default'
           }`}
         >
-          <TagIcon className="w-2.5 h-2.5" />
-          {tag}
+          <span className="truncate">{tag}</span>
         </button>
       ))}
-      {remainingCount > 0 && (
-        <span className="inline-flex items-center px-1.5 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 text-xs rounded">
-          +{remainingCount}
-        </span>
+      {moreMobile === moreDesktop ? (
+        moreDesktop > 0 && <span className={`${TAG_CHIP} ${more}`}>+{moreDesktop}</span>
+      ) : (
+        <>
+          {moreMobile > 0 && <span className={`${TAG_CHIP} ${more} sm:hidden`}>+{moreMobile}</span>}
+          {moreDesktop > 0 && <span className={`${TAG_CHIP} ${more} max-sm:hidden`}>+{moreDesktop}</span>}
+        </>
       )}
     </div>
   )

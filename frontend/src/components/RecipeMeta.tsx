@@ -1,29 +1,35 @@
 import { memo } from 'react'
 import { ClockIcon, UsersIcon } from '@heroicons/react/24/outline'
 import type { Recipe } from '../services/api'
-import { formatDateShort } from '../utils/formatDate'
+import { formatMinutes } from '../utils/formatMinutes'
 import { RecipePrivacyIcon } from './RecipePrivacyIcon'
+import { CHIP_ICON, IMAGE_BADGE } from './chipStyles'
 
 export interface RecipeMetaProps {
   recipe: Recipe
-  variant: 'overlay' | 'inline' | 'compact'
+  /** `text`: "Public · 45 min · 4 servings". `overlay`: time + servings badges for image corners. `compact`: icons + numbers for narrow tiles. */
+  variant: 'text' | 'compact' | 'overlay'
+}
+
+function privacyLabel(r: Pick<Recipe, 'isPublic' | 'householdId'>) {
+  return r.isPublic ? 'Public' : r.householdId ? 'Household' : 'Private'
 }
 
 export const RecipeMeta = memo(function RecipeMeta({ recipe, variant }: RecipeMetaProps) {
-  const date = formatDateShort(recipe.createdAt)
-  const minutes = `${recipe.totalTimeMinutes || recipe.prepTimeMinutes}m`
+  const total = recipe.totalTimeMinutes || recipe.prepTimeMinutes
+  const minutes = formatMinutes(total)
+  const row = 'flex items-center text-xs leading-4 tabular-nums text-gray-500 dark:text-gray-400'
+  const item = 'inline-flex items-center gap-1 whitespace-nowrap'
 
   if (variant === 'overlay') {
-    const chip = 'inline-flex items-center gap-1 px-1.5 py-0.5 sm:px-2 sm:py-1 bg-black/60 ring-1 ring-white/20 text-white text-xs rounded-full'
     return (
-      <div className="flex items-center gap-2">
-        <span className={chip}>{date}</span>
-        <span className={chip}>
-          <ClockIcon className="w-3 h-3" />
+      <div className="flex items-center gap-1.5">
+        <span className={IMAGE_BADGE} title="Total time">
+          <ClockIcon className={CHIP_ICON} aria-hidden="true" />
           {minutes}
         </span>
-        <span className={chip}>
-          <UsersIcon className="w-3 h-3" />
+        <span className={IMAGE_BADGE} title={`${recipe.servings} ${recipe.servings === 1 ? 'serving' : 'servings'}`}>
+          <UsersIcon className={CHIP_ICON} aria-hidden="true" />
           {recipe.servings}
         </span>
       </div>
@@ -32,36 +38,33 @@ export const RecipeMeta = memo(function RecipeMeta({ recipe, variant }: RecipeMe
 
   if (variant === 'compact') {
     return (
-      <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-        <RecipePrivacyIcon recipe={recipe} className="h-3.5 w-3.5" />
-        <span className="inline-flex items-center gap-1">
-          <ClockIcon className="h-3.5 w-3.5" aria-hidden="true" />
+      <div className={`${row} gap-2`}>
+        <RecipePrivacyIcon recipe={recipe} className={CHIP_ICON} />
+        <span className={item}>
+          <ClockIcon className={CHIP_ICON} aria-hidden="true" />
           {minutes}
         </span>
-        <span aria-hidden="true">·</span>
-        <span className="inline-flex items-center gap-1">
-          <UsersIcon className="h-3.5 w-3.5" aria-hidden="true" />
+        <span className={item}>
+          <UsersIcon className={CHIP_ICON} aria-hidden="true" />
           {recipe.servings}
         </span>
       </div>
     )
   }
 
-  const item = 'flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400'
+  const dot = <span aria-hidden="true" className="text-gray-300 dark:text-gray-600">·</span>
   return (
-    <div className="flex items-center gap-2 sm:gap-3 mb-1">
-      <div className={item}>
-        <RecipePrivacyIcon recipe={recipe} className="w-3 h-3" />
-        <span>{date}</span>
-      </div>
-      <div className={item}>
-        <ClockIcon className="w-3 h-3" />
-        <span>{minutes}</span>
-      </div>
-      <div className={item}>
-        <UsersIcon className="w-3 h-3" />
-        <span>{recipe.servings}</span>
-      </div>
+    <div className={`${row} gap-1.5 whitespace-nowrap`}>
+      <span className={item}>
+        <RecipePrivacyIcon recipe={recipe} className={CHIP_ICON} />
+        {privacyLabel(recipe)}
+      </span>
+      {dot}
+      <span>{formatMinutes(total, true)}</span>
+      {dot}
+      <span>
+        {recipe.servings} {recipe.servings === 1 ? 'serving' : 'servings'}
+      </span>
     </div>
   )
 })

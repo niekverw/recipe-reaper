@@ -107,9 +107,9 @@ export const RecipeActionsMenu = memo(function RecipeActionsMenu({
           e.stopPropagation()
           toggle()
         }}
-        className={`relative z-10 inline-flex h-11 w-11 items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 ${ring} ${className}`}
+        className={`relative z-10 inline-flex h-8 w-8 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 ${ring} ${className}`}
       >
-        <EllipsisVerticalIcon className="h-6 w-6" />
+        <EllipsisVerticalIcon className="h-5 w-5" />
       </button>
       {pos && createPortal(
         <div
