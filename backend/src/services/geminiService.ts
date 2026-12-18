@@ -1,6 +1,7 @@
-import { getGeminiClient, GEMINI_MODEL, isRateLimitError } from './geminiClient'
+import { getGeminiClient, GEMINI_MODEL, isRateLimitError, AiRateLimitError } from './geminiClient'
 import { RECIPE_PARSER_PROMPT } from '../config/prompts'
 import sharp from 'sharp'
+import { logger } from '../utils/logger'
 
 interface ParsedRecipeData {
   name: string
@@ -30,7 +31,7 @@ class GeminiService {
     }
 
     try {
-      console.log(`Making Gemini API call with model: ${GEMINI_MODEL}`)
+      logger.debug(`Making Gemini API call with model: ${GEMINI_MODEL}`)
       const promptSections = [systemPrompt]
 
       if (additionalContext?.trim()) {
@@ -50,7 +51,7 @@ class GeminiService {
       })
       const content = response.text
 
-      console.log('Gemini API call successful')
+      logger.debug('Gemini API call successful')
 
       if (!content) {
         throw new Error('No response from Gemini')
@@ -90,11 +91,11 @@ class GeminiService {
 
       return parsedData
     } catch (error) {
-      console.error('Gemini API Error:', error)
+      logger.error('Gemini API Error:', error)
       if (error instanceof Error) {
         // Check for rate limit errors
         if (isRateLimitError(error)) {
-          throw new Error('Rate limit exceeded for AI service. Please try again in a few moments.')
+          throw new AiRateLimitError()
         }
         // Check for API key errors
         if (error.message.includes('API key') || error.message.includes('invalid_api_key')) {
@@ -120,10 +121,10 @@ class GeminiService {
     }
 
     try {
-      console.log(`Making Gemini vision API call with model: ${GEMINI_MODEL}`)
+      logger.debug(`Making Gemini vision API call with model: ${GEMINI_MODEL}`)
       // Downsample the image to reduce API costs and improve processing speed
       // Recipe text is usually readable even at lower resolutions
-      console.log(`Original image size: ${(imageBuffer.length / 1024 / 1024).toFixed(2)} MB`)
+      logger.debug(`Original image size: ${(imageBuffer.length / 1024 / 1024).toFixed(2)} MB`)
 
       const processedImageBuffer = await sharp(imageBuffer)
         .resize(1200, 1200, {
@@ -136,7 +137,7 @@ class GeminiService {
         })
         .toBuffer()
 
-      console.log(`Processed image size: ${(processedImageBuffer.length / 1024 / 1024).toFixed(2)} MB`)
+      logger.debug(`Processed image size: ${(processedImageBuffer.length / 1024 / 1024).toFixed(2)} MB`)
 
       // Convert buffer to base64
       const base64Image = processedImageBuffer.toString('base64')
@@ -155,7 +156,7 @@ class GeminiService {
       })
       const content = response.text
 
-      console.log('Gemini vision API call successful')
+      logger.debug('Gemini vision API call successful')
 
       if (!content) {
         throw new Error('No response from Gemini')
@@ -195,11 +196,11 @@ class GeminiService {
 
       return parsedData
     } catch (error) {
-      console.error('Gemini Vision API Error:', error)
+      logger.error('Gemini Vision API Error:', error)
       if (error instanceof Error) {
         // Check for rate limit errors
         if (isRateLimitError(error)) {
-          throw new Error('Rate limit exceeded for AI service. Please try again in a few moments.')
+          throw new AiRateLimitError()
         }
         // Check for API key errors
         if (error.message.includes('API key') || error.message.includes('invalid_api_key')) {

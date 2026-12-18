@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import { PostgreSQLDatabase } from '../models/database-pg'
 import { CloudflareService } from '../services/cloudflareService'
+import { logger } from '../utils/logger'
 
 // Check if we're in development mode
 const isDevelopment = process.env.NODE_ENV === 'development'
@@ -107,19 +108,19 @@ export async function ipBlocker(req: Request, res: Response, next: NextFunction)
   const shouldLogDetails = isSuspicious || isLocalhost
 
   if (shouldLogDetails) {
-    console.log(`🔍 IP Blocker - Client IP: ${clientIP}, Path: ${req.path}, User-Agent: ${req.headers['user-agent']}`)
-    console.log(`   └─ Express req.ip: ${req.ip || 'undefined'}`)
-    console.log(`   └─ X-Forwarded-For: ${req.headers['x-forwarded-for'] || 'not set'}`)
-    console.log(`   └─ Remote Address: ${req.connection.remoteAddress || 'undefined'}`)
+    logger.debug(`🔍 IP Blocker - Client IP: ${clientIP}, Path: ${req.path}, User-Agent: ${req.headers['user-agent']}`)
+    logger.debug(`   └─ Express req.ip: ${req.ip || 'undefined'}`)
+    logger.debug(`   └─ X-Forwarded-For: ${req.headers['x-forwarded-for'] || 'not set'}`)
+    logger.debug(`   └─ Remote Address: ${req.connection.remoteAddress || 'undefined'}`)
   }
 
   // For localhost/private IPs, allow access but log suspicious attempts
   if (isLocalhost) {
     if (isSuspicious) {
-      console.log(`⚠️ DEV NOTICE - Suspicious path accessed from localhost/private IP: ${clientIP}`)
-      console.log(`   └─ Path: ${req.path}`)
-      console.log(`   └─ User-Agent: ${req.get('User-Agent') || 'Unknown'}`)
-      console.log(`   └─ This would normally be blocked in production`)
+      logger.debug(`⚠️ DEV NOTICE - Suspicious path accessed from localhost/private IP: ${clientIP}`)
+      logger.debug(`   └─ Path: ${req.path}`)
+      logger.debug(`   └─ User-Agent: ${req.get('User-Agent') || 'Unknown'}`)
+      logger.debug(`   └─ This would normally be blocked in production`)
     }
     return next()
   }
@@ -130,13 +131,13 @@ export async function ipBlocker(req: Request, res: Response, next: NextFunction)
     // Check if IP is already blocked
     const blockedIP = await db.get('SELECT * FROM blocked_ips WHERE ip_address = $1', [clientIP]) as any
     if (blockedIP) {
-      // console.log(`🚫 BLOCKED REQUEST - IP: ${clientIP}`)
-      // console.log(`   └─ Reason: ${blockedIP.blocked_reason}`)
-      // console.log(`   └─ Total attempts: ${blockedIP.attempt_count}`)
-      // console.log(`   └─ First blocked: ${blockedIP.blocked_at}`)
-      // console.log(`   └─ Requested path: ${req.path}`)
-      // console.log(`   └─ User-Agent: ${req.get('User-Agent') || 'Unknown'}`)
-      // console.log(`   └─ STATUS: PERMANENT BAN ACTIVE`)
+      // logger.debug(`🚫 BLOCKED REQUEST - IP: ${clientIP}`)
+      // logger.debug(`   └─ Reason: ${blockedIP.blocked_reason}`)
+      // logger.debug(`   └─ Total attempts: ${blockedIP.attempt_count}`)
+      // logger.debug(`   └─ First blocked: ${blockedIP.blocked_at}`)
+      // logger.debug(`   └─ Requested path: ${req.path}`)
+      // logger.debug(`   └─ User-Agent: ${req.get('User-Agent') || 'Unknown'}`)
+      // logger.debug(`   └─ STATUS: PERMANENT BAN ACTIVE`)
       return res.status(403).json({
         error: 'Access denied',
         //message: 'Your IP address has been permanently blocked due to suspicious activity. If you believe this is an error, please contact the administrator.',
@@ -162,15 +163,16 @@ export async function ipBlocker(req: Request, res: Response, next: NextFunction)
       // Attempt to block on Cloudflare as well
       try {
         await CloudflareService.blockIP(clientIP, `Blocked by backend for suspicious path: ${req.path}`)
-        console.log(`🌩️ Cloudflare: IP ${clientIP} block request sent.`)
+        logger.debug(`🌩️ Cloudflare: IP ${clientIP} block request sent.`)
       } catch (cfErr) {
-        console.error('Cloudflare block error:', cfErr)
+        logger.error('Cloudflare block error:', cfErr)
       }
 
-      console.log(`🚨 SECURITY ALERT - IP BLOCKED: ${clientIP}`)
-      console.log(`   └─ Suspicious path accessed: ${req.path}`)
-      console.log(`   └─ This IP is now permanently banned from the server`)
-      console.log(`   └─ User-Agent: ${req.get('User-Agent') || 'Unknown'}`)
+      logger.warn(`Security alert: IP blocked for suspicious path access`)
+      logger.debug(`🚨 SECURITY ALERT - IP BLOCKED: ${clientIP}`)
+      logger.debug(`   └─ Suspicious path accessed: ${req.path}`)
+      logger.debug(`   └─ This IP is now permanently banned from the server`)
+      logger.debug(`   └─ User-Agent: ${req.get('User-Agent') || 'Unknown'}`)
 
       return res.status(403).json({
         error: 'Access denied',
@@ -182,7 +184,7 @@ export async function ipBlocker(req: Request, res: Response, next: NextFunction)
 
     next()
   } catch (error) {
-    console.error('Error in IP blocker middleware:', error)
+    logger.error('Error in IP blocker middleware:', error)
     // Continue processing if database error occurs
     next()
   }
@@ -190,17 +192,19 @@ export async function ipBlocker(req: Request, res: Response, next: NextFunction)
 
 // Periodic summary of blocked IPs (every 100 requests)
 let requestCount = 0
-setInterval(async () => {
+const securityStatusTimer = setInterval(async () => {
   try {
     const db = PostgreSQLDatabase.getInstance()
     const result = await db.get('SELECT COUNT(*) as count FROM blocked_ips') as any
     if (result && result.count > 0) {
-      console.log(`🛡️  Security Status: ${result.count} IP address${result.count === 1 ? '' : 'es'} currently blocked`)
+      logger.info(`🛡️  Security Status: ${result.count} IP address${result.count === 1 ? '' : 'es'} currently blocked`)
     }
   } catch (error) {
     // Silently ignore errors in the periodic check
   }
 }, 300000) // Check every 5 minutes
+// Don't keep the process (or Jest) alive just for this periodic summary
+securityStatusTimer.unref()
 
 // Utility function to check blocked IPs (for admin use)
 export async function getBlockedIPs() {
@@ -212,7 +216,7 @@ export async function getBlockedIPs() {
       ORDER BY blocked_at DESC
     `)
   } catch (error) {
-    console.error('Error fetching blocked IPs:', error)
+    logger.error('Error fetching blocked IPs:', error)
     return []
   }
 }
@@ -222,10 +226,11 @@ export async function unblockIP(ipAddress: string) {
   try {
     const db = PostgreSQLDatabase.getInstance()
     await db.run('DELETE FROM blocked_ips WHERE ip_address = $1', [ipAddress])
-    console.log(`✅ IP ${ipAddress} has been unblocked`)
+    logger.info('IP has been unblocked')
+    logger.debug(`✅ IP ${ipAddress} has been unblocked`)
     return true
   } catch (error) {
-    console.error('Error unblocking IP:', error)
+    logger.error('Error unblocking IP:', error)
     return false
   }
 }

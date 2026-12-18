@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express'
 import { recipeModel } from '../models/recipeModel'
 import { CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, IngredientCategory } from '../types/recipe'
 import { createError } from '../middleware/errorHandler'
+import { AiRateLimitError } from '../services/geminiClient'
 import { geminiService } from '../services/geminiService'
 import { recipeEnhancementService } from '../services/recipeEnhancementService'
 import { imageService } from '../services/imageService'
@@ -9,12 +10,16 @@ import { scraperService } from '../services/scraperService'
 import { authorizationService } from '../services/authorizationService'
 import { User } from '../types/user'
 import { isSupportedLanguage, SUPPORTED_LANGUAGE_CODES } from '../utils/languageHelper'
+import { logger } from '../utils/logger'
 import {
   parseServings,
   normalizeArray,
   buildRecipeTextFromScrape,
   parseImageUrl
 } from '../utils/recipeHelpers'
+
+const isAiRateLimit = (error: Error): boolean =>
+  error instanceof AiRateLimitError || /rate limit|quota/i.test(error.message)
 
 interface ScrapeRecipeRequest {
   url: string
@@ -159,7 +164,7 @@ export const recipeController = {
       // Process external image if provided
       if (updates.image && await imageService.isExternalUrl(updates.image)) {
         try {
-          console.log(`Processing external image for recipe update: ${updates.image}`)
+          logger.debug(`Processing external image for recipe update: ${updates.image}`)
           const result = await imageService.downloadAndStoreImageFromUrl(updates.image)
 
           // Replace external URL with processed local image data
@@ -167,9 +172,9 @@ export const recipeController = {
           updates.imageSizes = result.sizes
           updates.blurDataUrl = result.blurDataUrl
 
-          console.log(`Image processing complete: ${updates.image}`)
+          logger.debug(`Image processing complete: ${updates.image}`)
         } catch (error) {
-          console.warn(`Failed to process external image during recipe update:`, error)
+          logger.warn(`Failed to process external image during recipe update:`, error)
           // Continue with update using original URL if processing fails
         }
       }
@@ -270,7 +275,7 @@ export const recipeController = {
       // Scrape recipe data using Python scraper
       const scrapedData = await scraperService.scrapeRecipe(url)
 
-      console.log('Scraper raw data:', JSON.stringify(scrapedData, null, 2))
+      logger.debug('Scraper raw data:', JSON.stringify(scrapedData, null, 2))
 
       if (!scrapedData) {
         throw createError('No recipe data found at the provided URL', 404)
@@ -292,9 +297,9 @@ export const recipeController = {
             imageSizes: result.sizes,
             blurDataUrl: result.blurDataUrl
           }
-          console.log(`Image processing: ${scrapedData.image} -> ${result.url}`)
+          logger.debug(`Image processing: ${scrapedData.image} -> ${result.url}`)
         } catch (error) {
-          console.warn(`Failed to process external image for recipe scraping:`, error)
+          logger.warn(`Failed to process external image for recipe scraping:`, error)
           // Keep original URL as fallback
           imageData = { image: scrapedData.image }
         }
@@ -331,9 +336,9 @@ export const recipeController = {
               targetLanguage,
               additionalContext
             )
-            console.log('Gemini parsed recipe data:', JSON.stringify(parsedDataFromGemini, null, 2))
+            logger.debug('Gemini parsed recipe data:', JSON.stringify(parsedDataFromGemini, null, 2))
           } catch (error) {
-            console.warn('Gemini enhancement for scraped recipe failed:', error)
+            logger.warn('Gemini enhancement for scraped recipe failed:', error)
           }
         }
       } else {
@@ -431,7 +436,7 @@ export const recipeController = {
         if (error.message.includes('API key')) {
           throw createError('Gemini API configuration error', 500)
         }
-        if (error.message.includes('rate limit') || error.message.includes('quota')) {
+        if (isAiRateLimit(error)) {
           throw createError('Gemini service temporarily unavailable. Please try again later.', 429)
         }
         if (error.message.includes('Missing required recipe fields')) {
@@ -493,7 +498,7 @@ export const recipeController = {
         if (error.message.includes('API key')) {
           throw createError('AI enhancement service configuration error', 500)
         }
-        if (error.message.includes('rate limit') || error.message.includes('quota')) {
+        if (isAiRateLimit(error)) {
           throw createError('AI enhancement service temporarily unavailable. Please try again later.', 429)
         }
       }
@@ -547,7 +552,7 @@ export const recipeController = {
         if (error.message.includes('API key')) {
           throw createError('Gemini API configuration error', 500)
         }
-        if (error.message.includes('rate limit') || error.message.includes('quota')) {
+        if (isAiRateLimit(error)) {
           throw createError('Gemini service temporarily unavailable. Please try again later.', 429)
         }
         if (error.message.includes('Missing required recipe fields')) {

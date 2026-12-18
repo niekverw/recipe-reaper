@@ -18,7 +18,7 @@ process.env.GEMINI_API_KEY = 'test-key'
 
 import { geminiService } from '../services/geminiService'
 import { recipeEnhancementService } from '../services/recipeEnhancementService'
-import { GEMINI_MODEL } from '../services/geminiClient'
+import { GEMINI_MODEL, AiRateLimitError } from '../services/geminiClient'
 
 const recipe = { name: 'Pancakes', description: 'd', ingredients: ['200g flour'], instructions: ['Mix'], servings: 4 }
 
@@ -62,8 +62,8 @@ describe('geminiService', () => {
     ['RESOURCE_EXHAUSTED', new Error('{"error":{"status":"RESOURCE_EXHAUSTED"}}')]
   ])('maps %s to the rate-limit message', async (_n, err) => {
     mockGenerateContent.mockRejectedValue(err)
-    await expect(geminiService.parseRecipeText('x')).rejects.toThrow('Rate limit exceeded for AI service')
-    await expect(geminiService.parseRecipeFromImage(Buffer.from('i'))).rejects.toThrow('Rate limit exceeded for AI service')
+    await expect(geminiService.parseRecipeText('x')).rejects.toThrow(AiRateLimitError)
+    await expect(geminiService.parseRecipeFromImage(Buffer.from('i'))).rejects.toThrow(AiRateLimitError)
   })
 
   it('maps API key errors', async () => {
@@ -85,8 +85,8 @@ describe('recipeEnhancementService', () => {
     expect(mockGenerateContent.mock.calls[0][0].model).toBe(GEMINI_MODEL)
   })
 
-  it('keeps quota/rate-limit text in the error so the controller can match it', async () => {
+  it('throws AiRateLimitError on quota/rate-limit failures', async () => {
     mockGenerateContent.mockRejectedValue(new Error('Quota exceeded: quota limit'))
-    await expect(recipeEnhancementService.enhanceRecipe(recipe)).rejects.toThrow(/Failed to enhance recipe: .*quota/)
+    await expect(recipeEnhancementService.enhanceRecipe(recipe)).rejects.toBeInstanceOf(AiRateLimitError)
   })
 })
