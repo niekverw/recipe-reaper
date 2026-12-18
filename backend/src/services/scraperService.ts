@@ -1,5 +1,32 @@
 import { spawn } from 'child_process'
+import { existsSync } from 'fs'
 import { join } from 'path'
+
+/**
+ * Resolve the Python interpreter for scraper.py. Works from both src/services
+ * (ts-node) and dist/services (compiled), since both are two levels below backend/.
+ * Order: SCRAPER_PYTHON env → backend/venv → <repo>/.venv → python3.
+ */
+function resolvePythonExecutable(): string {
+  const backendDir = join(__dirname, '../..')
+  const repoDir = join(backendDir, '..')
+  const envOverride = process.env.SCRAPER_PYTHON
+  const candidates: Array<[string, string | undefined]> = [
+    ['SCRAPER_PYTHON', envOverride],
+    ['backend/venv', join(backendDir, 'venv/bin/python')],
+    ['repo .venv', join(repoDir, '.venv/bin/python')],
+  ]
+  for (const [label, path] of candidates) {
+    if (path && (label === 'SCRAPER_PYTHON' || existsSync(path))) {
+      console.debug(`[scraper] using Python interpreter (${label}): ${path}`)
+      return path
+    }
+  }
+  console.debug('[scraper] using Python interpreter (fallback): python3')
+  return 'python3'
+}
+
+const pythonExecutable = resolvePythonExecutable()
 
 /**
  * Interface for scraped recipe data
@@ -29,7 +56,7 @@ export class ScraperService {
   private scraperScript: string
 
   constructor() {
-    this.pythonExecutable = join(__dirname, '../../../.venv/bin/python')
+    this.pythonExecutable = pythonExecutable
     this.scraperScript = join(__dirname, '../../scraper.py')
   }
 
