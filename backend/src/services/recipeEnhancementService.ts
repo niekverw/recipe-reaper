@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from '@google/generative-ai'
+import { getGeminiClient, GEMINI_MODEL } from './geminiClient'
 import { getRecipeEnhancementPrompt } from '../config/prompts'
 
 interface RecipeEnhancementData {
@@ -22,16 +22,6 @@ interface RecipeData {
 }
 
 class RecipeEnhancementService {
-  private genAI: GoogleGenerativeAI
-
-  constructor() {
-    if (!process.env.GEMINI_API_KEY) {
-      throw new Error('GEMINI_API_KEY environment variable is required')
-    }
-
-    this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
-  }
-
   async enhanceRecipe(recipeData: RecipeData): Promise<RecipeEnhancementData> {
     if (!recipeData.name?.trim() || !recipeData.ingredients?.length || !recipeData.instructions?.length) {
       throw new Error('Recipe must have name, ingredients, and instructions to enhance')
@@ -44,15 +34,16 @@ class RecipeEnhancementService {
     const recipeText = this.formatRecipeForPrompt(recipeData)
 
     try {
-      console.log('Making Gemini API call for recipe enhancement with model: gemini-2.5-flash-lite')
-      const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' })
+      console.log(`Making Gemini API call for recipe enhancement with model: ${GEMINI_MODEL}`)
 
       const prompt = getRecipeEnhancementPrompt(recipeData.language)
       console.log('Generated enhancement prompt:', prompt)
 
-      const result = await model.generateContent(`${prompt}\n\nRecipe to enhance:\n${recipeText}`)
-      const response = await result.response
-      const content = response.text()
+      const response = await getGeminiClient().models.generateContent({
+        model: GEMINI_MODEL,
+        contents: `${prompt}\n\nRecipe to enhance:\n${recipeText}`
+      })
+      const content = response.text
 
       console.log('Gemini API call for enhancement successful')
 

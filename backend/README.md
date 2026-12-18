@@ -125,7 +125,7 @@ This will attempt to block every IP in the `blocked_ips` table using the Cloudfl
 - Support for 377+ ingredient types across categories (produce, dairy, meats, pantry items, etc.)
 
 ### AI-Powered Features
-- **Recipe parsing** from text and images using Google Gemini 2.5-flash-lite
+- **Recipe parsing** from text and images using Google Gemini (default `gemini-2.5-flash-lite`, via `@google/genai`)
 - **Recipe enhancement** with AI-generated improvements and suggestions
 - **Translation and language detection** 
 - **Intelligent ingredient extraction** from natural language descriptions
@@ -134,10 +134,10 @@ This will attempt to block every IP in the `blocked_ips` table using the Cloudfl
 
 The backend uses Google Gemini for intelligent recipe processing:
 
-#### Google Gemini 2.5-flash-lite (`geminiService.ts`, `recipeEnhancementService.ts`)
+#### Google Gemini (`geminiService.ts`, `recipeEnhancementService.ts`, shared client in `geminiClient.ts`; SDK `@google/genai`)
 - **Primary use**: Recipe parsing from text and images, recipe enhancement
 - **Advanced features**: Can process both text and image inputs for recipes
-- **Configuration**: Requires `GEMINI_API_KEY` environment variable
+- **Configuration**: Requires `GEMINI_API_KEY` environment variable; optional `GEMINI_MODEL` (default `gemini-2.5-flash-lite`)
 
 #### Error Handling
 - Comprehensive error logging and user feedback
@@ -501,7 +501,8 @@ The backend integrates with several external APIs for enhanced functionality:
 #### Required Environment Variables
 ```bash
 # AI Services (required for recipe parsing)
-GEMINI_API_KEY=your_gemini_api_key_here          # Required - gemini-2.5-flash-lite
+GEMINI_API_KEY=your_gemini_api_key_here          # Required
+GEMINI_MODEL=                                    # Optional - default gemini-2.5-flash-lite
 
 # Google OAuth (required for user authentication)
 GOOGLE_CLIENT_ID=your_google_client_id_here

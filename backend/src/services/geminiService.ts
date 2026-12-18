@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from '@google/generative-ai'
+import { getGeminiClient, GEMINI_MODEL, isRateLimitError } from './geminiClient'
 import { RECIPE_PARSER_PROMPT } from '../config/prompts'
 import sharp from 'sharp'
 
@@ -16,16 +16,6 @@ interface ParsedRecipeData {
 }
 
 class GeminiService {
-  private genAI: GoogleGenerativeAI
-
-  constructor() {
-    if (!process.env.GEMINI_API_KEY) {
-      throw new Error('GEMINI_API_KEY environment variable is required')
-    }
-
-    this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
-  }
-
   async parseRecipeText(text: string, targetLanguage?: string, additionalContext?: string): Promise<ParsedRecipeData> {
     if (!text?.trim()) {
       throw new Error('Recipe text is required')
@@ -40,9 +30,7 @@ class GeminiService {
     }
 
     try {
-      console.log('Making Gemini API call with model: gemini-2.5-flash-lite')
-      const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' })
-
+      console.log(`Making Gemini API call with model: ${GEMINI_MODEL}`)
       const promptSections = [systemPrompt]
 
       if (additionalContext?.trim()) {
@@ -56,9 +44,11 @@ class GeminiService {
 
       const composedPrompt = promptSections.join('\n\n')
 
-      const result = await model.generateContent(composedPrompt)
-      const response = await result.response
-      const content = response.text()
+      const response = await getGeminiClient().models.generateContent({
+        model: GEMINI_MODEL,
+        contents: composedPrompt
+      })
+      const content = response.text
 
       console.log('Gemini API call successful')
 
@@ -103,7 +93,7 @@ class GeminiService {
       console.error('Gemini API Error:', error)
       if (error instanceof Error) {
         // Check for rate limit errors
-        if (error.message.includes('429') || error.message.includes('quota') || error.message.includes('rate limit')) {
+        if (isRateLimitError(error)) {
           throw new Error('Rate limit exceeded for AI service. Please try again in a few moments.')
         }
         // Check for API key errors
@@ -130,9 +120,7 @@ class GeminiService {
     }
 
     try {
-      console.log('Making Gemini vision API call with model: gemini-2.5-flash-lite')
-      const model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' })
-
+      console.log(`Making Gemini vision API call with model: ${GEMINI_MODEL}`)
       // Downsample the image to reduce API costs and improve processing speed
       // Recipe text is usually readable even at lower resolutions
       console.log(`Original image size: ${(imageBuffer.length / 1024 / 1024).toFixed(2)} MB`)
@@ -153,18 +141,19 @@ class GeminiService {
       // Convert buffer to base64
       const base64Image = processedImageBuffer.toString('base64')
 
-      const result = await model.generateContent([
-        systemPrompt + '\n\nExtract the recipe information from this image and return it in the specified JSON format.',
-        {
-          inlineData: {
-            data: base64Image,
-            mimeType: 'image/jpeg'
+      const response = await getGeminiClient().models.generateContent({
+        model: GEMINI_MODEL,
+        contents: [
+          systemPrompt + '\n\nExtract the recipe information from this image and return it in the specified JSON format.',
+          {
+            inlineData: {
+              data: base64Image,
+              mimeType: 'image/jpeg'
+            }
           }
-        }
-      ])
-
-      const response = await result.response
-      const content = response.text()
+        ]
+      })
+      const content = response.text
 
       console.log('Gemini vision API call successful')
 
@@ -209,7 +198,7 @@ class GeminiService {
       console.error('Gemini Vision API Error:', error)
       if (error instanceof Error) {
         // Check for rate limit errors
-        if (error.message.includes('429') || error.message.includes('quota') || error.message.includes('rate limit')) {
+        if (isRateLimitError(error)) {
           throw new Error('Rate limit exceeded for AI service. Please try again in a few moments.')
         }
         // Check for API key errors
