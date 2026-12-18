@@ -97,6 +97,7 @@ export interface RecipeFilters {
   tags?: string[]
   limit?: number
   offset?: number
+  mine?: boolean // only recipes where user_id = current user
   // User context for access control
   userId?: string
   householdId?: string

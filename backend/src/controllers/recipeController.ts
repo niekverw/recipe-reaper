@@ -34,21 +34,28 @@ export const recipeController = {
 
       const scope = req.query.scope as 'my' | 'public' | 'all' || 'all'
 
+      const parsedLimit = parseInt(req.query.limit as string, 10)
+      const parsedOffset = parseInt(req.query.offset as string, 10)
+      const limit = Number.isNaN(parsedLimit) ? undefined : parsedLimit
+      const offset = Number.isNaN(parsedOffset) ? undefined : parsedOffset
+
       const filters: RecipeFilters = {
         search: req.query.search as string,
         sortBy: req.query.sortBy as 'name' | 'time' | 'servings' | 'recent',
         isPublic: req.query.isPublic === 'true' ? true : req.query.isPublic === 'false' ? false : undefined,
-        tags: req.query.tags ? (req.query.tags as string).split(',') : undefined,
-        limit: req.query.limit ? parseInt(req.query.limit as string) : undefined,
-        offset: req.query.offset ? parseInt(req.query.offset as string) : undefined,
+        tags: typeof req.query.tags === 'string' && req.query.tags ? req.query.tags.split(',').map(t => t.trim()).filter(Boolean) : undefined,
+        limit: limit !== undefined ? Math.min(Math.max(limit, 1), 100) : undefined,
+        offset: offset !== undefined ? Math.max(offset, 0) : undefined,
+        mine: req.query.mine === 'true',
         // Add user context for access control
         userId: user?.id,
         householdId: user?.householdId,
         scope: scope
       }
 
-      const recipes = await recipeModel.findAll(filters)
-      res.json({ recipes })
+      const summary = req.query.fields === 'summary'
+      const { recipes, total } = await recipeModel.findPage(filters, summary)
+      res.json({ recipes, total })
     } catch (error) {
       next(error)
     }

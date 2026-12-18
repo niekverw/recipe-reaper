@@ -83,24 +83,54 @@ function rowToRecipe(row: RecipeRow, currentUserId?: string, currentHouseholdId?
   }
 }
 
+// Whitelisted ORDER BY expressions (never interpolate user input); `id` is a stable tiebreaker
+const SORT_ORDER: Record<string, string> = {
+  name: 'recipes.name ASC, recipes.id',
+  time: 'COALESCE(recipes.total_time_minutes, recipes.prep_time_minutes) ASC, recipes.id',
+  servings: 'recipes.servings ASC, recipes.id',
+  recent: 'recipes.created_at DESC, recipes.id'
+}
+
+// Columns needed for the lightweight tile ("summary") payload
+const SUMMARY_COLUMNS = [
+  'id', 'name', 'description', 'image', 'image_sizes', 'tags', 'is_public', 'user_id', 'household_id',
+  'prep_time_minutes', 'cook_time_minutes', 'total_time_minutes', 'servings', 'created_at', 'updated_at'
+].map(c => `recipes.${c}`).join(', ')
+
+function computeCanEdit(row: RecipeRow, currentUserId?: string, currentHouseholdId?: string): boolean {
+  if (!currentUserId) return false
+  if (row.user_id === currentUserId) return true
+  if (currentHouseholdId && row.household_id === currentHouseholdId) return true
+  return row.is_household_member === true
+}
+
+function rowToSummary(row: RecipeRow, currentUserId?: string, currentHouseholdId?: string): Recipe {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    image: row.image || undefined,
+    imageSizes: row.image_sizes ? JSON.parse(row.image_sizes) : undefined,
+    tags: row.tags ? JSON.parse(row.tags) : [],
+    isPublic: row.is_public === true,
+    userId: row.user_id || undefined,
+    householdId: row.household_id || undefined,
+    prepTimeMinutes: row.prep_time_minutes,
+    cookTimeMinutes: row.cook_time_minutes || undefined,
+    totalTimeMinutes: row.total_time_minutes || undefined,
+    servings: row.servings,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    canEdit: computeCanEdit(row, currentUserId, currentHouseholdId)
+  } as Recipe
+}
+
 export const recipeModel = {
-  async findAll(filters: RecipeFilters = {}): Promise<Recipe[]> {
-    const db = PostgreSQLDatabase.getInstance()
-
-    // Build SELECT clause with is_household_member check if household context exists
-    let selectClause = 'SELECT recipes.*'
-    const householdMemberParamIndex = filters.householdId ? '$1' : null
-    if (filters.householdId) {
-      selectClause += `,
-        (recipes.user_id IN (
-          SELECT id FROM users WHERE household_id = ${householdMemberParamIndex}
-        )) as is_household_member`
-    }
-
-    let sql = `${selectClause} FROM recipes WHERE 1=1`
+  // Builds the shared WHERE clause (and params) used by both the page query and the COUNT query.
+  // When includeHouseholdParam is true, $1 is reserved for householdId (used by the SELECT's is_household_member).
+  _buildWhere(filters: RecipeFilters): { where: string; params: any[] } {
+    let sql = ' WHERE 1=1'
     const params: any[] = []
-
-    // Add householdId as first parameter if it exists (for the SELECT clause)
     if (filters.householdId) {
       params.push(filters.householdId)
     }
@@ -160,6 +190,12 @@ export const recipeModel = {
       params.push(filters.isPublic)
     }
 
+    // Only recipes created by the current user
+    if (filters.mine && filters.userId) {
+      sql += ` AND recipes.user_id = $${params.length + 1}`
+      params.push(filters.userId)
+    }
+
     // Add tag filter
     if (filters.tags && filters.tags.length > 0) {
       // Check if the JSON array contains any of the provided tags
@@ -167,36 +203,59 @@ export const recipeModel = {
       params.push(filters.tags)
     }
 
-    // Add sorting
-    switch (filters.sortBy) {
-      case 'name':
-        sql += ' ORDER BY name ASC'
-        break
-      case 'time':
-        sql += ' ORDER BY COALESCE(total_time_minutes, prep_time_minutes) ASC'
-        break
-      case 'servings':
-        sql += ' ORDER BY servings ASC'
-        break
-      case 'recent':
-        sql += ' ORDER BY created_at DESC'
-        break
-      default:
-        sql += ' ORDER BY created_at DESC'
+    return { where: sql, params }
+  },
+
+  async findPage(
+    filters: RecipeFilters = {},
+    summary = false
+  ): Promise<{ recipes: Recipe[]; total: number }> {
+    const db = PostgreSQLDatabase.getInstance()
+    const { where, params } = this._buildWhere(filters)
+
+    // Count (ignores limit/offset). Only bind params actually referenced.
+    // $1 (householdId) may be unreferenced for some scopes; pin its type so Postgres accepts it.
+    const countWhere = filters.householdId ? `${where} AND $1::text IS NOT NULL` : where
+    const countRow = await db.get<{ count: string }>(
+      `SELECT COUNT(*) AS count FROM recipes${countWhere}`,
+      params
+    )
+    const total = countRow ? parseInt(countRow.count, 10) : 0
+
+    const columns = summary ? SUMMARY_COLUMNS : 'recipes.*'
+    let selectClause = `SELECT ${columns}`
+    if (filters.householdId) {
+      selectClause += `,
+        (recipes.user_id IN (
+          SELECT id FROM users WHERE household_id = $1
+        )) as is_household_member`
     }
 
-    // Add pagination
+    const sortKey = filters.sortBy && Object.prototype.hasOwnProperty.call(SORT_ORDER, filters.sortBy) ? filters.sortBy : 'recent'
+    const orderBy = SORT_ORDER[sortKey]
+    const pageParams = [...params]
+    let sql = `${selectClause} FROM recipes${where} ORDER BY ${orderBy}`
+
     if (filters.limit) {
-      sql += ` LIMIT $${params.length + 1}`
-      params.push(filters.limit)
+      sql += ` LIMIT $${pageParams.length + 1}`
+      pageParams.push(Math.min(Math.max(Math.floor(filters.limit), 1), 100))
     }
     if (filters.offset) {
-      sql += ` OFFSET $${params.length + 1}`
-      params.push(filters.offset)
+      sql += ` OFFSET $${pageParams.length + 1}`
+      pageParams.push(Math.max(Math.floor(filters.offset), 0))
     }
 
-    const rows = await db.all<RecipeRow>(sql, params)
-    return rows.map(row => rowToRecipe(row, filters.userId, filters.householdId))
+    const rows = await db.all<RecipeRow>(sql, pageParams)
+    const recipes = rows.map(row =>
+      summary
+        ? rowToSummary(row, filters.userId, filters.householdId)
+        : rowToRecipe(row, filters.userId, filters.householdId)
+    )
+    return { recipes, total }
+  },
+
+  async findAll(filters: RecipeFilters = {}): Promise<Recipe[]> {
+    return (await this.findPage(filters)).recipes
   },
 
   async findById(id: string, userId?: string, householdId?: string): Promise<Recipe | null> {
