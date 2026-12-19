@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { requireAuth } from '../middleware/auth'
 import { userController } from '../controllers/userController'
+import { friendController } from '../controllers/friendController'
 
 export const userRoutes = Router()
 
@@ -15,3 +16,6 @@ userRoutes.get('/username-suggestion', userController.usernameSuggestion)
 
 // PUT /api/users/me/username - { username } -> { username, user }
 userRoutes.put('/me/username', userController.changeUsername)
+
+// GET /api/users/search?q= - { results: [{ username, status, requestId? }] }
+userRoutes.get('/search', friendController.searchUsers)

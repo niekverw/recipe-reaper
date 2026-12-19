@@ -111,7 +111,7 @@ export const householdController = {
         })
       }
 
-      await householdModel.removeMember(user.id)
+      await householdModel.removeMember(user.id, user.householdId)
 
       res.json({
         message: 'Successfully left household'

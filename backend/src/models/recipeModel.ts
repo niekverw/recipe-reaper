@@ -174,7 +174,12 @@ export const recipeModel = {
 
     const scope = filters.scope ?? 'all' // unknown values hit the fail-closed branch below
     // Simplified 2-level privacy: private (personal + household) vs public
-    if (scope === 'my' && filters.userId) {
+    if (filters.friendHouseholdId) {
+      // A friend's page: recipes of the household's members that are shareable. Today only public ones are;
+      // private recipes must never match here.
+      sql += ` AND recipes.is_public = true AND recipes.user_id IN (SELECT id FROM users WHERE household_id = $${params.length + 1})`
+      params.push(filters.friendHouseholdId)
+    } else if (scope === 'my' && filters.userId) {
       if (filters.householdId) {
         const userParamIndex = params.length + 1
         // householdId is already params[0], so reference $1

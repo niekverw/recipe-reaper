@@ -109,6 +109,8 @@ export interface RecipeFilters {
   // User context for access control
   userId?: string
   householdId?: string
+  // Only the shareable recipes of this (friend) household; replaces scope. Phase 4: visibility IN ('friends','public')
+  friendHouseholdId?: string
   // Recipe context
   scope?: 'my' | 'public' | 'all'  // 'my' = user's accessible recipes, 'public' = only public, 'all' = everything user can see
 }

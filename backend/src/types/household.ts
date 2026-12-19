@@ -26,6 +26,7 @@ export interface HouseholdRow {
   id: string
   name: string
   invite_code: string | null
+  friend_code: string
   created_by: string
   created_at: string
 }

@@ -300,6 +300,36 @@ export class PostgreSQLDatabase {
       await client.query('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (lower(username))')
       await client.query('CREATE INDEX IF NOT EXISTS idx_users_username_prefix ON users (lower(username) text_pattern_ops)')
 
+      // Friendships (also in migrations/20261219_05_friendships.sql).
+      // friend_code is a per-household secret for the shareable friend link; it is separate from invite_code
+      // (which joins a household). The default gives every new household a code, and the UPDATE below fills
+      // households created before this existed.
+      await client.query(`
+        ALTER TABLE households
+        ADD COLUMN IF NOT EXISTS friend_code TEXT DEFAULT substr(replace(gen_random_uuid()::text, '-', ''), 1, 20)
+      `)
+      await client.query(`UPDATE households SET friend_code = substr(replace(gen_random_uuid()::text, '-', ''), 1, 20) WHERE friend_code IS NULL`)
+      await client.query('ALTER TABLE households ALTER COLUMN friend_code SET NOT NULL')
+      await client.query('CREATE UNIQUE INDEX IF NOT EXISTS idx_households_friend_code ON households (friend_code)')
+      // The pair is stored ordered (household_a < household_b, byte order so it matches JS string comparison)
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS household_friendships (
+          id TEXT PRIMARY KEY,
+          household_a TEXT NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+          household_b TEXT NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+          status TEXT NOT NULL CHECK (status IN ('pending', 'accepted')),
+          requested_by_household TEXT NOT NULL,
+          requested_by_user TEXT REFERENCES users(id) ON DELETE SET NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          responded_at TIMESTAMPTZ,
+          CHECK (household_a COLLATE "C" < household_b COLLATE "C"),
+          CHECK (requested_by_household IN (household_a, household_b)),
+          UNIQUE (household_a, household_b)
+        )
+      `)
+      await client.query('CREATE INDEX IF NOT EXISTS idx_household_friendships_a ON household_friendships (household_a)')
+      await client.query('CREATE INDEX IF NOT EXISTS idx_household_friendships_b ON household_friendships (household_b)')
+
       await client.query('COMMIT')
       logger.info('PostgreSQL tables and indexes created successfully')
     } catch (error) {

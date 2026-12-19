@@ -86,8 +86,48 @@ export const householdModel = {
     await userModel.updateHousehold(userId, householdId)
   },
 
-  async removeMember(userId: string): Promise<void> {
-    await userModel.updateHousehold(userId, null)
+  /**
+   * Removes a user from their household. When that leaves the household empty, its friendships
+   * (accepted and pending) are deleted so it no longer shows up in anyone's friend list.
+   * The household row is locked so two members leaving at once can't both miss the "last one" check.
+   */
+  async removeMember(userId: string, householdId: string): Promise<void> {
+    const db = PostgreSQLDatabase.getInstance()
+    await db.transaction(async (client) => {
+      await client.query('SELECT id FROM households WHERE id = $1 FOR UPDATE', [householdId])
+      await client.query(
+        'UPDATE users SET household_id = NULL, updated_at = $1 WHERE id = $2 AND household_id = $3',
+        [new Date().toISOString(), userId, householdId]
+      )
+      const left = await client.query('SELECT 1 FROM users WHERE household_id = $1 LIMIT 1', [householdId])
+      if (left.rowCount === 0) {
+        await client.query(
+          'DELETE FROM household_friendships WHERE household_a = $1 OR household_b = $1',
+          [householdId]
+        )
+      }
+    })
+  },
+
+  /**
+   * The user's household id; creates a personal "My kitchen" household first if they have none
+   * (friend actions need a household). The user row is locked so concurrent calls make only one.
+   */
+  async ensureHousehold(userId: string): Promise<string> {
+    const db = PostgreSQLDatabase.getInstance()
+    return db.transaction(async (client) => {
+      const res = await client.query('SELECT household_id FROM users WHERE id = $1 FOR UPDATE', [userId])
+      if (res.rowCount === 0) throw new Error('User not found')
+      if (res.rows[0].household_id) return res.rows[0].household_id as string
+
+      const id = randomUUID()
+      await client.query(
+        'INSERT INTO households (id, name, invite_code, created_by, created_at) VALUES ($1, $2, $3, $4, $5)',
+        [id, 'My kitchen', generateInviteCode(), userId, new Date().toISOString()]
+      )
+      await client.query('UPDATE users SET household_id = $1, updated_at = $2 WHERE id = $3', [id, new Date().toISOString(), userId])
+      return id
+    })
   },
 
   async regenerateInviteCode(householdId: string): Promise<string> {

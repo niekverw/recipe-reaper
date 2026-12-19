@@ -16,6 +16,7 @@ import { ingredientRoutes } from './routes/ingredients'
 import { authRoutes } from './routes/auth'
 import { householdRoutes } from './routes/households'
 import { userRoutes } from './routes/users'
+import { friendRoutes } from './routes/friends'
 import { shoppingListRoutes } from './routes/shoppingList'
 import { errorHandler } from './middleware/errorHandler'
 import { ipBlocker } from './middleware/ipBlocker'
@@ -219,6 +220,11 @@ const requireSignedInForApi = (req: Request, res: Response, next: NextFunction) 
     return next()
   }
 
+  // Shared friend links must open for visitors who aren't signed in yet
+  if (req.method === 'GET' && /^\/friends\/link\/[^/]+$/.test(req.path)) {
+    return next()
+  }
+
   const isAuthenticated = typeof req.isAuthenticated === 'function'
     ? req.isAuthenticated()
     : Boolean(req.user)
@@ -293,6 +299,7 @@ app.use('/api/recipes', recipeRoutes)
 app.use('/api/ingredients', ingredientRoutes)
 app.use('/api/households', householdRoutes)
 app.use('/api/users', userRoutes)
+app.use('/api/friends', friendRoutes)
 app.use('/api/shopping-list', shoppingListRoutes)
 
 // Only serve public API routes if explicitly enabled
