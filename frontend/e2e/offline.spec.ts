@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test'
+import { test as base, expect, type Page, type Route } from '@playwright/test'
 import { installApiMocks, makeRecipes } from './fixtures'
 
 // Real service worker + real /uploads/mock.svg served by preview (see playwright.offline.config.ts).
@@ -60,4 +60,172 @@ test('recipes page offline shows Recently viewed with a link to the saved recipe
   await expect(page.getByText(/Saved copy from/)).toBeVisible()
 })
 
-// TODO: offline shopping list scenario once Task A's work is committed.
+// ---- Offline shopping list ----
+
+interface MockItem { id: string; ingredient: string; isCompleted: boolean; userId: string; createdAt: string; updatedAt: string }
+interface SeenRequest { method: string; path: string; headers: Record<string, string>; body: any }
+
+const USERS = {
+  me: { id: 'me', email: 'me@example.com', displayName: 'Me', createdAt: '2025-01-01T00:00:00.000Z', updatedAt: '2025-01-01T00:00:00.000Z' },
+  other: { id: 'other', email: 'other@example.com', displayName: 'Other', createdAt: '2025-01-01T00:00:00.000Z', updatedAt: '2025-01-01T00:00:00.000Z' },
+}
+
+/** Stateful mock of auth + shopping-list endpoints, layered over installApiMocks (routes registered later win). */
+async function installShoppingMocks(page: Page) {
+  const lists: Record<string, MockItem[]> = {
+    me: ['Milk', 'Eggs', 'Bread'].map((ingredient, i) => ({
+      id: `s${i + 1}`, ingredient, isCompleted: false, userId: 'me',
+      createdAt: '2025-01-01T00:00:00.000Z', updatedAt: '2025-01-01T00:00:00.000Z',
+    })),
+    other: [{ id: 'o1', ingredient: 'Bananas', isCompleted: false, userId: 'other',
+      createdAt: '2025-01-01T00:00:00.000Z', updatedAt: '2025-01-01T00:00:00.000Z' }],
+  }
+  const mock = {
+    current: 'me' as keyof typeof USERS | null,
+    offline: false,
+    requests: [] as SeenRequest[],
+    lists,
+  }
+  const json = (route: Route, body: unknown, status = 200) =>
+    route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+
+  await page.route('**/api/**', async (route) => {
+    if (mock.offline) return route.abort('internetdisconnected')
+    const req = route.request()
+    const path = new URL(req.url()).pathname.replace(/^\/api/, '')
+    const method = req.method()
+    const me = mock.current
+
+    if (path === '/auth/status') return json(route, me ? { authenticated: true, user: USERS[me] } : { authenticated: false })
+    if (path === '/auth/logout' && method === 'POST') { mock.current = null; return json(route, { message: 'ok' }) }
+    if (path === '/auth/login' && method === 'POST') {
+      const { email } = req.postDataJSON()
+      const found = (Object.keys(USERS) as (keyof typeof USERS)[]).find(k => USERS[k].email === email)
+      if (!found) return json(route, { error: { message: 'Invalid credentials' } }, 401)
+      mock.current = found
+      return json(route, { user: USERS[found] })
+    }
+    if (!path.startsWith('/shopping-list')) return route.fallback()
+
+    if (!me) return json(route, { error: { message: 'Unauthorized' } }, 401)
+    const list = lists[me]
+    if (method === 'GET') return json(route, list)
+
+    mock.requests.push({ method, path, headers: req.headers(), body: req.postDataJSON() })
+    const id = path.split('/')[2]
+    if (method === 'POST') {
+      const { ingredients, clientId } = req.postDataJSON()
+      const created = (ingredients as string[]).map((ingredient, i): MockItem => ({
+        id: ingredients.length === 1 && clientId ? clientId : `srv-${list.length + i}`,
+        ingredient, isCompleted: false, userId: me,
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      }))
+      list.unshift(...created)
+      return json(route, { message: 'added', items: created }, 201)
+    }
+    const idx = list.findIndex(x => x.id === id)
+    if (idx === -1) return json(route, { error: { message: 'Not found' } }, 404)
+    if (method === 'PUT') {
+      list[idx] = { ...list[idx], isCompleted: !!req.postDataJSON().isCompleted }
+      return json(route, list[idx])
+    }
+    if (method === 'DELETE') { list.splice(idx, 1); return json(route, { message: 'deleted' }) }
+    return route.fallback()
+  })
+  return mock
+}
+
+test('shopping list works offline, queues changes, and syncs them in order on reconnect', async ({ page }) => {
+  await installApiMocks(page, makeRecipes(), { loggedIn: true, mockUploads: false })
+  const mock = await installShoppingMocks(page)
+
+  await page.goto('/shopping-list')
+  await expect(page.getByText('Milk', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Last synced/)).toBeVisible() // snapshot persisted
+  await page.evaluate(() => navigator.serviceWorker.ready)
+
+  // Offline + reload: list renders from the persisted snapshot
+  mock.offline = true
+  await page.context().setOffline(true)
+  await page.reload()
+  await expect(page.getByText('Milk', { exact: true })).toBeVisible()
+  await expect(page.getByText('Eggs', { exact: true })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: "You're offline" })).toBeVisible()
+  await expect(page.getByLabel('Pending sync')).toHaveCount(0)
+
+  // add, toggle, delete -> three pending badges
+  await page.getByPlaceholder('Add item to shopping list...').fill('Apples')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByText('Apples', { exact: true })).toBeVisible()
+
+  await page.getByLabel('Milk', { exact: true }).check({ force: true })
+  await expect(page.locator('#shopping-item-s1')).toBeChecked()
+
+  const eggsRow = page.locator('div.group', { hasText: 'Eggs' })
+  await eggsRow.getByRole('button', { name: 'Delete item' }).click()
+  await expect(page.getByText('Eggs', { exact: true })).toHaveCount(0)
+
+  await expect(page.getByLabel('Pending sync')).toHaveCount(2) // Apples (add) + Milk (toggle); Eggs is gone
+  await expect(page.getByRole('status').filter({ hasText: '3 changes waiting to sync' })).toBeVisible()
+  expect(mock.requests).toHaveLength(0) // nothing leaked while offline
+
+  // Pending ops survive a reload while offline
+  await page.reload()
+  await expect(page.getByText('Apples', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Pending sync')).toHaveCount(2)
+
+  // Reconnect
+  mock.offline = false
+  await page.context().setOffline(false)
+
+  await expect.poll(() => mock.requests.map(r => r.method), { timeout: 20_000 }).toEqual(['POST', 'PUT', 'DELETE'])
+  const [post, put, del] = mock.requests
+  expect(post.path).toBe('/shopping-list')
+  expect(post.headers['idempotency-key']).toBeTruthy()
+  expect(post.body.ingredients).toEqual(['Apples'])
+  expect(post.body.clientId).toBeTruthy()
+  expect(put.path).toBe('/shopping-list/s1')
+  expect(put.body).toEqual({ isCompleted: true })
+  expect(put.headers['idempotency-key']).toBeTruthy()
+  expect(del.path).toBe('/shopping-list/s2')
+  expect(del.headers['idempotency-key']).toBeTruthy()
+  expect(new Set([post, put, del].map(r => r.headers['idempotency-key'])).size).toBe(3)
+
+  await expect(page.getByLabel('Pending sync')).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: /offline|waiting to sync|Syncing/ })).toHaveCount(0)
+  await expect(page.getByText('Apples', { exact: true })).toBeVisible()
+  await expect(page.getByText('Eggs', { exact: true })).toHaveCount(0)
+  expect(mock.lists.me.map(i => i.ingredient).sort()).toEqual(['Apples', 'Bread', 'Milk'])
+})
+
+test('logging out and in as a different user shows none of the previous shopping list data', async ({ page }) => {
+  await installApiMocks(page, makeRecipes(), { loggedIn: true, mockUploads: false })
+  const mock = await installShoppingMocks(page)
+
+  await page.goto('/shopping-list')
+  await expect(page.getByText('Milk', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Last synced/)).toBeVisible()
+
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'Sign Out' }).click()
+  await expect.poll(() => mock.current).toBeNull()
+
+  await page.goto('/login')
+  await page.getByLabel('Email').fill('other@example.com')
+  await page.getByLabel('Password').fill('secret123')
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click()
+  await expect.poll(() => mock.current).toBe('other')
+
+  await page.goto('/shopping-list')
+  await expect(page.getByText('Bananas', { exact: true })).toBeVisible()
+  await expect(page.getByText('Milk')).toHaveCount(0)
+  await expect(page.getByText('Bread')).toHaveCount(0)
+
+  // Even from the persisted snapshot (offline), nothing of the previous user is there
+  mock.offline = true
+  await page.context().setOffline(true)
+  await page.reload()
+  await expect(page.getByText('Bananas', { exact: true })).toBeVisible()
+  await expect(page.getByText('Milk')).toHaveCount(0)
+  await expect(page.getByText('Eggs')).toHaveCount(0)
+})
