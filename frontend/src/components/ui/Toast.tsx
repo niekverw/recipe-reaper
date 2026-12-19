@@ -16,6 +16,7 @@
  * Mount <ToastProvider> inside the Router (done in App.tsx).
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { XMarkIcon } from '@heroicons/react/24/outline'
 
 export type ToastVariant = 'success' | 'error' | 'info'
 export type ToastCloseReason = 'timeout' | 'action' | 'dismiss' | 'evicted'
@@ -83,12 +84,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const renderItem = (t: ToastItem) => (
     <div
       key={t.id}
-      className={`pointer-events-auto flex items-center gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg ${
+      className={`pointer-events-auto flex items-center gap-3 rounded-xl border py-2 pl-4 pr-2 text-sm shadow-[0_8px_24px_-12px_rgb(28_25_23/0.35)] ${
         t.variant === 'error'
-          ? 'border-red-200 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100'
-          : t.variant === 'success'
-            ? 'border-green-200 bg-green-50 text-green-900 dark:border-green-800 dark:bg-green-950 dark:text-green-100'
-            : 'border-gray-200 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100'
+          ? 'border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100'
+          : 'border-stone-800 bg-stone-900 text-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50'
       }`}
     >
       <span className="flex-1">{t.message}</span>
@@ -96,7 +95,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => { t.action!.onClick(); close(t.id, 'action') }}
-          className="min-h-9 rounded-md px-3 font-semibold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className={`min-h-9 rounded-md px-2.5 font-semibold ${t.variant === 'error' ? 'hover:bg-red-100 dark:hover:bg-red-900/50' : 'text-accent-300 hover:bg-white/10'}`}
         >
           {t.action.label}
         </button>
@@ -105,9 +104,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         type="button"
         aria-label="Dismiss notification"
         onClick={() => close(t.id, 'dismiss')}
-        className="min-h-9 min-w-9 rounded-md text-gray-500 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:text-gray-100"
+        className={`inline-flex size-9 items-center justify-center rounded-md opacity-70 hover:opacity-100 ${t.variant === 'error' ? 'hover:bg-red-100 dark:hover:bg-red-900/50' : 'hover:bg-white/10'}`}
       >
-        <span aria-hidden="true">✕</span>
+        <XMarkIcon className="size-4" aria-hidden="true" />
       </button>
     </div>
   )

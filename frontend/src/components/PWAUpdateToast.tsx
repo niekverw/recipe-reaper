@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Button } from './ui/Button'
 
 type Status = 'idle' | 'needRefresh' | 'offlineReady'
 
@@ -117,18 +118,14 @@ export default function PWAUpdateToast() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+      className="fixed bottom-4 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border border-stone-200 bg-surface px-4 py-2.5 text-sm text-stone-900 shadow-[0_8px_24px_-12px_rgb(28_25_23/0.35)] dark:border-stone-700 dark:text-stone-100"
     >
       {status === 'needRefresh' ? (
         <>
           <span>App updated</span>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="rounded-md bg-blue-600 px-3 py-1 font-medium text-white hover:bg-blue-700"
-          >
+          <Button variant="primary" size="sm" onClick={() => window.location.reload()}>
             Reload
-          </button>
+          </Button>
         </>
       ) : (
         <span>App ready for offline use</span>
@@ -137,7 +134,7 @@ export default function PWAUpdateToast() {
         type="button"
         aria-label="Dismiss"
         onClick={() => setStatus('idle')}
-        className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+        className="text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200"
       >
         ✕
       </button>

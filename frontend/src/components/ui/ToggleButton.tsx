@@ -7,23 +7,24 @@ interface ToggleButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>
   variant?: ToggleButtonVariant
 }
 
-const RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2'
-
 const STYLES: Record<ToggleButtonVariant, { base: string; active: string; inactive: string }> = {
+  // Filter toggles: same 36/40px height as Button; "on" is a quiet accent tint, not a solid fill
   chip: {
-    base: 'inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors motion-reduce:transition-none',
-    active: 'border-blue-600 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-900/30 dark:text-blue-200',
-    inactive: 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+    base: 'inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium ring-1 ring-inset transition-[background-color,color,box-shadow,transform] active:translate-y-px pointer-coarse:h-10 motion-reduce:transition-none motion-reduce:active:translate-y-0 [&_svg]:size-4 [&_svg]:shrink-0',
+    active: 'bg-accent-50 text-accent-800 ring-accent-300 dark:bg-accent-500/15 dark:text-accent-200 dark:ring-accent-500/40',
+    inactive: 'bg-surface text-stone-700 ring-stone-300 hover:bg-stone-50 hover:ring-stone-400 dark:text-stone-300 dark:ring-stone-700 dark:hover:bg-stone-800 dark:hover:ring-stone-600'
   },
+  // Segmented control item; wrap in a `rounded-lg p-0.5 ring-1` group
   segment: {
-    base: 'p-2 focus-visible:ring-inset focus-visible:ring-offset-0 transition-colors motion-reduce:transition-none',
-    active: 'bg-blue-600 text-white',
-    inactive: 'bg-white text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+    base: 'inline-flex size-8 items-center justify-center rounded-md transition-colors pointer-coarse:size-9 motion-reduce:transition-none [&_svg]:size-4',
+    active: 'bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-900',
+    inactive: 'text-stone-500 hover:bg-stone-900/[0.05] hover:text-stone-900 dark:text-stone-400 dark:hover:bg-white/[0.07] dark:hover:text-stone-100'
   },
+  // Editorial section tabs: serif words, accent rule under the active one
   tab: {
-    base: 'px-4 py-2 text-sm font-medium border-b-2 transition-colors motion-reduce:transition-none',
-    active: 'border-blue-600 text-blue-600 dark:text-blue-400',
-    inactive: 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+    base: '-mb-px border-b-2 px-0.5 pb-2 pt-1 font-serif text-2xl font-semibold tracking-tight transition-colors motion-reduce:transition-none sm:text-[1.75rem]',
+    active: 'border-accent-600 text-stone-900 dark:border-accent-400 dark:text-stone-50',
+    inactive: 'border-transparent text-stone-400 hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200'
   }
 }
 
@@ -34,7 +35,7 @@ export function ToggleButton({ active, variant = 'chip', className = '', ...rest
       type="button"
       // Tabs are navigation, not pressed-state toggles
       aria-pressed={variant === 'tab' ? undefined : active}
-      className={`${s.base} ${RING} ${active ? s.active : s.inactive} ${className}`.trim()}
+      className={`${s.base} ${active ? s.active : s.inactive} ${className}`.trim()}
       {...rest}
     />
   )
