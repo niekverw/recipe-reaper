@@ -54,7 +54,7 @@ describe('SocialPage / Friends tab', () => {
   it('shows the username line and only the add-friends section when there is nothing else', async () => {
     renderSocial()
     expect(await screen.findByText('@grim-garlic-13')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Change your username' })).toHaveAttribute('href', '/settings')
+    expect(screen.getByRole('link', { name: 'Change your username' })).toHaveAttribute('href', '/settings#username')
     expect(screen.getByRole('heading', { name: 'Add friends' })).toBeInTheDocument()
     for (const hidden of ['Friend requests', 'Friends', 'You may know']) {
       expect(screen.queryByRole('heading', { name: hidden })).not.toBeInTheDocument()

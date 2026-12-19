@@ -17,5 +17,8 @@ userRoutes.get('/username-suggestion', userController.usernameSuggestion)
 // PUT /api/users/me/username - { username } -> { username, user }
 userRoutes.put('/me/username', userController.changeUsername)
 
+// PUT /api/users/me/display-name - { displayName } -> { displayName, user }
+userRoutes.put('/me/display-name', userController.changeDisplayName)
+
 // GET /api/users/search?q= - { results: [{ username, status, requestId? }] }
 userRoutes.get('/search', friendController.searchUsers)

@@ -20,7 +20,7 @@ function FriendsTab() {
       <p className="text-sm text-stone-700 dark:text-stone-300">
         You're <strong className="font-semibold text-stone-900 dark:text-stone-50">@{user?.username}</strong>{' '}
         <Link
-          to="/settings"
+          to="/settings#username"
           aria-label="Change your username"
           title="Change your username"
           className="inline-flex size-6 items-center justify-center rounded-md align-middle text-stone-500 hover:bg-stone-900/[0.05] hover:text-stone-900 dark:text-stone-400 dark:hover:bg-white/[0.07] dark:hover:text-stone-50"

@@ -15,8 +15,6 @@ vi.mock('../contexts/AuthContext', () => ({
   })
 }))
 vi.mock('../hooks/useFriends', () => ({ useFriends: () => ({ data: { friends: friends.list, incoming: [], outgoing: [] } }) }))
-vi.mock('../components/settings/PasswordSection', () => ({ default: () => null }))
-vi.mock('../components/settings/UsernameSection', () => ({ default: () => null }))
 vi.mock('../services/api', async () => ({
   ...(await vi.importActual<typeof import('../services/api')>('../services/api')),
   apiService: { getCurrentHousehold: vi.fn().mockResolvedValue({ household: { id: 'h1', name: 'Home', inviteCode: 'ABC', createdBy: 'u1', createdAt: 'x', members: [] } }) }
@@ -24,7 +22,7 @@ vi.mock('../services/api', async () => ({
 
 const openLeaveDialog = async () => {
   renderWithProviders(<MemoryRouter><SettingsPage /></MemoryRouter>)
-  await userEvent.click(await screen.findByRole('button', { name: 'Leave Household' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
 }
 
 beforeEach(() => {
@@ -38,12 +36,36 @@ describe('leaving a household', () => {
     friends.list = [{ id: 'f', householdId: 'h2', householdName: 'The Anns', members: [], since: 'x' }]
     await openLeaveDialog()
     expect(await screen.findByText(/You will lose access to all household recipes\. You'll also lose this household's friends\./)).toBeInTheDocument()
-    expect(screen.getByText(/If you leave this household, you will lose access to all household recipes\. You'll also lose/)).toBeInTheDocument()
   })
 
   it('does not mention friends when there are none', async () => {
     await openLeaveDialog()
     expect(await screen.findByText('You will lose access to all household recipes.')).toBeInTheDocument()
     expect(screen.queryByText(/lose this household's friends/)).not.toBeInTheDocument()
+  })
+})
+
+describe('settings page layout', () => {
+  const renderPage = (url = '/settings') =>
+    renderWithProviders(<MemoryRouter initialEntries={[url]}><SettingsPage /></MemoryRouter>)
+
+  it('shows values as text with Edit actions, no open fields', async () => {
+    renderPage()
+    expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
+    expect(screen.getByText('Ann')).toBeInTheDocument()
+    expect(screen.getByText('@ann')).toBeInTheDocument()
+    expect(screen.getByText('a@b.c')).toBeInTheDocument()
+    for (const name of ['Edit name', 'Edit username', 'Change password', 'Edit translation language']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument()
+    expect(await screen.findByText('ABC')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+
+  it('opens the username editor for /settings#username', () => {
+    renderPage('/settings#username')
+    expect(screen.getByLabelText('Username', { selector: 'input' })).toHaveFocus()
   })
 })

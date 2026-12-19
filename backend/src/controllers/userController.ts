@@ -2,6 +2,7 @@ import { Request, Response } from 'express'
 import { User } from '../types/user'
 import { userModel, mapUserRowToUser, UsernameTakenError } from '../models/userModel'
 import { normalizeUsername, validateUsernameFormat } from '../utils/usernameGenerator'
+import { normalizeDisplayName, validateDisplayName } from '../utils/displayName'
 import { logger } from '../utils/logger'
 
 type Availability = { available: boolean; reason?: string; current?: boolean }
@@ -35,6 +36,25 @@ export const userController = {
     } catch (error) {
       logger.error('Username suggestion error:', error)
       res.status(500).json({ error: { message: 'Failed to generate a username' } })
+    }
+  },
+
+  async changeDisplayName(req: Request, res: Response) {
+    const user = req.user as User
+    const raw = req.body?.displayName
+    const invalid = validateDisplayName(raw)
+    if (invalid) {
+      return res.status(400).json({ error: { message: invalid } })
+    }
+    try {
+      const row = await userModel.updateDisplayName(user.id, normalizeDisplayName(raw as string))
+      if (!row) {
+        return res.status(404).json({ error: { message: 'User not found' } })
+      }
+      res.json({ message: 'Name updated', displayName: row.display_name, user: mapUserRowToUser(row) })
+    } catch (error) {
+      logger.error('Change display name error:', error)
+      res.status(500).json({ error: { message: 'Failed to update your name' } })
     }
   },
 

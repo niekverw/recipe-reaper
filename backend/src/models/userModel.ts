@@ -127,6 +127,16 @@ export const userModel = {
     }
   },
 
+  /** Set the user's display name (caller validates and normalizes it). */
+  async updateDisplayName(userId: string, displayName: string): Promise<UserRow | null> {
+    const db = PostgreSQLDatabase.getInstance()
+    const result = await db.query(
+      'UPDATE users SET display_name = $1, updated_at = $2 WHERE id = $3 RETURNING *',
+      [displayName, new Date().toISOString(), userId]
+    )
+    return (result.rows[0] as UserRow | undefined) ?? null
+  },
+
   async updateHousehold(userId: string, householdId: string | null): Promise<void> {
     const db = PostgreSQLDatabase.getInstance()
     const now = new Date().toISOString()

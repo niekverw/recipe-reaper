@@ -43,40 +43,12 @@ passport.use(new GoogleStrategy({
 }, async (accessToken: string, refreshToken: string, profile: Profile, done: (error: any, user?: any) => void) => {
   try {
     const email = profile.emails?.[0]?.value
-    const googleId = profile.id
-    const displayName = profile.displayName || profile.name?.givenName + ' ' + profile.name?.familyName || 'Google User'
-
     if (!email) {
       return done(new Error('No email found in Google profile'), null)
     }
-
-    let user = await userModel.findByEmail(email)
-
-    if (user) {
-      // User exists - link Google account if not already linked
-      if (!user.google_id) {
-        user = await authService.linkGoogleToExistingUser(user, googleId)
-      }
-    } else {
-      // Create new user with Google OAuth
-      const newUser = await userModel.createGoogleUser({
-        email,
-        displayName,
-        googleId
-      })
-      user = {
-        id: newUser.id,
-        email: newUser.email,
-        display_name: newUser.displayName,
-        username: newUser.username,
-        google_id: googleId,
-        password_hash: '',
-        household_id: null,
-        default_translation_language: null,
-        created_at: newUser.createdAt,
-        updated_at: newUser.updatedAt
-      }
-    }
+    const fullName = [profile.name?.givenName, profile.name?.familyName].filter(Boolean).join(' ')
+    // The name is only used for a new account; googleSignIn never overwrites an existing one
+    const user = await authService.googleSignIn({ email, googleId: profile.id, displayName: profile.displayName || fullName })
 
     // Convert to User object for session
     done(null, mapUserRowToUser(user))

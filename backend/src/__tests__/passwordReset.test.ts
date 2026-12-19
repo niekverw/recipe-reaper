@@ -207,10 +207,11 @@ describe('Password reset and change', () => {
     })
 
     it('leaves an already-linked account alone on later Google sign-ins', async () => {
-      // The strategy only calls linkGoogleToExistingUser when google_id is empty
+      // googleSignIn (used by the Google strategy) only links when google_id is empty
       await db().run("UPDATE users SET google_id = 'g-already' WHERE email = $1", [EMAIL])
-      const passportSrc = require('fs').readFileSync(require('path').join(__dirname, '../config/passport.ts'), 'utf8')
-      expect(passportSrc).toMatch(/if \(!user\.google_id\) \{\s*user = await authService\.linkGoogleToExistingUser/)
+      const row = await authService.googleSignIn({ email: EMAIL, googleId: 'g-already', displayName: 'Google Name' })
+      expect(row.google_id).toBe('g-already')
+      expect(row.password_hash).not.toBe('')
       expect((await login(EMAIL, OLD_PASSWORD)).status).toBe(200)
     })
   })

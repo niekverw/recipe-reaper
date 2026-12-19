@@ -18,6 +18,9 @@ async function request<T>(path: string, init: RequestInit, fallbackError: string
   return data as T
 }
 
+/** Same limit as the server (backend/src/utils/displayName.ts) */
+export const MAX_DISPLAY_NAME_LENGTH = 50
+
 export const usersApi = {
   checkUsername: (username: string) =>
     request<UsernameAvailability>(
@@ -26,6 +29,13 @@ export const usersApi = {
 
   suggestUsername: () =>
     request<{ username: string }>('/users/username-suggestion', {}, 'Could not get a suggestion'),
+
+  changeDisplayName: (displayName: string) =>
+    request<{ displayName: string; user: User }>(
+      '/users/me/display-name',
+      { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName }) },
+      'Could not save your name'
+    ),
 
   changeUsername: (username: string) =>
     request<{ username: string; user: User }>(

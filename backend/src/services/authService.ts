@@ -6,6 +6,7 @@ import { emailService } from './emailService'
 import { CreateUserRequest, UserRow } from '../types/user'
 import { getFrontendUrl } from '../utils/frontendUrl'
 import { logger } from '../utils/logger'
+import { MAX_DISPLAY_NAME_LENGTH, normalizeDisplayName } from '../utils/displayName'
 
 export const MIN_PASSWORD_LENGTH = 6
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000 // 1 hour
@@ -73,6 +74,27 @@ export class AuthService {
 
     // Create user
     return await userModel.create({ email, password, displayName })
+  }
+
+  /**
+   * Google sign-in: find the account by email (linking Google on first use) or create one.
+   * Google's name is only used when the account is created; later sign-ins never touch
+   * display_name, so a name the user changed in Settings stays.
+   */
+  async googleSignIn(profile: { email: string; googleId: string; displayName: string }): Promise<UserRow> {
+    const existing = await userModel.findByEmail(profile.email)
+    if (existing) {
+      return existing.google_id ? existing : this.linkGoogleToExistingUser(existing, profile.googleId)
+    }
+    const name = normalizeDisplayName(profile.displayName)
+    const created = await userModel.createGoogleUser({
+      email: profile.email,
+      displayName: [...name].slice(0, MAX_DISPLAY_NAME_LENGTH).join('').trim() || 'Google User',
+      googleId: profile.googleId
+    })
+    const row = await userModel.findById(created.id)
+    if (!row) throw new Error('Google user was not saved')
+    return row
   }
 
   /**
