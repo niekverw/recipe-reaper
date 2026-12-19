@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
-type Status = 'idle' | 'needRefresh' | 'updating' | 'offlineReady'
+type Status = 'idle' | 'needRefresh' | 'offlineReady'
 
 const LEGACY_FLAG = 'pwa-legacy-sw-cleanup'
+const PRELOAD_FLAG = 'pwa-preload-reload'
 
 /** Unregister service workers that are not our current /sw.js (e.g. from old builds) and reload once. */
 async function cleanupLegacyServiceWorkers(): Promise<boolean> {
@@ -19,56 +20,66 @@ async function cleanupLegacyServiceWorkers(): Promise<boolean> {
   return true
 }
 
+const UPDATE_CHECK_MS = 60 * 60 * 1000
+
+function isEditing(): boolean {
+  const el = document.activeElement
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || (el as HTMLElement).isContentEditable)
+}
+
 /**
- * Registers the service worker after page load/idle and shows a small toast
- * when a new version is waiting. The page only reloads on explicit user click.
+ * Registers the service worker (after page load/idle) and keeps the app up to date.
+ * New service workers skipWaiting + clientsClaim, so a deploy takes over by itself; when that
+ * happens under an already-controlled page we reload to pick up the new assets. If the user is
+ * typing we show a small toast instead of interrupting. Also reloads on stale lazy-chunk errors.
  */
 export default function PWAUpdateToast() {
   const [status, setStatus] = useState<Status>('idle')
-  const updateRef = useRef<((reload?: boolean) => Promise<void>) | null>(null)
-  const registrationRef = useRef<ServiceWorkerRegistration | null>(null)
 
-  // registerSW only reloads on `controlling` events flagged isUpdate, which never
-  // happens for pages that were not yet controlled by the SW. Drive the reload ourselves.
-  const applyUpdate = () => {
-    setStatus('updating')
-    let done = false
-    const reload = () => {
-      if (done) return
-      done = true
+  useEffect(() => {
+    // A deploy removes old hashed chunks; a still-open old page then fails to lazy-load one.
+    const onPreloadError = (e: Event) => {
+      e.preventDefault()
+      if (sessionStorage.getItem(PRELOAD_FLAG) === String(Math.floor(Date.now() / 30000))) return // avoid loops
+      sessionStorage.setItem(PRELOAD_FLAG, String(Math.floor(Date.now() / 30000)))
       window.location.reload()
     }
-    const waiting = registrationRef.current?.waiting
-    navigator.serviceWorker.addEventListener('controllerchange', reload)
-    waiting?.addEventListener('statechange', () => {
-      if (waiting.state === 'activated') reload()
-    })
-    void updateRef.current?.(true)
-    window.setTimeout(() => {
-      registrationRef.current?.waiting?.postMessage({ type: 'SKIP_WAITING' })
-      // Give the SW a moment to activate, then reload regardless.
-      window.setTimeout(reload, 1000)
-    }, 3000)
-  }
+    window.addEventListener('vite:preloadError', onPreloadError)
+    return () => window.removeEventListener('vite:preloadError', onPreloadError)
+  }, [])
 
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
 
     let cancelled = false
+    let interval: number | undefined
+    const hadController = !!navigator.serviceWorker.controller
+
+    const onControllerChange = () => {
+      if (!hadController) return // first install claiming this page: nothing stale to replace
+      if (isEditing()) setStatus('needRefresh')
+      else window.location.reload()
+    }
+
     const register = async () => {
       try {
         const { registerSW } = await import('virtual:pwa-register')
         if (cancelled) return
         if (await cleanupLegacyServiceWorkers()) return
-        updateRef.current = registerSW({
+        navigator.serviceWorker.addEventListener('controllerchange', onControllerChange)
+        registerSW({
           immediate: false,
-          onNeedRefresh: () => setStatus('needRefresh'),
           onOfflineReady: () => {
             console.info('[PWA] App ready for offline use.')
             setStatus('offlineReady')
           },
           onRegisteredSW: (_url, registration) => {
-            registrationRef.current = registration ?? null
+            if (!registration) return
+            const check = () => void registration.update().catch(() => {})
+            interval = window.setInterval(check, UPDATE_CHECK_MS)
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState === 'visible') check()
+            })
           },
           onRegisterError: (error) => console.error('Service worker registration failed:', error)
         })
@@ -89,6 +100,8 @@ export default function PWAUpdateToast() {
     return () => {
       cancelled = true
       window.removeEventListener('load', schedule)
+      navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange)
+      if (interval) window.clearInterval(interval)
     }
   }, [])
 
@@ -108,28 +121,26 @@ export default function PWAUpdateToast() {
     >
       {status === 'needRefresh' ? (
         <>
-          <span>New version available</span>
+          <span>App updated</span>
           <button
             type="button"
-            onClick={() => applyUpdate()}
+            onClick={() => window.location.reload()}
             className="rounded-md bg-blue-600 px-3 py-1 font-medium text-white hover:bg-blue-700"
           >
             Reload
           </button>
         </>
-      ) : status === 'updating' ? (
-        <span>Updating…</span>
       ) : (
         <span>App ready for offline use</span>
       )}
-      {status !== 'updating' && <button
+      <button
         type="button"
         aria-label="Dismiss"
         onClick={() => setStatus('idle')}
         className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
       >
         ✕
-      </button>}
+      </button>
     </div>
   )
 }

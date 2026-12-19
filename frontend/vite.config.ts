@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'prompt', // never auto-reload; user confirms via toast
+      registerType: 'autoUpdate', // new SW skips waiting + claims clients; page reloads itself (see PWAUpdateToast)
       devOptions: { enabled: false },
       injectRegister: null,
       includeAssets: ['favicon-16x16.png', 'favicon-32x32.png', 'icon-192.png', 'icon-512.png', 'icon.svg'],
@@ -76,6 +76,8 @@ export default defineConfig({
       },
       workbox: {
         cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp}'],
         // Only recipe images are cached at runtime. /api is never cached (offline data lives in IndexedDB).
         // Upload filenames are UUIDs, so a URL's content never changes -> CacheFirst is safe.
