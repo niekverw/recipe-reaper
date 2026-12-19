@@ -518,8 +518,8 @@ class ApiService {
     return this.request<ShoppingListItem[]>('/shopping-list')
   }
 
-  async addToShoppingList(data: AddToShoppingListRequest, opts?: ShoppingListRequestOptions): Promise<{ message: string; items: ShoppingListItem[] }> {
-    const result = await this.request<{ message: string; items: ShoppingListItem[] }>('/shopping-list', {
+  async addToShoppingList(data: AddToShoppingListRequest, opts?: ShoppingListRequestOptions): Promise<{ message: string; items: ShoppingListItem[]; idMap?: Record<string, string> }> {
+    const result = await this.request<{ message: string; items: ShoppingListItem[]; idMap?: Record<string, string> }>('/shopping-list', {
       method: 'POST',
       headers: idempotencyHeaders(opts),
       body: JSON.stringify(data)

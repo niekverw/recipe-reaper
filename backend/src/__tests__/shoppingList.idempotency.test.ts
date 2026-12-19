@@ -53,6 +53,16 @@ describe('Shopping list idempotency & routes', () => {
     const res = await a.agent.post('/api/shopping-list').send({ ingredients: ['3 apples'], clientId }).expect(201)
     expect(res.body.items[0].id).toBe(first.body.items[0].id)
     expect(res.body.items[0].id).not.toBe(clientId)
+    expect(res.body.idMap).toEqual({ [clientId]: first.body.items[0].id })
+  })
+
+  it('idMap is stored with the idempotent response and identity-maps a new row', async () => {
+    const clientId = randomUUID()
+    const key = randomUUID()
+    const r1 = await a.agent.post('/api/shopping-list').set('Idempotency-Key', key).send({ ingredients: ['2 apples'], clientId }).expect(201)
+    const r2 = await a.agent.post('/api/shopping-list').set('Idempotency-Key', key).send({ ingredients: ['2 apples'], clientId }).expect(201)
+    expect(r1.body.idMap).toEqual({ [clientId]: clientId })
+    expect(r2.body.idMap).toEqual(r1.body.idMap)
   })
 
   it('repeated Idempotency-Key does not re-apply and returns the same response', async () => {

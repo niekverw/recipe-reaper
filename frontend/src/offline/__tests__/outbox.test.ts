@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import * as outbox from '../outbox'
 import { apiService } from '../../services/api'
 import { ApiError, NetworkError } from '../errors'
-import { dbGet, shoppingListKey, type ShoppingListRecord } from '../db'
+import { dbGet, dbSet, shoppingListKey, type OutboxOp, type ShoppingListRecord } from '../db'
 
 let n = 0
 async function fresh() {
@@ -199,5 +199,60 @@ describe('held batches (Clear-all + Undo)', () => {
     const batch = outbox.enqueueHeld([{ type: 'delete', itemId: 'a' }])
     outbox.releaseHeld(batch.heldIds)
     await vi.waitFor(() => expect(del_).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('id remapping after a merged add', () => {
+  it('rewrites later queued ops to the server id', async () => {
+    add().mockResolvedValue({ message: '', items: [], idMap: { c1: 'server-1' } })
+    const p = put().mockResolvedValue({} as never)
+    outbox.enqueue({ type: 'add', itemId: 'c1', payload: { ingredients: ['milk'], clientId: 'c1' } })
+    outbox.enqueue({ type: 'toggle', itemId: 'c1', payload: { isCompleted: true } })
+    await outbox.drain()
+    expect(p.mock.calls[0][0]).toBe('server-1')
+    expect(outbox.getState().ops).toEqual([])
+  })
+
+  it('a 404 on the remapped id still counts as done', async () => {
+    add().mockResolvedValue({ message: '', items: [], idMap: { c1: 'server-1' } })
+    put().mockRejectedValue(new ApiError('gone', 404))
+    outbox.enqueue({ type: 'add', itemId: 'c1', payload: { ingredients: ['milk'], clientId: 'c1' } })
+    outbox.enqueue({ type: 'toggle', itemId: 'c1', payload: { isCompleted: true } })
+    await outbox.drain()
+    expect(outbox.getState().ops).toEqual([])
+    expect(outbox.getState().failed).toEqual([])
+  })
+})
+
+describe('multi-tab merge', () => {
+  const mkOp = (opId: string, seq: number): OutboxOp => ({
+    opId, seq, type: 'toggle', itemId: opId, payload: { isCompleted: true }, createdAt: Date.now() + seq, attempts: 0,
+  })
+
+  it('keeps ops another tab wrote instead of overwriting them', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+    outbox.enqueue({ type: 'toggle', itemId: 'mine', payload: { isCompleted: true } })
+    await outbox.flushPersist()
+    const key = outbox.getState().scopeKey!
+    const rec = (await dbGet<ShoppingListRecord>(key))!
+    await dbSet(key, { ...rec, ops: [...rec.ops, mkOp('theirs', 99)] }) // "other tab" writes
+    outbox.enqueue({ type: 'toggle', itemId: 'mine2', payload: { isCompleted: true } })
+    await outbox.flushPersist()
+    const after = (await dbGet<ShoppingListRecord>(key))!
+    expect(after.ops.map(o => o.itemId).sort()).toEqual(['mine', 'mine2', 'theirs'])
+    expect(outbox.getState().ops.map(o => o.itemId)).toContain('theirs')
+  })
+
+  it('does not resurrect an op another tab already completed', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+    const a = outbox.enqueue({ type: 'toggle', itemId: 'a', payload: { isCompleted: true } })!
+    await outbox.flushPersist()
+    const key = outbox.getState().scopeKey!
+    const rec = (await dbGet<ShoppingListRecord>(key))!
+    await dbSet(key, { ...rec, ops: rec.ops.filter(o => o.opId !== a.opId) }) // other tab sent it
+    outbox.enqueue({ type: 'toggle', itemId: 'b', payload: { isCompleted: true } })
+    await outbox.flushPersist()
+    const after = (await dbGet<ShoppingListRecord>(key))!
+    expect(after.ops.map(o => o.itemId)).toEqual(['b'])
   })
 })

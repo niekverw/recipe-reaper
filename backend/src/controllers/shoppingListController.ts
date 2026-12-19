@@ -188,11 +188,19 @@ export const shoppingListController = {
         if (updatedCount > 0) message += `, updated ${updatedCount} item(s)`
         if (skippedCount > 0) message += `, skipped ${skippedCount} duplicate(s)`
 
+        // Map the client's optimistic id to the real row id (also when merged into an existing row)
+        const idMap: Record<string, string> = {}
+        const touched = [...addedItems, ...updatedItems]
+        if (clientId && ingredients.length === 1 && touched.length === 1) {
+          idMap[clientId] = touched[0].id
+        }
+
         const out = {
           status: 201,
           body: {
             message,
-            items: [...addedItems, ...updatedItems],
+            items: touched,
+            idMap,
             totalRequested: ingredients.length,
             added: addedCount,
             updated: updatedCount,

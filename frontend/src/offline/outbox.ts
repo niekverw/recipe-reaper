@@ -66,15 +66,77 @@ export const getUnsyncedCount = () => state.ops.length + state.failed.length
 /** Called after the queue empties; the shopping list store uses it to refetch the server list. */
 export function setIdleHandler(fn: (() => Promise<void> | void) | null) { idleHandler = fn }
 
+const PERSIST_LOCK = 'rr-shopping-outbox-persist'
+/** Op ids we last saw on disk; lets a merge tell "removed by another tab" from "added by another tab". */
+let lastSeenIds = new Set<string>()
+let channel: BroadcastChannel | null = null
+
+function withPersistLock<T>(fn: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined
+  if (locks?.request) return locks.request(PERSIST_LOCK, fn) as Promise<T>
+  return fn() // no Web Locks: best effort, merge still narrows the race window
+}
+
+const byAge = (a: OutboxOp, b: OutboxOp) => a.createdAt - b.createdAt || a.seq - b.seq
+
+function mergeOps(mem: OutboxOp[], disk: OutboxOp[]): OutboxOp[] {
+  const diskIds = new Set(disk.map(o => o.opId))
+  const memIds = new Set(mem.map(o => o.opId))
+  const keptMem = mem.filter(o => diskIds.has(o.opId) || !lastSeenIds.has(o.opId)) // gone from disk => finished elsewhere
+  const added = disk.filter(o => !o.held && !memIds.has(o.opId) && !lastSeenIds.has(o.opId)) // new from another tab (held ops stay private to their tab until released)
+  if (!added.length && keptMem.length === mem.length) return mem
+  return [...keptMem, ...added].sort(byAge)
+}
+
+/** Merge what is on disk (other tabs) into memory. Must run under the persist lock. */
+function mergeFromDisk(rec: ShoppingListRecord | undefined) {
+  if (!rec) return
+  const ops = mergeOps(state.ops, rec.ops ?? [])
+  const failed = mergeOps(state.failed, rec.failed ?? [])
+  const patch: Partial<OutboxState> = {}
+  if (ops !== state.ops) patch.ops = ops
+  if (failed !== state.failed) patch.failed = failed
+  if (rec.items && (rec.savedAt ?? 0) > (state.savedAt ?? 0)) { patch.items = rec.items; patch.savedAt = rec.savedAt }
+  if (Object.keys(patch).length) setState(patch)
+  for (const o of ops) seqCounter = Math.max(seqCounter, o.seq)
+}
+
 function persist(): Promise<void> {
   const key = state.scopeKey
   if (!key || !state.ready) return persistChain
   const gen = generation
-  const record: ShoppingListRecord = {
-    items: state.items, savedAt: state.savedAt, ops: state.ops, failed: state.failed,
-  }
-  persistChain = persistChain.then(() => (gen === generation ? dbSet(key, record) : undefined))
+  persistChain = persistChain.then(() => withPersistLock(async () => {
+    if (gen !== generation) return
+    mergeFromDisk(await dbGet<ShoppingListRecord>(key))
+    if (gen !== generation) return
+    const record: ShoppingListRecord = {
+      items: state.items, savedAt: state.savedAt, ops: state.ops, failed: state.failed,
+    }
+    await dbSet(key, record)
+    lastSeenIds = new Set([...state.ops, ...state.failed].map(o => o.opId))
+    channel?.postMessage({ key })
+  })).catch(e => console.warn('outbox persist failed', e))
   return persistChain
+}
+
+/** Another tab changed the record: merge it in (read-only, no echo). */
+function reloadFromDisk() {
+  const key = state.scopeKey
+  if (!key || !state.ready) return
+  const gen = generation
+  persistChain = persistChain.then(() => withPersistLock(async () => {
+    if (gen !== generation) return
+    mergeFromDisk(await dbGet<ShoppingListRecord>(key))
+    if (gen !== generation) return
+    lastSeenIds = new Set([...state.ops, ...state.failed].map(o => o.opId))
+    void drain()
+  })).catch(() => {})
+}
+
+function openChannel() {
+  if (channel || typeof BroadcastChannel === 'undefined') return
+  channel = new BroadcastChannel('rr-shopping-outbox')
+  channel.onmessage = ev => { if (ev.data?.key === state.scopeKey) reloadFromDisk() }
 }
 
 export const flushPersist = () => persistChain
@@ -91,6 +153,7 @@ function resetMemory() {
   inFlightOpId = null
   completedOps = new Set()
   seqCounter = 0
+  lastSeenIds = new Set()
   state = initialState()
   listeners.forEach(l => l())
 }
@@ -113,11 +176,13 @@ export async function activate(userId: string, householdId: string | null | unde
   const key = shoppingListKey(userId, householdId)
   if (state.scopeKey === key) return
   attachListeners()
+  openChannel()
   resetMemory()
   const gen = generation
   setState({ scopeKey: key, ready: false })
   const rec = await dbGet<ShoppingListRecord>(key)
   if (gen !== generation) return
+  lastSeenIds = new Set([...(rec?.ops ?? []), ...(rec?.failed ?? [])].map(o => o.opId))
   const ops = (rec?.ops ?? []).map(o => ({ ...o, held: undefined })) // leftover holds (closed mid-Undo) are released
   seqCounter = Math.max(0, ...ops.map(o => o.seq), ...(rec?.failed ?? []).map(o => o.seq))
   setState({
@@ -223,19 +288,20 @@ export function setSnapshot(items: ShoppingListItem[]) {
   void persist()
 }
 
-async function send(op: OutboxOp): Promise<void> {
+async function send(op: OutboxOp): Promise<Record<string, string> | undefined> {
   const opts = { idempotencyKey: op.opId }
   const p = op.payload as Record<string, unknown>
   switch (op.type) {
-    case 'add':
-      await apiService.addToShoppingList({
+    case 'add': {
+      const res = await apiService.addToShoppingList({
         ingredients: p.ingredients as string[],
         recipeId: p.recipeId as string | undefined,
         recipeName: p.recipeName as string | undefined,
         scale: p.scale as number | undefined,
         clientId: (p.clientId as string | undefined) ?? op.itemId,
       }, opts)
-      return
+      return res?.idMap
+    }
     case 'toggle':
       await apiService.updateShoppingListItem(op.itemId, { isCompleted: !!p.isCompleted }, opts)
       return
@@ -243,6 +309,22 @@ async function send(op: OutboxOp): Promise<void> {
       await apiService.deleteShoppingListItem(op.itemId, opts)
       return
   }
+}
+
+/**
+ * An add can land on a different row than the optimistic one (merged into an existing item).
+ * Point later queued ops (and the snapshot) at the real id so they don't 404 and get dropped.
+ */
+function remapIds(idMap: Record<string, string> | undefined) {
+  const entries = Object.entries(idMap ?? {}).filter(([from, to]) => from !== to)
+  if (!entries.length) return
+  const map = new Map(entries)
+  const fix = (o: OutboxOp) => (map.has(o.itemId) ? { ...o, itemId: map.get(o.itemId)! } : o)
+  setState({
+    ops: state.ops.map(fix),
+    failed: state.failed.map(fix),
+    items: state.items ? state.items.map(i => (map.has(i.id) ? { ...i, id: map.get(i.id)! } : i)) : state.items,
+  })
 }
 
 function scheduleBackoff() {
@@ -279,8 +361,9 @@ async function runDrain(): Promise<void> {
       if (!op) break
       if (op.held) { blocked = true; break }
       inFlightOpId = op.opId
+      let idMap: Record<string, string> | undefined
       try {
-        await send(op)
+        idMap = await send(op)
       } catch (err) {
         inFlightOpId = null
         if (gen !== generation) return
@@ -318,6 +401,7 @@ async function runDrain(): Promise<void> {
       drainEpoch++
       backoffIndex = 0
       removeOp(op.opId)
+      remapIds(idMap)
       void persist()
     }
   } finally {
