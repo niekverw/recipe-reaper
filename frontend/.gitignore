@@ -23,3 +23,6 @@ yarn-error.log*
 /test-results
 /playwright-report
 /e2e/__screens__
+/test-results-offline
+/blob-report
+/playwright/.cache
