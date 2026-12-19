@@ -68,25 +68,42 @@ export class AuthorizationService {
   }
 
   /**
-   * Check if a (possibly anonymous) user can view a recipe. Allowed when the recipe is public,
-   * the caller presents the recipe's share token ("anyone with the link"),
-   * or the caller is the owner or in the owner's household.
+   * The household a recipe belongs to: its OWNER's current household, not recipes.household_id
+   * (which is often null, and stale once the owner has left a household).
+   * Falls back to recipes.household_id only when the recipe has no owner.
+   */
+  private async recipeHouseholdId(recipe: RecipeAccessInfo): Promise<string | undefined> {
+    if (recipe.userId) {
+      const owner = await userModel.findById(recipe.userId)
+      return owner?.household_id || undefined
+    }
+    return recipe.householdId
+  }
+
+  /**
+   * Check if a (possibly anonymous) user can view a recipe.
+   * Order: owner, same household, public, then the share token ("anyone with the link").
+   * Friend households (phases 3/4) get added between the household check and the public check.
+   * Callers answer 404 (not 403) when this is false, so private recipe ids aren't confirmed.
    */
   async canViewRecipe(
     user: User | undefined,
     recipe: RecipeAccessInfo,
     shareToken?: unknown
   ): Promise<boolean> {
+    if (user && recipe.userId && recipe.userId === user.id) {
+      return true
+    }
+    if (user?.householdId && (await this.recipeHouseholdId(recipe)) === user.householdId) {
+      return true
+    }
+    // TODO(phase 3/4): friend household AND visibility in ('friends','public') -> true
     if (recipe.isPublic) {
       return true
     }
-    if (recipe.shareToken && typeof shareToken === 'string' && tokensMatch(shareToken, recipe.shareToken)) {
-      return true
-    }
-    if (!user) {
-      return false
-    }
-    return await this.canEditRecipe(user, recipe.userId, recipe.householdId)
+    return Boolean(
+      recipe.shareToken && typeof shareToken === 'string' && tokensMatch(shareToken, recipe.shareToken)
+    )
   }
 }
 
