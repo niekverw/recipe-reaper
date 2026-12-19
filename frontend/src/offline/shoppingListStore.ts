@@ -58,12 +58,12 @@ const viewListeners = new Set<() => void>()
 function bump() { viewVersion++; viewListeners.forEach(l => l()) }
 
 let refreshPromise: Promise<void> | null = null
+let loadPromise: Promise<void> | null = null
 
-/** Fetch the server list and persist it as the new snapshot. Drains pending ops first when online. */
-export function refresh(): Promise<void> {
-  if (refreshPromise) return refreshPromise
-  refreshPromise = (async () => {
-    if (outbox.getPendingCount() > 0) await outbox.drain()
+/** Fetch the server list and persist it as the new snapshot (no draining; single-flight). */
+function loadSnapshot(): Promise<void> {
+  if (loadPromise) return loadPromise
+  loadPromise = (async () => {
     loadStatus = 'loading'; loadError = null; bump()
     try {
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -81,14 +81,29 @@ export function refresh(): Promise<void> {
       if (isNetworkError(err)) loadStatus = 'idle'
       console.warn('Failed to refresh shopping list:', err)
     } finally {
-      refreshPromise = null
+      loadPromise = null
       bump()
+    }
+  })()
+  return loadPromise
+}
+
+/** Fetch the server list and persist it as the new snapshot. Drains pending ops first when online. */
+export function refresh(): Promise<void> {
+  if (refreshPromise) return refreshPromise
+  refreshPromise = (async () => {
+    try {
+      if (outbox.getPendingCount() > 0) await outbox.drain()
+      await loadSnapshot()
+    } finally {
+      refreshPromise = null
     }
   })()
   return refreshPromise
 }
 
-outbox.setIdleHandler(() => refresh())
+// Must not go through refresh(): refresh() may itself be awaiting the drain that is calling us (deadlock).
+outbox.setIdleHandler(() => loadSnapshot())
 
 export async function activate(userId: string, householdId: string | null | undefined) {
   loadStatus = 'idle'; loadError = null
@@ -178,5 +193,5 @@ export function useLastSavedAt(): number | null {
 
 /** test helper */
 export function __resetStoreForTests() {
-  loadStatus = 'idle'; loadError = null; refreshPromise = null; cached = null; bump()
+  loadStatus = 'idle'; loadError = null; refreshPromise = null; loadPromise = null; cached = null; bump()
 }
