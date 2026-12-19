@@ -474,7 +474,8 @@ export const recipeController = {
       }
 
       // Check if recipe already has AI enhanced notes
-      if (recipe.aiEnhancedNotes) {
+      const force = req.query.force === 'true'
+      if (recipe.aiEnhancedNotes && !force) {
         return res.json({
           message: 'Recipe already has AI enhanced notes',
           recipe: recipe

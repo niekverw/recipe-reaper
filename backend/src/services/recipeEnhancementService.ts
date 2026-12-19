@@ -1,15 +1,9 @@
 import { getGeminiClient, GEMINI_MODEL, isRateLimitError, AiRateLimitError } from './geminiClient'
 import { getRecipeEnhancementPrompt } from '../config/prompts'
+import { sanitizeChefNotes, ChefNotes } from '../utils/chefNotes'
 import { logger } from '../utils/logger'
 
-interface RecipeEnhancementData {
-  cookingTips: string[]
-  traditionalNotes: string
-  modernVariations: string[]
-  troubleshooting: string[]
-  servingSuggestions: string[]
-  storageNotes: string
-}
+type RecipeEnhancementData = ChefNotes
 
 interface RecipeData {
   name: string
@@ -52,31 +46,7 @@ class RecipeEnhancementService {
         throw new Error('No response from Gemini')
       }
 
-      // Parse the JSON response
-      let enhancementData: RecipeEnhancementData
-      try {
-        enhancementData = JSON.parse(content)
-      } catch (error) {
-        // If JSON parsing fails, try to extract JSON from the response
-        const jsonMatch = content.match(/\{[\s\S]*\}/)
-        if (jsonMatch) {
-          enhancementData = JSON.parse(jsonMatch[0])
-        } else {
-          throw new Error('Invalid JSON response from Gemini for recipe enhancement')
-        }
-      }
-
-      // Validate and sanitize the response
-      const sanitizedData: RecipeEnhancementData = {
-        cookingTips: Array.isArray(enhancementData.cookingTips) ? enhancementData.cookingTips : [],
-        traditionalNotes: typeof enhancementData.traditionalNotes === 'string' ? enhancementData.traditionalNotes : '',
-        modernVariations: Array.isArray(enhancementData.modernVariations) ? enhancementData.modernVariations : [],
-        troubleshooting: Array.isArray(enhancementData.troubleshooting) ? enhancementData.troubleshooting : [],
-        servingSuggestions: Array.isArray(enhancementData.servingSuggestions) ? enhancementData.servingSuggestions : [],
-        storageNotes: typeof enhancementData.storageNotes === 'string' ? enhancementData.storageNotes : ''
-      }
-
-      return sanitizedData
+      return this.parseResponse(content)
     } catch (error) {
       logger.error('Recipe Enhancement Error:', error)
       if (error instanceof AiRateLimitError) throw error
@@ -86,6 +56,22 @@ class RecipeEnhancementService {
       }
       throw new Error('Failed to enhance recipe: Unknown error')
     }
+  }
+
+  /** Parses model output (tolerating surrounding text) into strict v2 notes. */
+  parseResponse(content: string): RecipeEnhancementData {
+    let data: unknown
+    try {
+      data = JSON.parse(content)
+    } catch {
+      const jsonMatch = content.match(/\{[\s\S]*\}/)
+      if (!jsonMatch) throw new Error('Invalid JSON response from Gemini for recipe enhancement')
+      data = JSON.parse(jsonMatch[0])
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('Invalid JSON response from Gemini for recipe enhancement')
+    }
+    return sanitizeChefNotes(data, new Date().toISOString())
   }
 
   private formatRecipeForPrompt(recipeData: RecipeData): string {

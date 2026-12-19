@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto'
+import { normalizeStoredChefNotes } from '../utils/chefNotes'
 import { PostgreSQLDatabase } from './database-pg'
 import { Recipe, CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, IngredientCategory } from '../types/recipe'
 import { ingredientParser } from '../utils/ingredientParser'
@@ -72,7 +73,7 @@ function rowToRecipe(row: RecipeRow, currentUserId?: string, currentHouseholdId?
     blurDataUrl: row.blur_data_url || undefined,
     sourceUrl: row.source_url || undefined,
     isPublic: row.is_public === true,
-    aiEnhancedNotes: row.ai_enhanced_notes || undefined,
+    aiEnhancedNotes: row.ai_enhanced_notes ? normalizeStoredChefNotes(row.ai_enhanced_notes) : undefined,
     tags: parsedTags,
     userId: row.user_id || undefined,
     householdId: row.household_id || undefined,
