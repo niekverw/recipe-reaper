@@ -1,5 +1,6 @@
-import { ReactNode } from 'react'
+import { ReactNode, useState } from 'react'
 import { ChevronDownIcon } from '@heroicons/react/24/outline'
+import { Button } from './ui/Button'
 import { normalizeChefNotes, ChefNotes as ChefNotesData } from '../utils/chefNotes'
 import { splitLeadIn } from '../utils/instructionNormalizer'
 
@@ -36,9 +37,20 @@ function Bullets({ items }: { items: string[] }) {
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+interface SectionProps {
+  title: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  children: ReactNode
+}
+
+function Section({ title, open, onOpenChange, children }: SectionProps) {
   return (
-    <details className="group border-b border-stone-200 dark:border-stone-800">
+    <details
+      className="group border-b border-stone-200 dark:border-stone-800"
+      open={open}
+      onToggle={(e) => onOpenChange(e.currentTarget.open)}
+    >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 font-serif text-lg font-semibold text-stone-900 marker:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600 [&::-webkit-details-marker]:hidden dark:text-stone-50">
         {title}
         <ChevronDownIcon className="size-4 shrink-0 text-stone-500 transition-transform group-open:rotate-180" aria-hidden="true" />
@@ -55,6 +67,7 @@ interface Props {
 }
 
 export default function ChefNotes({ raw, updatedAt }: Props) {
+  const [openMap, setOpenMap] = useState<Record<string, boolean>>({})
   const notes = parseChefNotes(raw)
   if (!notes) {
     return <p className="text-stone-600 dark:text-stone-400">AI-enhanced notes available but format is invalid.</p>
@@ -64,6 +77,21 @@ export default function ChefNotes({ raw, updatedAt }: Props) {
     ? new Date(stamp).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
     : null
   const hasAhead = notes.makeAhead || notes.storage
+  const sectionKeys = [
+    notes.substitutions.length > 0 ? 'substitutions' : null,
+    notes.variations.length > 0 ? 'variations' : null,
+    notes.troubleshooting.length > 0 ? 'troubleshooting' : null,
+    hasAhead ? 'ahead' : null,
+    notes.serving.length > 0 ? 'serving' : null,
+    notes.background ? 'background' : null,
+  ].filter((k): k is string => k !== null)
+  const allOpen = sectionKeys.length > 0 && sectionKeys.every((k) => openMap[k])
+  const setAll = (open: boolean) =>
+    setOpenMap(Object.fromEntries(sectionKeys.map((k) => [k, open])))
+  const sectionProps = (key: string) => ({
+    open: !!openMap[key],
+    onOpenChange: (open: boolean) => setOpenMap((m) => ({ ...m, [key]: open })),
+  })
 
   return (
     <div className="max-w-[65ch]">
@@ -76,7 +104,7 @@ export default function ChefNotes({ raw, updatedAt }: Props) {
 
       <div className="border-t border-stone-200 dark:border-stone-800">
         {notes.substitutions.length > 0 && (
-          <Section title="Substitutions">
+          <Section title="Substitutions" {...sectionProps('substitutions')}>
             <ul className="space-y-3">
               {notes.substitutions.map((s, i) => (
                 <li key={i}>
@@ -88,10 +116,10 @@ export default function ChefNotes({ raw, updatedAt }: Props) {
           </Section>
         )}
         {notes.variations.length > 0 && (
-          <Section title="Variations & fusion"><Bullets items={notes.variations} /></Section>
+          <Section title="Variations & fusion" {...sectionProps('variations')}><Bullets items={notes.variations} /></Section>
         )}
         {notes.troubleshooting.length > 0 && (
-          <Section title="Troubleshooting">
+          <Section title="Troubleshooting" {...sectionProps('troubleshooting')}>
             <ul className="space-y-3">
               {notes.troubleshooting.map((t, i) => (
                 <li key={i}>
@@ -103,7 +131,7 @@ export default function ChefNotes({ raw, updatedAt }: Props) {
           </Section>
         )}
         {hasAhead && (
-          <Section title="Make ahead & storage">
+          <Section title="Make ahead & storage" {...sectionProps('ahead')}>
             <div className="space-y-3">
               {notes.makeAhead && <p><strong className="font-semibold text-stone-900 dark:text-stone-50">Make ahead.</strong> {notes.makeAhead}</p>}
               {notes.storage && <p><strong className="font-semibold text-stone-900 dark:text-stone-50">Storage.</strong> {notes.storage}</p>}
@@ -111,14 +139,29 @@ export default function ChefNotes({ raw, updatedAt }: Props) {
           </Section>
         )}
         {notes.serving.length > 0 && (
-          <Section title="Serving"><Bullets items={notes.serving} /></Section>
+          <Section title="Serving" {...sectionProps('serving')}><Bullets items={notes.serving} /></Section>
         )}
         {notes.background && (
-          <Section title="Background"><p>{notes.background}</p></Section>
+          <Section title="Background" {...sectionProps('background')}><p>{notes.background}</p></Section>
         )}
       </div>
 
-      {date && <p className="mt-4 text-xs text-stone-500 dark:text-stone-400">Generated {date}</p>}
+      {(date || sectionKeys.length >= 2) && (
+        <div className="mt-4 flex items-center justify-between gap-3">
+          {date ? <p className="text-xs text-stone-500 dark:text-stone-400">Generated {date}</p> : <span />}
+          {sectionKeys.length >= 2 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={allOpen}
+              onClick={() => setAll(!allOpen)}
+              className="-mr-2.5 text-xs"
+            >
+              {allOpen ? 'Collapse all' : 'Expand all'}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

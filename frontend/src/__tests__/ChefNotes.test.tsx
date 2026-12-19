@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { describe, it, expect } from 'vitest'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { describe, it, expect, afterEach } from 'vitest'
 import ChefNotes from '../components/ChefNotes'
 import { normalizeChefNotes } from '../utils/chefNotes'
 
@@ -17,6 +17,8 @@ const v2 = {
 }
 
 describe('ChefNotes', () => {
+  afterEach(cleanup)
+
   it('shows key tips with bold lead-in, collapsible sections, and hides empty ones', () => {
     const { container } = render(<ChefNotes raw={JSON.stringify(v2)} />)
     expect(screen.getByText('Key tips')).toBeInTheDocument()
@@ -29,6 +31,34 @@ describe('ChefNotes', () => {
     expect(screen.getByText('Less rich.')).toBeInTheDocument()
     expect(screen.getByText('Sauce splits').tagName).toBe('STRONG')
     expect(screen.getByText(/Generated/)).toBeInTheDocument()
+  })
+
+  it('expand all / collapse all toggles every section and stays in sync with manual toggles', async () => {
+    const { container } = render(<ChefNotes raw={JSON.stringify(v2)} />)
+    const toggle = screen.getByRole('button', { name: 'Expand all' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    const details = () => Array.from(container.querySelectorAll('details'))
+
+    fireEvent.click(toggle)
+    expect(details().every((d) => d.open)).toBe(true)
+    expect(screen.getByRole('button', { name: 'Collapse all' })).toHaveAttribute('aria-expanded', 'true')
+
+    // Manually closing one section flips the label back.
+    fireEvent.click(screen.getByText('Serving'))
+    await waitFor(() => expect(details().some((d) => !d.open)).toBe(true))
+    expect(screen.getByRole('button', { name: 'Expand all' })).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(details().every((d) => d.open)).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }))
+    expect(details().some((d) => d.open)).toBe(false)
+  })
+
+  it('hides the toggle when there are fewer than two collapsible sections', () => {
+    const single = { ...v2, substitutions: [], variations: [], troubleshooting: [], makeAhead: '', storage: '', serving: ['Rice'] }
+    render(<ChefNotes raw={JSON.stringify(single)} />)
+    expect(screen.queryByRole('button', { name: /all/ })).not.toBeInTheDocument()
   })
 
   it('renders legacy notes via the normalizer, using updatedAt as the date', () => {
