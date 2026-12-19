@@ -26,6 +26,18 @@ describe('Server Basic Tests', () => {
     })
   })
 
+  describe('PWA cache headers', () => {
+    it.each(['/sw.js', '/manifest.webmanifest', '/'])('serves %s with Cache-Control: no-cache', async (path) => {
+      const response = await request(app).get(path).expect(200)
+      expect(response.headers['cache-control']).toBe('no-cache')
+    })
+
+    it('serves SPA fallback routes with Cache-Control: no-cache', async () => {
+      const response = await request(app).get('/dashboard').expect(200)
+      expect(response.headers['cache-control']).toBe('no-cache')
+    })
+  })
+
   describe('404 Handler', () => {
     it('should respond with 404 for unknown routes', async () => {
       const response = await request(app)

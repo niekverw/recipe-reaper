@@ -27,6 +27,8 @@ const connectPgSimple = require('connect-pg-simple')
 const PgStore = connectPgSimple(session)
 
 const app = express()
+
+const NO_CACHE_PATHS = new Set(['/', '/index.html', '/sw.js', '/registerSW.js', '/manifest.webmanifest'])
 const PORT = process.env.PORT || 3001
 
 // Trust proxy for accurate IP detection (important for rate limiting and security)
@@ -364,11 +366,15 @@ if (true) { // Always apply whitelist - was: process.env.NODE_ENV === 'productio
     if (resolvedPath.startsWith(distResolved) && existsSync(filePath)) {
       // Serve the actual file
       logger.debug('Serving static file:', req.path)
+      // The service worker script, its registration helper and the manifest must
+      // always be revalidated or clients can get stuck on a stale SW.
+      if (NO_CACHE_PATHS.has(req.path)) res.setHeader('Cache-Control', 'no-cache')
       return res.sendFile(filePath)
     }
 
-    // For SPA routes, serve index.html without additional cache headers
+    // SPA routes: index.html must always be revalidated so new bundles are picked up
     logger.debug('Serving React app for path:', req.path)
+    res.setHeader('Cache-Control', 'no-cache')
     res.sendFile(join(distPath, 'index.html'))
   })
 

@@ -1,6 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 
-type Status = 'idle' | 'needRefresh' | 'offlineReady'
+type Status = 'idle' | 'needRefresh' | 'updating' | 'offlineReady'
+
+const LEGACY_FLAG = 'pwa-legacy-sw-cleanup'
+
+/** Unregister service workers that are not our current /sw.js (e.g. from old builds) and reload once. */
+async function cleanupLegacyServiceWorkers(): Promise<boolean> {
+  if (sessionStorage.getItem(LEGACY_FLAG)) return false
+  const regs = await navigator.serviceWorker.getRegistrations()
+  const legacy = regs.filter((r) => {
+    const url = (r.active ?? r.waiting ?? r.installing)?.scriptURL
+    return url && new URL(url).pathname !== '/sw.js'
+  })
+  if (legacy.length === 0) return false
+  sessionStorage.setItem(LEGACY_FLAG, '1')
+  await Promise.all(legacy.map((r) => r.unregister()))
+  window.location.reload()
+  return true
+}
 
 /**
  * Registers the service worker after page load/idle and shows a small toast
@@ -9,6 +26,30 @@ type Status = 'idle' | 'needRefresh' | 'offlineReady'
 export default function PWAUpdateToast() {
   const [status, setStatus] = useState<Status>('idle')
   const updateRef = useRef<((reload?: boolean) => Promise<void>) | null>(null)
+  const registrationRef = useRef<ServiceWorkerRegistration | null>(null)
+
+  // registerSW only reloads on `controlling` events flagged isUpdate, which never
+  // happens for pages that were not yet controlled by the SW. Drive the reload ourselves.
+  const applyUpdate = () => {
+    setStatus('updating')
+    let done = false
+    const reload = () => {
+      if (done) return
+      done = true
+      window.location.reload()
+    }
+    const waiting = registrationRef.current?.waiting
+    navigator.serviceWorker.addEventListener('controllerchange', reload)
+    waiting?.addEventListener('statechange', () => {
+      if (waiting.state === 'activated') reload()
+    })
+    void updateRef.current?.(true)
+    window.setTimeout(() => {
+      registrationRef.current?.waiting?.postMessage({ type: 'SKIP_WAITING' })
+      // Give the SW a moment to activate, then reload regardless.
+      window.setTimeout(reload, 1000)
+    }, 3000)
+  }
 
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
@@ -18,12 +59,16 @@ export default function PWAUpdateToast() {
       try {
         const { registerSW } = await import('virtual:pwa-register')
         if (cancelled) return
+        if (await cleanupLegacyServiceWorkers()) return
         updateRef.current = registerSW({
           immediate: false,
           onNeedRefresh: () => setStatus('needRefresh'),
           onOfflineReady: () => {
             console.info('[PWA] App ready for offline use.')
             setStatus('offlineReady')
+          },
+          onRegisteredSW: (_url, registration) => {
+            registrationRef.current = registration ?? null
           },
           onRegisterError: (error) => console.error('Service worker registration failed:', error)
         })
@@ -66,23 +111,25 @@ export default function PWAUpdateToast() {
           <span>New version available</span>
           <button
             type="button"
-            onClick={() => void updateRef.current?.(true)}
+            onClick={() => applyUpdate()}
             className="rounded-md bg-blue-600 px-3 py-1 font-medium text-white hover:bg-blue-700"
           >
             Reload
           </button>
         </>
+      ) : status === 'updating' ? (
+        <span>Updating…</span>
       ) : (
         <span>App ready for offline use</span>
       )}
-      <button
+      {status !== 'updating' && <button
         type="button"
         aria-label="Dismiss"
         onClick={() => setStatus('idle')}
         className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
       >
         ✕
-      </button>
+      </button>}
     </div>
   )
 }
