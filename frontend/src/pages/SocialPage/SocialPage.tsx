@@ -24,7 +24,7 @@ function SocialPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 pb-24 sm:py-8">
       <h1 className="sr-only">Social</h1>
-      <div role="tablist" aria-label="Social" className="mb-6 flex items-end gap-6 border-b border-stone-200 dark:border-stone-800">
+      <div role="tablist" aria-label="Social" className="mb-6 flex items-end gap-4 sm:gap-6 border-b border-stone-200 dark:border-stone-800">
         {TABS.map(({ key, label }) => (
           <ToggleButton
             key={key}

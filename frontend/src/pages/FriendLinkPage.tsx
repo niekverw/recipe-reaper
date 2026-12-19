@@ -76,7 +76,7 @@ function FriendLinkPage() {
 
   return shell(
     <>
-      <h1 className="text-title mb-1 break-words text-stone-900 dark:text-stone-50">
+      <h1 className="text-heading sm:text-title mb-1 [overflow-wrap:anywhere] text-stone-900 dark:text-stone-50">
         {relationship === 'own' || relationship === 'friends' ? household.name : `${who} wants to be friends`}
       </h1>
       <p className="mb-6 break-words text-stone-600 dark:text-stone-400">

@@ -14,7 +14,7 @@ const s = vi.hoisted(() => ({
 }))
 
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: s.user, household: { id: 'h1' }, isLoading: false })
+  useAuth: () => ({ user: s.user, household: { id: 'h1' }, isLoading: false, refreshUser: vi.fn() })
 }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ isDark: false, toggleTheme: vi.fn() }) }))
 vi.mock('../hooks/useFriends', () => ({
