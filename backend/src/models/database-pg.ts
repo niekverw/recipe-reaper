@@ -150,6 +150,18 @@ export class PostgreSQLDatabase {
         )
       `
 
+      // One-time password reset tokens (only a SHA-256 hash of the token is stored)
+      const createPasswordResetTokensTable = `
+        CREATE TABLE IF NOT EXISTS password_reset_tokens (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          token_hash TEXT NOT NULL UNIQUE,
+          expires_at timestamptz NOT NULL,
+          used_at timestamptz,
+          created_at timestamptz NOT NULL DEFAULT now()
+        )
+      `
+
       // Blocked IPs table for security
       const createBlockedIPsTable = `
         CREATE TABLE IF NOT EXISTS blocked_ips (
@@ -185,6 +197,8 @@ export class PostgreSQLDatabase {
       await client.query(createShoppingListOpsTable)
       await client.query('CREATE INDEX IF NOT EXISTS idx_shopping_list_ops_created_at ON shopping_list_ops(created_at)')
       await client.query(createBlockedIPsTable)
+      await client.query(createPasswordResetTokensTable)
+      await client.query('CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user_id ON password_reset_tokens(user_id)')
 
       // Create indexes
       for (const indexQuery of createIndexes) {

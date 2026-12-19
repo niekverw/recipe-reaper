@@ -127,6 +127,8 @@ const conditionalNotFoundLimiter = (req: any, res: any, next: any) => {
     // React app routes
     '/',
     '/login',
+    '/forgot-password',
+    '/reset-password',
     '/dashboard',
     '/auth/callback',
     '/share-target',
@@ -310,6 +312,8 @@ if (true) { // Always apply whitelist - was: process.env.NODE_ENV === 'productio
       // React app routes
       '/',
       '/login',
+      '/forgot-password',
+      '/reset-password',
       '/dashboard',
       '/auth/callback',
       '/share-target',

@@ -4,8 +4,9 @@ import passport from 'passport'
 import { userModel, mapUserRowToUser } from '../models/userModel'
 import { SUPPORTED_LANGUAGE_CODES } from '../config/languages'
 import { CreateUserRequest, LoginRequest } from '../types/user'
-import { authService } from '../services/authService'
+import { authService, AuthError } from '../services/authService'
 import { logger } from '../utils/logger'
+import { getFrontendUrl } from '../utils/frontendUrl'
 
 // Extend Express session to include OAuth state and PKCE
 declare module 'express-session' {
@@ -156,9 +157,7 @@ export const authController = {
 
   // Handle Google OAuth callback
   googleAuthCallback(req: Request, res: Response, next: any) {
-    const frontendUrl = process.env.NODE_ENV === 'production'
-      ? process.env.FRONTEND_URL?.split(',')[0]?.trim() || 'https://recipereaper.app'
-      : 'http://localhost:5173'
+    const frontendUrl = getFrontendUrl()
 
     // Validate OAuth state parameter to prevent CSRF attacks
     const { state } = req.query
@@ -205,6 +204,58 @@ export const authController = {
         res.redirect(`${frontendUrl}/dashboard`)
       })
     })(req, res, next)
+  },
+
+  // Request a password reset email
+  async forgotPassword(req: Request, res: Response) {
+    const { email } = req.body ?? {}
+    if (typeof email !== 'string' || !email.includes('@') || email.length > 320) {
+      return res.status(400).json({ error: { message: 'Please enter a valid email address' } })
+    }
+    try {
+      await authService.requestPasswordReset(email)
+    } catch (error) {
+      logger.error('Forgot password error:', error)
+    }
+    // Same answer whether or not the account exists
+    res.json({ message: "If an account exists for that email, we've sent a link to reset your password." })
+  },
+
+  // Set a new password with a reset token
+  async resetPassword(req: Request, res: Response) {
+    const { token, password } = req.body ?? {}
+    try {
+      await authService.resetPassword(token, password)
+      res.json({ message: 'Your password has been reset. You can now sign in.' })
+    } catch (error) {
+      if (error instanceof AuthError) {
+        return res.status(error.status).json({ error: { message: error.message } })
+      }
+      logger.error('Reset password error:', error)
+      res.status(500).json({ error: { message: 'Failed to reset password' } })
+    }
+  },
+
+  // Change (or set) the signed-in user's password
+  async changePassword(req: Request, res: Response) {
+    if (!req.user) {
+      return res.status(401).json({ error: { message: 'Not authenticated' } })
+    }
+    const { currentPassword, newPassword } = req.body ?? {}
+    try {
+      await authService.changePassword((req.user as any).id, currentPassword, newPassword, req.sessionID)
+      const updated = await userModel.findById((req.user as any).id)
+      res.json({
+        message: 'Password updated',
+        user: updated ? mapUserRowToUser(updated) : req.user
+      })
+    } catch (error) {
+      if (error instanceof AuthError) {
+        return res.status(error.status).json({ error: { message: error.message } })
+      }
+      logger.error('Change password error:', error)
+      res.status(500).json({ error: { message: 'Failed to change password' } })
+    }
   },
 
   // Update user's translation preference

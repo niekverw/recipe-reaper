@@ -29,6 +29,8 @@ const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'))
 const ShareTargetPage = lazy(() => import('./pages/ShareTargetPage'))
 const ShoppingListPage = lazy(() => import('./pages/ShoppingListPage'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 
 function App() {
   useEffect(() => {
@@ -87,6 +89,8 @@ function App() {
                   <Routes>
                     <Route path="/" element={<RecipesPage />} />
                     <Route path="/login" element={<LoginPage />} />
+                    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                    <Route path="/reset-password" element={<ResetPasswordPage />} />
                     <Route path="/dashboard" element={<DashboardPage />} />
                     <Route path="/auth/callback" element={<AuthCallbackPage />} />
                     <Route path="/share-target" element={<ShareTargetPage />} />

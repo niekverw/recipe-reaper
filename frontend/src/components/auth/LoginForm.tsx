@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { LoginData } from '../../types/user'
 import { generatePKCEPair } from '../../utils/pkce'
@@ -71,9 +72,17 @@ function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
-              Password
-            </label>
+            <div className="flex items-baseline justify-between mb-1">
+              <label htmlFor="password" className="block text-sm font-medium text-stone-700 dark:text-stone-300">
+                Password
+              </label>
+              <Link
+                to="/forgot-password"
+                className="rounded-sm text-sm text-accent-700 underline decoration-accent-300 underline-offset-4 hover:decoration-accent-600 dark:text-accent-300 dark:decoration-accent-700"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <input
               id="password"
               type="password"

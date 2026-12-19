@@ -3,6 +3,7 @@ import { Strategy as LocalStrategy } from 'passport-local'
 import { Strategy as GoogleStrategy, Profile } from 'passport-google-oauth20'
 import bcrypt from 'bcryptjs'
 import { userModel, mapUserRowToUser } from '../models/userModel'
+import { authService } from '../services/authService'
 
 // Configure Local Strategy
 passport.use(new LocalStrategy(
@@ -54,8 +55,7 @@ passport.use(new GoogleStrategy({
     if (user) {
       // User exists - link Google account if not already linked
       if (!user.google_id) {
-        await userModel.linkGoogleAccount(user.id, googleId)
-        user.google_id = googleId
+        user = await authService.linkGoogleToExistingUser(user, googleId)
       }
     } else {
       // Create new user with Google OAuth

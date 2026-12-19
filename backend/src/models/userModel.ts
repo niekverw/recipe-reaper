@@ -46,6 +46,7 @@ export const userModel = {
       id,
       email: data.email.toLowerCase().trim(),
       displayName: data.displayName.trim(),
+      hasPassword: true,
       defaultTranslationLanguage: undefined,
       createdAt: now,
       updatedAt: now
@@ -104,6 +105,7 @@ export const userModel = {
       email: data.email.toLowerCase().trim(),
       displayName: data.displayName.trim(),
       googleId: data.googleId,
+      hasPassword: false,
       defaultTranslationLanguage: undefined,
       createdAt: now,
       updatedAt: now
@@ -117,6 +119,38 @@ export const userModel = {
     await db.run(
       'UPDATE users SET google_id = $1, updated_at = $2 WHERE id = $3',
       [googleId, now, userId]
+    )
+  },
+
+  async updatePassword(userId: string, newPassword: string): Promise<void> {
+    const db = PostgreSQLDatabase.getInstance()
+    const passwordHash = await bcrypt.hash(newPassword, 12)
+    await db.run(
+      'UPDATE users SET password_hash = $1, updated_at = $2 WHERE id = $3',
+      [passwordHash, new Date().toISOString(), userId]
+    )
+  },
+
+  async clearPassword(userId: string): Promise<void> {
+    const db = PostgreSQLDatabase.getInstance()
+    await db.run(
+      "UPDATE users SET password_hash = '', updated_at = $1 WHERE id = $2",
+      [new Date().toISOString(), userId]
+    )
+  },
+
+  /**
+   * Delete the user's stored login sessions (log out other devices).
+   * Pass exceptSessionId to keep the current session alive.
+   */
+  async deleteSessions(userId: string, exceptSessionId?: string): Promise<void> {
+    const db = PostgreSQLDatabase.getInstance()
+    // connect-pg-simple creates the table lazily; nothing to delete if it isn't there yet
+    const exists = await db.get<{ t: string | null }>(`SELECT to_regclass('session') AS t`)
+    if (!exists?.t) return
+    await db.run(
+      `DELETE FROM session WHERE sess->'passport'->>'user' = $1 AND sid <> $2`,
+      [userId, exceptSessionId ?? '']
     )
   },
 
@@ -138,6 +172,7 @@ export function mapUserRowToUser(row: UserRow): User {
     displayName: row.display_name,
     householdId: row.household_id || undefined,
     googleId: row.google_id || undefined,
+    hasPassword: !!row.password_hash,
     defaultTranslationLanguage: row.default_translation_language || undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at

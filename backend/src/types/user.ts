@@ -4,6 +4,8 @@ export interface User {
   displayName: string
   householdId?: string
   googleId?: string
+  /** False for Google-only accounts that never set a password */
+  hasPassword?: boolean
   defaultTranslationLanguage?: string
   createdAt: string
   updatedAt: string

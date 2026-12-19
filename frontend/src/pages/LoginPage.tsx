@@ -10,6 +10,9 @@ function LoginPage() {
   const [searchParams] = useSearchParams()
   const { user, isLoading } = useAuth()
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(
+    searchParams.get('reset') === 'success' ? 'Your password has been reset. Sign in with your new password.' : null
+  )
   const [mode, setMode] = useState<'login' | 'register'>('login')
 
   useEffect(() => {
@@ -64,6 +67,14 @@ function LoginPage() {
             variant="error"
             description={error}
             onDismiss={() => setError(null)}
+          />
+        )}
+
+        {notice && (
+          <AlertBanner
+            variant="success"
+            description={notice}
+            onDismiss={() => setNotice(null)}
           />
         )}
 

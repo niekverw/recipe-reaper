@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import PasswordSection from '../components/settings/PasswordSection'
 import { apiService } from '../services/api'
 import { Household } from '../types/user'
 import { generatePKCEPair } from '../utils/pkce'
@@ -298,6 +299,8 @@ function SettingsPage() {
           </div>
         </div>
       </div>
+
+      <PasswordSection />
 
       {/* Language Preferences Section */}
       <div className="bg-surface rounded-xl border border-stone-200 dark:border-stone-800 p-5 sm:p-6">
