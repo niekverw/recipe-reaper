@@ -5,7 +5,7 @@ import { createError } from '../middleware/errorHandler'
 import { AiRateLimitError } from '../services/geminiClient'
 import { geminiService } from '../services/geminiService'
 import { recipeEnhancementService } from '../services/recipeEnhancementService'
-import { imageService } from '../services/imageService'
+import { imageService, isValidImageFilename } from '../services/imageService'
 import { scraperService } from '../services/scraperService'
 import { authorizationService } from '../services/authorizationService'
 import { User } from '../types/user'
@@ -32,12 +32,25 @@ interface ParseTextRecipeRequest {
   additionalContext?: string
 }
 
+// Accepts ?tags=a,b (legacy comma form) and/or repeated ?tags=a&tags=b (arrives as array)
+const parseTagsParam = (raw: unknown): string[] | undefined => {
+  const values = Array.isArray(raw) ? raw : [raw]
+  const tags = values
+    .filter((v): v is string => typeof v === 'string')
+    .flatMap(v => (Array.isArray(raw) ? [v] : v.split(',')))
+    .map(t => t.trim())
+    .filter(Boolean)
+  return tags.length > 0 ? tags : undefined
+}
+
 export const recipeController = {
   async getRecipes(req: Request, res: Response, next: NextFunction) {
     try {
       const user = req.user as User | undefined
 
-      const scope = req.query.scope as 'my' | 'public' | 'all' || 'all'
+      const rawScope = req.query.scope
+      const scope: 'my' | 'public' | 'all' =
+        rawScope === 'my' || rawScope === 'public' || rawScope === 'all' ? rawScope : 'all'
 
       const parsedLimit = parseInt(req.query.limit as string, 10)
       const parsedOffset = parseInt(req.query.offset as string, 10)
@@ -48,7 +61,7 @@ export const recipeController = {
         search: req.query.search as string,
         sortBy: req.query.sortBy as 'name' | 'time' | 'servings' | 'recent',
         isPublic: req.query.isPublic === 'true' ? true : req.query.isPublic === 'false' ? false : undefined,
-        tags: typeof req.query.tags === 'string' && req.query.tags ? req.query.tags.split(',').map(t => t.trim()).filter(Boolean) : undefined,
+        tags: parseTagsParam(req.query.tags),
         limit: limit !== undefined ? Math.min(Math.max(limit, 1), 100) : undefined,
         offset: offset !== undefined ? Math.max(offset, 0) : undefined,
         mine: req.query.mine === 'true',
@@ -593,8 +606,20 @@ export const recipeController = {
     try {
       const { filename } = req.params
 
-      if (!filename) {
-        throw createError('Filename is required', 400)
+      if (!isValidImageFilename(filename)) {
+        throw createError('Invalid filename provided', 400)
+      }
+
+      const user = req.user as User | undefined
+      if (!user && process.env.NODE_ENV !== 'test') {
+        throw createError('Authentication required', 401)
+      }
+
+      // If any recipe references this image, the caller must be able to edit all of them
+      const imageBase = filename.replace(/(?:_(?:small|medium))?\.[^.]+$/, '')
+      const referencing = await recipeModel.findByImageBase(imageBase, user?.id, user?.householdId)
+      if (referencing.some(r => !r.canEdit)) {
+        throw createError('You do not have permission to delete this image', 403)
       }
 
       // Delete the image file

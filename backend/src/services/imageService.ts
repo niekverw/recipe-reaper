@@ -1,5 +1,5 @@
 import { promises as fs } from 'fs'
-import { join } from 'path'
+import { join, resolve, sep } from 'path'
 import { randomUUID } from 'crypto'
 import sharp from 'sharp'
 import heicConvert from 'heic-convert'
@@ -158,9 +158,23 @@ class ImageService {
     }
   }
 
+  /** Matches only names this service generates: <uuid>[_small|_medium].(jpg|webp) */
+  static readonly FILENAME_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:_(?:small|medium))?\.(?:jpg|webp)$/i
+
+  static isValidImageFilename(filename: unknown): filename is string {
+    return typeof filename === 'string' && ImageService.FILENAME_PATTERN.test(filename)
+  }
+
   async deleteImage(filename: string): Promise<void> {
-    // Delete main file
-    const filePath = join(this.uploadsDir, filename)
+    if (!ImageService.isValidImageFilename(filename)) {
+      throw new Error('Invalid image filename')
+    }
+    // Defense in depth: resolved path must stay inside the uploads directory
+    const root = resolve(this.uploadsDir)
+    const filePath = resolve(root, filename)
+    if (!filePath.startsWith(root + sep)) {
+      throw new Error('Invalid image filename')
+    }
     try {
       await fs.unlink(filePath)
     } catch (error) {
@@ -369,4 +383,5 @@ class ImageService {
   }
 }
 
+export const isValidImageFilename = ImageService.isValidImageFilename
 export const imageService = new ImageService()

@@ -93,3 +93,17 @@ describe('recipeModel.findPage (paged/filtered list)', () => {
     expect(res.recipes.length).toBe(1)
   })
 })
+
+describe('recipeModel._buildWhere hardening', () => {
+  it('unknown scope fails closed to public only', () => {
+    const { where } = recipeModel._buildWhere({ userId: 'u1', scope: 'bogus' as any })
+    expect(where).toContain('is_public = true')
+    expect(where).not.toContain('user_id =')
+  })
+
+  it('escapes LIKE wildcards in search', () => {
+    const { where, params } = recipeModel._buildWhere({ userId: 'u1', scope: 'all', search: '100%_a\\b' })
+    expect(where).toContain("ESCAPE '\\'")
+    expect(params).toContain('%100\\%\\_a\\\\b%')
+  })
+})

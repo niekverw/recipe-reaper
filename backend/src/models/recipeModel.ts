@@ -138,8 +138,9 @@ export const recipeModel = {
       params.push(filters.householdId)
     }
 
+    const scope = filters.scope ?? 'all' // unknown values hit the fail-closed branch below
     // Simplified 2-level privacy: private (personal + household) vs public
-    if (filters.scope === 'my' && filters.userId) {
+    if (scope === 'my' && filters.userId) {
       if (filters.householdId) {
         const userParamIndex = params.length + 1
         // householdId is already params[0], so reference $1
@@ -155,10 +156,10 @@ export const recipeModel = {
         sql += ` AND user_id = $${params.length + 1}`
         params.push(filters.userId)
       }
-    } else if (filters.scope === 'public') {
+    } else if (scope === 'public') {
       // Only public recipes
       sql += ' AND is_public = true'
-    } else if (filters.scope === 'all' && filters.userId) {
+    } else if (scope === 'all' && filters.userId) {
       if (filters.householdId) {
         const userParamIndex = params.length + 1
         // householdId is already params[0], so reference $1
@@ -175,15 +176,15 @@ export const recipeModel = {
         sql += ` AND (user_id = $${params.length + 1} OR is_public = true)`
         params.push(filters.userId)
       }
-    } else if (!filters.userId) {
-      // Unauthenticated users can only see public recipes
+    } else {
+      // Unauthenticated users, or any unknown/unmatched scope: fail closed to public only
       sql += ' AND is_public = true'
     }
 
     // Add search filter
     if (filters.search) {
-      sql += ` AND (name ILIKE $${params.length + 1} OR description ILIKE $${params.length + 2})`
-      const searchTerm = `%${filters.search}%`
+      sql += ` AND (name ILIKE $${params.length + 1} ESCAPE '\\' OR description ILIKE $${params.length + 2} ESCAPE '\\')`
+      const searchTerm = `%${filters.search.replace(/[\\%_]/g, '\\$&')}%`
       params.push(searchTerm, searchTerm)
     }
 
@@ -280,6 +281,21 @@ export const recipeModel = {
 
     const row = await db.get<RecipeRow>(sql, params)
     return row ? rowToRecipe(row, userId, householdId) : null
+  },
+
+  /** Recipes whose image or image_sizes reference the given upload UUID (with canEdit for the caller). */
+  async findByImageBase(imageBase: string, userId?: string, householdId?: string): Promise<Recipe[]> {
+    const db = PostgreSQLDatabase.getInstance()
+    const params: any[] = []
+    let sql = 'SELECT recipes.*'
+    if (householdId) {
+      sql += `, (recipes.user_id IN (SELECT id FROM users WHERE household_id = $1)) as is_household_member`
+      params.push(householdId)
+    }
+    sql += ` FROM recipes WHERE recipes.image LIKE $${params.length + 1} OR recipes.image_sizes LIKE $${params.length + 1}`
+    params.push(`%${imageBase}%`)
+    const rows = await db.all<RecipeRow>(sql, params)
+    return rows.map(row => rowToRecipe(row, userId, householdId))
   },
 
   async checkPublicNameExists(name: string, excludeId?: string): Promise<boolean> {
