@@ -14,7 +14,7 @@ export interface RecipeCardProps {
   recipe: Recipe
   layout: 'grid' | 'list'
   prioritize?: boolean
-  onTagClick: (tag: string) => void
+  onTagClick?: (tag: string) => void
   onEdit: (id: string) => void
   onDelete: (id: string) => void
   onCopy: (id: string) => void

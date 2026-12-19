@@ -11,7 +11,7 @@ interface RecipeGridProps {
   onEdit: (id: string) => void
   onDelete: (id: string) => void
   onCopy: (id: string) => void
-  onTagClick: (tag: string) => void
+  onTagClick?: (tag: string) => void
 }
 
 export const RecipeGrid = memo(function RecipeGrid({

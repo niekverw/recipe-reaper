@@ -1,7 +1,8 @@
 import { Link as RouterLink, useLocation } from 'react-router-dom'
-import { SunIcon, MoonIcon, PlusIcon, HomeIcon, UserIcon, ShoppingBagIcon } from '@heroicons/react/24/outline'
+import { SunIcon, MoonIcon, PlusIcon, HomeIcon, UserIcon, ShoppingBagIcon, UsersIcon } from '@heroicons/react/24/outline'
 import { useTheme } from '../contexts/ThemeContext'
 import { useAuth } from '../contexts/AuthContext'
+import { useFriends } from '../hooks/useFriends'
 import Logo from './Logo'
 import { buttonClass, IconButton } from './ui/Button'
 
@@ -11,6 +12,8 @@ function Navigation({}: NavigationProps) {
   const location = useLocation()
   const { isDark, toggleTheme } = useTheme()
   const { user } = useAuth()
+  const { data: friends } = useFriends(!!user)
+  const requestCount = friends?.incoming.length ?? 0
 
   const navItems = user
     ? []
@@ -68,6 +71,25 @@ function Navigation({}: NavigationProps) {
                 >
                   <ShoppingBagIcon aria-hidden="true" />
                   <span className="hidden sm:inline">Shopping List</span>
+                </RouterLink>
+
+                <RouterLink
+                  to="/social"
+                  aria-label={requestCount > 0 ? `Social, ${requestCount} friend ${requestCount === 1 ? 'request' : 'requests'}` : 'Social'}
+                  title="Social"
+                  aria-current={location.pathname.startsWith('/social') ? 'page' : undefined}
+                  className={`relative ${navLink(location.pathname.startsWith('/social'))}`}
+                >
+                  <UsersIcon aria-hidden="true" />
+                  <span className="hidden sm:inline">Social</span>
+                  {requestCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-600 px-1 text-[0.625rem] font-semibold leading-none text-white dark:bg-accent-500"
+                    >
+                      {requestCount}
+                    </span>
+                  )}
                 </RouterLink>
 
                 <RouterLink

@@ -137,6 +137,9 @@ const conditionalNotFoundLimiter = (req: any, res: any, next: any) => {
     '/recipe/',           // Covers /recipe/:id and /recipe/:id/edit
     '/add-recipe',
     '/settings',
+    '/social',            // Social page (+ /social/friends/:id)
+    '/social/',
+    '/f/',                // Friend links /f/:code
 
     // Static assets and PWA files
     '/assets/',           // Bundled JS/CSS files
@@ -330,6 +333,9 @@ if (true) { // Always apply whitelist - was: process.env.NODE_ENV === 'productio
       '/add-recipe',
       '/shopping-list',
       '/settings',
+      '/social',            // Social page
+      '/social/',           // /social/friends/:id
+      '/f/',                // Friend links /f/:code
 
       // Static assets and PWA files
       '/assets/',           // Bundled JS/CSS files

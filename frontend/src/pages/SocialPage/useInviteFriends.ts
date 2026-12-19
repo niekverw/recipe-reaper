@@ -1,0 +1,42 @@
+import { useCallback, useState } from 'react'
+import { friendsApi } from '../../services/friendsApi'
+import { useToast } from '../../components/ui/Toast'
+
+const SHARE_TEXT = 'Add us on Recipe Reaper 💀🍲'
+
+/**
+ * Shares the household's friend link: the phone share sheet when there is one,
+ * otherwise copies the link. Reusable for any "Invite friends" button.
+ */
+export function useInviteFriends() {
+  const { toast } = useToast()
+  const [isInviting, setIsInviting] = useState(false)
+
+  const invite = useCallback(async () => {
+    if (isInviting) return
+    setIsInviting(true)
+    try {
+      const { link } = await friendsApi.getCode()
+      const useShareSheet = typeof navigator.share === 'function' &&
+        (window.matchMedia?.('(pointer: coarse)').matches ?? false)
+      if (useShareSheet) {
+        try {
+          await navigator.share({ text: SHARE_TEXT, url: link })
+          return
+        } catch (err) {
+          // Closing the share sheet is not an error
+          if (err instanceof DOMException && err.name === 'AbortError') return
+          // Otherwise (e.g. the browser wants a fresher tap) fall back to copying
+        }
+      }
+      await navigator.clipboard.writeText(`${SHARE_TEXT} ${link}`)
+      toast({ variant: 'success', message: 'Link copied' })
+    } catch (err) {
+      toast({ variant: 'error', message: err instanceof Error && !(err instanceof DOMException) ? err.message : "Couldn't copy the link" })
+    } finally {
+      setIsInviting(false)
+    }
+  }, [isInviting, toast])
+
+  return { invite, isInviting }
+}

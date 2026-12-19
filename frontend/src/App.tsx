@@ -18,6 +18,7 @@ import { ConfirmProvider } from './components/ui/ConfirmDialog'
 // Critical routes - loaded eagerly
 import RecipesPage from './pages/RecipesPage'
 import LoginPage from './pages/LoginPage'
+import PendingFriendLink from './components/PendingFriendLink'
 import { logger } from './utils/logger'
 
 // Non-critical routes - lazy loaded for performance
@@ -28,6 +29,9 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'))
 const ShareTargetPage = lazy(() => import('./pages/ShareTargetPage'))
 const ShoppingListPage = lazy(() => import('./pages/ShoppingListPage'))
+const SocialPage = lazy(() => import('./pages/SocialPage/SocialPage'))
+const FriendPage = lazy(() => import('./pages/SocialPage/FriendPage'))
+const FriendLinkPage = lazy(() => import('./pages/FriendLinkPage'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
@@ -80,6 +84,7 @@ function App() {
             <GoogleAnalytics />
             <ScrollToTop />
             <PageTracker />
+            <PendingFriendLink />
             <div className="min-h-screen bg-canvas text-stone-900 dark:text-stone-100">
               <OfflineIndicator />
               <Navigation />
@@ -98,6 +103,9 @@ function App() {
                     <Route path="/add-recipe" element={<RecipeFormPage />} />
                     <Route path="/recipe/:id/edit" element={<RecipeFormPage />} />
                     <Route path="/shopping-list" element={<ShoppingListPage />} />
+                    <Route path="/social" element={<SocialPage />} />
+                    <Route path="/social/friends/:householdId" element={<FriendPage />} />
+                    <Route path="/f/:code" element={<FriendLinkPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                     <Route path="/about" element={<AboutPage />} />
                   </Routes>

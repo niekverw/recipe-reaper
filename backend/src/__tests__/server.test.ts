@@ -40,6 +40,13 @@ describe('Server Basic Tests', () => {
     })
   })
 
+  describe('SPA routes for friends', () => {
+    it.each(['/social', '/social/friends/abc', '/f/0123456789abcdef'])('serves %s as the React app', async (path) => {
+      const response = await request(app).get(path).expect(200)
+      expect(response.headers['cache-control']).toBe('no-cache')
+    })
+  })
+
   describe('/uploads caching', () => {
     it('serves uploaded files with private 30 day caching', async () => {
       const dir = join(process.cwd(), 'data', 'uploads')

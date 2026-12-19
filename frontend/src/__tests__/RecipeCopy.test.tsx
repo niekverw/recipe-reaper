@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { vi, beforeEach, describe, it, expect } from 'vitest'
@@ -74,6 +74,20 @@ describe('copy actions use the server endpoint', () => {
     await waitFor(() => expect(mockCopyRecipe).toHaveBeenCalledWith('src1', { householdId: 'h1' }))
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/recipe/new1/edit'))
     expect(mockGetRecipe).not.toHaveBeenCalled()
+  })
+
+  it('recipes list ignores a second tap while a copy is in flight, and allows one after a failure', async () => {
+    let reject!: (e: Error) => void
+    mockCopyRecipe.mockReturnValueOnce(new Promise((_, r) => { reject = r }))
+    renderWithProviders(<MemoryRouter><RecipesPage /></MemoryRouter>)
+    const [copyButton] = await screen.findAllByRole('button', { name: /Copy to my recipes/ })
+    fireEvent.click(copyButton)
+    fireEvent.click(copyButton)
+    expect(mockCopyRecipe).toHaveBeenCalledTimes(1)
+    reject(new Error('nope'))
+    await screen.findByText('nope')
+    fireEvent.click(copyButton)
+    await waitFor(() => expect(mockCopyRecipe).toHaveBeenCalledTimes(2))
   })
 })
 

@@ -32,6 +32,7 @@ import { TextHeaderParser } from '../utils/textHeaderParser'
 import { stripStepMarker, splitLeadIn } from '../utils/instructionNormalizer'
 import ResponsiveImage from '../components/ResponsiveImage'
 import { useQueryClient } from '@tanstack/react-query'
+import { FriendLinkBanner } from '../components/FriendLinkBanner'
 import { scaleIngredient } from '../utils/scaleIngredient'
 import { SourceAttribution } from '../components/SourceAttribution'
 import { CONTENT } from '../constants/content'
@@ -231,6 +232,8 @@ function RecipeDetailPage() {
   // Share token from an "anyone with the link" share URL (/recipe/:id?s=...)
   const [searchParams, setSearchParams] = useSearchParams()
   const shareToken = searchParams.get('s') || undefined
+  // Friend code from a recipe share link (/recipe/:id?f=...)
+  const friendCode = searchParams.get('f') || undefined
   // Read by the loader without making it refetch when we add ?s= to the address bar ourselves
   const shareTokenRef = useRef(shareToken)
   shareTokenRef.current = shareToken
@@ -667,6 +670,7 @@ function RecipeDetailPage() {
           {' · '}some actions are unavailable offline
         </div>
       )}
+      {friendCode && <FriendLinkBanner code={friendCode} returnTo={`/recipe/${recipe.id}?f=${encodeURIComponent(friendCode)}`} />}
       {/* Toolbar */}
       <div className="-mx-2 mb-4 flex items-center justify-between sm:mb-6">
         <Button variant="ghost" size="sm" icon={ArrowLeftIcon} onClick={() => navigate('/')} aria-label="Back to recipes">

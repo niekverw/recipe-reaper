@@ -96,7 +96,10 @@ function RecipesPage() {
     }
   }, [queryClient])
 
+  const copyingRef = useRef(new Set<string>())
   const handleCopy = useCallback(async (id: string) => {
+    if (copyingRef.current.has(id)) return
+    copyingRef.current.add(id)
     try {
       const copied = await apiService.copyRecipe(id, { householdId: household?.id })
       await queryClient.invalidateQueries({ queryKey: queryKeys.recipes })
@@ -104,6 +107,8 @@ function RecipesPage() {
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to copy recipe')
       console.error('Failed to copy recipe:', err)
+    } finally {
+      copyingRef.current.delete(id)
     }
   }, [navigate, queryClient, household?.id])
 
