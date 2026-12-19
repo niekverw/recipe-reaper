@@ -45,8 +45,8 @@ export default function ShareTargetPage() {
   return (
     <div className="min-h-screen flex items-center justify-center">
       <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-        <p className="text-gray-600 dark:text-gray-400">Processing shared content...</p>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent-500 mx-auto mb-4"></div>
+        <p className="text-stone-600 dark:text-stone-400">Processing shared content...</p>
       </div>
     </div>
   )

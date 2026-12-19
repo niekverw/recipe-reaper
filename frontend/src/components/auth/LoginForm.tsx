@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { LoginData } from '../../types/user'
 import { generatePKCEPair } from '../../utils/pkce'
 import AlertBanner from '../AlertBanner'
+import { buttonClass } from '../ui/Button'
 
 interface LoginFormProps {
   onSuccess?: () => void
@@ -42,15 +43,15 @@ function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
 
   return (
     <div className="max-w-md mx-auto">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
+      <div className="bg-surface rounded-2xl border border-stone-200 dark:border-stone-800 p-6 sm:p-8">
         <div className="text-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Welcome Back</h2>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">Sign in to your account</p>
+          <h2 className="text-title text-stone-900 dark:text-stone-50">Welcome Back</h2>
+          <p className="text-stone-600 dark:text-stone-400 mt-2">Sign in to your account</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="email" className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
               Email
             </label>
             <input
@@ -59,7 +60,7 @@ function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
               required
               value={formData.email}
               onChange={handleChange('email')}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+              className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-lg bg-surface text-stone-900 dark:text-stone-50 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600 dark:focus:ring-accent-400/25 dark:focus:border-accent-400 transition-colors"
               placeholder="your@email.com"
               inputMode="email"
               autoComplete="email"
@@ -70,7 +71,7 @@ function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="password" className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
               Password
             </label>
             <input
@@ -79,7 +80,7 @@ function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
               required
               value={formData.password}
               onChange={handleChange('password')}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+              className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-lg bg-surface text-stone-900 dark:text-stone-50 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600 dark:focus:ring-accent-400/25 dark:focus:border-accent-400 transition-colors"
               placeholder="••••••••"
               autoComplete="current-password"
               autoCapitalize="none"
@@ -100,7 +101,7 @@ function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 disabled:cursor-not-allowed"
+            className={buttonClass({ variant: 'primary', size: 'lg', fullWidth: true })}
           >
             {isLoading ? 'Signing In...' : 'Sign In'}
           </button>
@@ -109,10 +110,10 @@ function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
         <div className="mt-4">
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-300 dark:border-gray-600" />
+              <div className="w-full border-t border-stone-300 dark:border-stone-700" />
             </div>
             <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
+              <span className="px-2 bg-surface text-stone-500 dark:text-stone-400">
                 Or continue with
               </span>
             </div>
@@ -134,7 +135,7 @@ function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
               }
             }}
             type="button"
-            className="w-full mt-4 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-medium py-2 px-4 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors duration-200 flex items-center justify-center gap-3"
+            className={buttonClass({ variant: 'secondary', size: 'lg', fullWidth: true, className: 'mt-4' })}
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path
@@ -160,11 +161,11 @@ function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
 
         {onSwitchToRegister && (
           <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-stone-600 dark:text-stone-400">
               Don't have an account?{' '}
               <button
                 onClick={onSwitchToRegister}
-                className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium"
+                className="rounded-sm font-medium text-accent-700 underline decoration-accent-300 underline-offset-4 hover:decoration-accent-600 dark:text-accent-300 dark:decoration-accent-700"
               >
                 Sign up
               </button>

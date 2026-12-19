@@ -214,7 +214,7 @@ describe('RecipeDetailPage - Source URL Display', () => {
       const sourceLink = screen.getByRole('link', { name: 'example.com' })
 
       // Check basic styling classes are applied
-      expect(sourceLink).toHaveClass('text-blue-600')
+      expect(sourceLink).toHaveClass('text-accent-600')
       expect(sourceLink).toHaveClass('underline')
       expect(sourceText.parentElement).toHaveClass('text-sm')
     })

@@ -14,8 +14,6 @@ export interface RecipeActionsMenuProps {
 const MENU_WIDTH = 192
 const ITEM_HEIGHT = 44
 
-const ring = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2'
-
 /**
  * Tiny headless actions menu (mobile). Rendered in a portal with fixed positioning so
  * card containment (content-visibility) can't clip it.
@@ -107,7 +105,7 @@ export const RecipeActionsMenu = memo(function RecipeActionsMenu({
           e.stopPropagation()
           toggle()
         }}
-        className={`relative z-10 inline-flex h-8 w-8 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 ${ring} ${className}`}
+        className={`relative z-10 inline-flex h-8 w-8 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] text-stone-600 hover:bg-stone-900/[0.05] dark:text-stone-300 dark:hover:bg-white/[0.07] ${className}`}
       >
         <EllipsisVerticalIcon className="h-5 w-5" />
       </button>
@@ -119,7 +117,7 @@ export const RecipeActionsMenu = memo(function RecipeActionsMenu({
           aria-label={`Actions for ${recipe.name}`}
           onKeyDown={onMenuKeyDown}
           style={{ position: 'fixed', top: pos.top, left: pos.left, width: MENU_WIDTH }}
-          className="z-[60] rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+          className="z-[60] rounded-xl border border-stone-200 bg-surface p-1 shadow-[0_8px_24px_-12px_rgb(28_25_23/0.25)] dark:border-stone-700 dark:shadow-none"
         >
           {items.map(({ label, icon: Icon, run }) => (
             <button
@@ -130,11 +128,11 @@ export const RecipeActionsMenu = memo(function RecipeActionsMenu({
                 close()
                 run(recipe.id)
               }}
-              className={`flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm text-gray-800 hover:bg-gray-100 focus-visible:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-700 dark:focus-visible:bg-gray-700 focus-visible:outline-none ${
-                label === 'Delete' ? 'text-red-600 dark:text-red-400' : ''
+              className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-stone-100 focus-visible:bg-stone-100 focus-visible:outline-none dark:hover:bg-stone-800 dark:focus-visible:bg-stone-800 ${
+                label === 'Delete' ? 'text-red-700 dark:text-red-400' : 'text-stone-800 dark:text-stone-100'
               }`}
             >
-              <Icon className="h-5 w-5" aria-hidden="true" />
+              <Icon className="h-[1.125rem] w-[1.125rem] opacity-80" aria-hidden="true" />
               {label}
             </button>
           ))}

@@ -1,5 +1,6 @@
 import { BOOKMARKLET_HREF } from '../constants/bookmarklet'
 import { CSSProperties, MutableRefObject } from 'react'
+import { buttonClass } from '../../../components/ui/Button'
 
 interface BookmarkletTipProps {
   isSmallScreen: boolean
@@ -29,7 +30,7 @@ const BookmarkletTip = ({
       onClick={onToggle}
       aria-expanded={isBookmarkTipOpen}
       aria-haspopup="dialog"
-      className="p-1 rounded-full text-blue-800 dark:text-blue-100 hover:bg-blue-100/80 dark:hover:bg-blue-900/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      className="p-1 rounded-full text-stone-800 dark:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800"
       title="How to use the bookmarklet"
     >
       <span className="sr-only">How to bookmark import shortcut</span>
@@ -43,28 +44,28 @@ const BookmarkletTip = ({
         aria-label="Bookmark instructions"
         className={`${isSmallScreen
           ? 'fixed left-1/2 -translate-x-1/2 px-4 w-[calc(100vw-2rem)] max-w-sm'
-          : 'absolute right-0 mt-2 w-72'} z-20 max-w-[90vw] rounded-lg border border-blue-200 bg-white p-3 text-sm shadow-lg dark:border-blue-700 dark:bg-blue-950`}
+          : 'absolute right-0 mt-2 w-72'} z-20 max-w-[90vw] rounded-xl border border-stone-200 bg-surface p-3 text-sm shadow-[0_8px_24px_-12px_rgb(28_25_23/0.3)] dark:border-stone-700`}
         style={bookmarkTooltipStyle}
       >
-        <p className="text-xs font-semibold uppercase tracking-wide text-blue-900 dark:text-blue-100 mb-1">Quick tip</p>
-        <p className="text-xs text-blue-800 dark:text-blue-100 mb-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-stone-800 dark:text-stone-100 mb-1">Quick tip</p>
+        <p className="text-xs text-stone-800 dark:text-stone-100 mb-2">
           Add a bookmarklet so this page opens pre-filled with the recipe you're viewing.
         </p>
-        <label className="text-[0.65rem] font-semibold text-blue-900 dark:text-blue-100 mb-1 block" htmlFor="bookmarklet-snippet">
+        <label className="text-[0.65rem] font-semibold text-stone-800 dark:text-stone-100 mb-1 block" htmlFor="bookmarklet-snippet">
           Bookmarklet code
         </label>
         <textarea
           id="bookmarklet-snippet"
           readOnly
           value={BOOKMARKLET_HREF}
-          className="w-full rounded-md border border-blue-100 bg-blue-50/60 p-2 text-[0.65rem] font-mono text-blue-900 dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-100 break-all"
+          className="w-full rounded-md border border-stone-200 bg-stone-50 p-2 text-[0.65rem] font-mono text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100 break-all"
           rows={3}
           onFocus={(e) => e.target.select()}
         />
         <button
           type="button"
           onClick={onCopy}
-          className="mt-2 w-full rounded-md bg-blue-600 px-2 py-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-70"
+          className={buttonClass({ variant: 'primary', size: 'sm', fullWidth: true, className: 'mt-2' })}
         >
           {bookmarkCopyState === 'copied' ? 'Copied!' : 'Copy bookmarklet'}
         </button>
@@ -73,11 +74,11 @@ const BookmarkletTip = ({
             Copy failed. Manually select the code above and copy it.
           </p>
         )}
-        <div className="mt-3 border-t border-blue-100 pt-3 dark:border-blue-700">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-blue-900 dark:text-blue-100 mb-1">
+        <div className="mt-3 border-t border-stone-200 pt-3 dark:border-stone-700">
+          <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-stone-800 dark:text-stone-100 mb-1">
             Steps to Install Bookmarklet
           </p>
-          <ol className="list-decimal list-inside space-y-1 text-[0.7rem] text-blue-900 dark:text-blue-100">
+          <ol className="list-decimal list-inside space-y-1 text-[0.7rem] text-stone-800 dark:text-stone-100">
                           <li>Tap "Copy bookmarklet" above.</li>
                           <li>Open your browser menu and choose "Add Bookmark" (or "Add to Home Screen").</li>
             <li>Edit the saved bookmark, paste the copied code into the URL field, and save.</li>
@@ -85,11 +86,11 @@ const BookmarkletTip = ({
           </ol>
         </div>
         {!isSmallScreen && (
-          <div className="mt-3 border-t border-blue-100 pt-3 dark:border-blue-700">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-blue-900 dark:text-blue-100 mb-1">
+          <div className="mt-3 border-t border-stone-200 pt-3 dark:border-stone-700">
+            <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-stone-800 dark:text-stone-100 mb-1">
               Desktop quick add
             </p>
-            <p className="text-[0.7rem] text-blue-900 dark:text-blue-100">
+            <p className="text-[0.7rem] text-stone-800 dark:text-stone-100">
               Drag the{' '}
               <a
                 href={BOOKMARKLET_HREF}
@@ -104,7 +105,7 @@ const BookmarkletTip = ({
         <button
           type="button"
           onClick={onToggle}
-          className="mt-3 w-full rounded-md border border-blue-200/60 px-2 py-1 text-xs font-semibold text-blue-900 hover:bg-blue-50 dark:border-blue-600 dark:text-blue-100 dark:hover:bg-blue-800"
+          className="mt-3 w-full rounded-md border border-stone-200 px-2 py-1 text-xs font-semibold text-stone-800 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-100 dark:hover:bg-stone-800"
         >
           Close
         </button>

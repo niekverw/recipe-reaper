@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { RegisterData } from '../../types/user'
 import AlertBanner from '../AlertBanner'
+import { buttonClass } from '../ui/Button'
 
 interface RegisterFormProps {
   onSuccess?: () => void
@@ -73,15 +74,15 @@ function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) {
 
   return (
     <div className="max-w-md mx-auto">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
+      <div className="bg-surface rounded-2xl border border-stone-200 dark:border-stone-800 p-6 sm:p-8">
         <div className="text-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Create Account</h2>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">Join our recipe community</p>
+          <h2 className="text-title text-stone-900 dark:text-stone-50">Create Account</h2>
+          <p className="text-stone-600 dark:text-stone-400 mt-2">Join our recipe community</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div>
-            <label htmlFor="displayName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="displayName" className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
               Display Name
             </label>
             <input
@@ -90,7 +91,7 @@ function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) {
               required
               value={formData.displayName}
               onChange={handleChange('displayName')}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+              className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-lg bg-surface text-stone-900 dark:text-stone-50 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600 dark:focus:ring-accent-400/25 dark:focus:border-accent-400 transition-colors"
               placeholder="Your name"
               inputMode="text"
               autoComplete="name"
@@ -101,7 +102,7 @@ function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) {
           </div>
 
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="email" className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
               Email
             </label>
             <input
@@ -110,7 +111,7 @@ function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) {
               required
               value={formData.email}
               onChange={handleChange('email')}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+              className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-lg bg-surface text-stone-900 dark:text-stone-50 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600 dark:focus:ring-accent-400/25 dark:focus:border-accent-400 transition-colors"
               placeholder="your@email.com"
               inputMode="email"
               autoComplete="email"
@@ -121,7 +122,7 @@ function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) {
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="password" className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
               Password
             </label>
             <input
@@ -130,7 +131,7 @@ function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) {
               required
               value={formData.password}
               onChange={handleChange('password')}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+              className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-lg bg-surface text-stone-900 dark:text-stone-50 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600 dark:focus:ring-accent-400/25 dark:focus:border-accent-400 transition-colors"
               placeholder="••••••••"
               autoComplete="new-password"
               autoCapitalize="none"
@@ -140,7 +141,7 @@ function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) {
           </div>
 
           <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="confirmPassword" className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
               Confirm Password
             </label>
             <input
@@ -149,7 +150,7 @@ function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) {
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+              className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-lg bg-surface text-stone-900 dark:text-stone-50 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600 dark:focus:ring-accent-400/25 dark:focus:border-accent-400 transition-colors"
               placeholder="••••••••"
               autoComplete="new-password"
               autoCapitalize="none"
@@ -170,7 +171,7 @@ function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 disabled:cursor-not-allowed"
+            className={buttonClass({ variant: 'primary', size: 'lg', fullWidth: true })}
           >
             {isLoading ? 'Creating Account...' : 'Create Account'}
           </button>
@@ -178,11 +179,11 @@ function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) {
 
         {onSwitchToLogin && (
           <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-stone-600 dark:text-stone-400">
               Already have an account?{' '}
               <button
                 onClick={onSwitchToLogin}
-                className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium"
+                className="rounded-sm font-medium text-accent-700 underline decoration-accent-300 underline-offset-4 hover:decoration-accent-600 dark:text-accent-300 dark:decoration-accent-700"
               >
                 Sign in
               </button>

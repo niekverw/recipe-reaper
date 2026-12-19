@@ -9,6 +9,7 @@ import { toRecipeDraft } from '../utils/recipeDraft'
 import { useRecipes, useAvailableTags, RecipeScope } from '../hooks/useRecipes'
 import { useRecipeFilters } from '../hooks/useRecipeFilters'
 import AlertBanner from '../components/AlertBanner'
+import { Button } from '../components/ui/Button'
 import { ScopeTabs } from '../components/recipes/ScopeTabs'
 import { RecipeCountBadge } from '../components/recipes/RecipeCountBadge'
 import { RecipeFilterBar, TAG_PANEL_ID } from '../components/recipes/RecipeFilterBar'
@@ -132,8 +133,8 @@ function RecipesPage() {
   )
 
   return (
-    <div className="px-4 py-6 max-w-7xl mx-auto">
-      <div className="space-y-6">
+    <div className="px-4 pt-5 pb-8 sm:pt-8 max-w-7xl mx-auto">
+      <div className="space-y-5 sm:space-y-6">
         <div className="flex flex-col gap-4">
           <h1 className="sr-only">{getPageTitle(scope, user)}</h1>
 
@@ -145,7 +146,7 @@ function RecipesPage() {
             )}
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-700 dark:bg-gray-900/40">
+          <div>
             <RecipeFilterBar
               searchQuery={filters.searchQuery}
               onSearchChange={filters.setSearchQuery}
@@ -173,13 +174,9 @@ function RecipesPage() {
             description={error}
             onDismiss={handleDismissError}
             actions={(
-              <button
-                type="button"
-                onClick={handleRetry}
-                className="font-medium text-red-700 underline underline-offset-2 hover:text-red-900 dark:text-red-300 dark:hover:text-red-100"
-              >
+              <Button variant="secondary" size="sm" onClick={handleRetry}>
                 Try again
-              </button>
+              </Button>
             )}
           />
         )}
@@ -218,13 +215,13 @@ function RecipesPage() {
         )}
       </div>
 
-      <footer className="text-center mt-8">
-        <p className="text-sm text-gray-500 dark:text-gray-400 italic flex flex-wrap items-center justify-center gap-2">
+      <footer className="mt-12 border-t border-stone-200 pt-6 text-center dark:border-stone-800">
+        <p className="text-sm text-stone-500 dark:text-stone-400 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
           <span>{generalHumor}</span>
           <span aria-hidden="true">•</span>
           <Link
             to="/about"
-            className="font-medium text-violet-600 hover:text-violet-800 dark:text-violet-300 dark:hover:text-violet-100 not-italic"
+            className="font-medium text-accent-700 underline decoration-accent-300 underline-offset-4 hover:decoration-accent-600 dark:text-accent-300 dark:decoration-accent-700 dark:hover:decoration-accent-400"
           >
             About Recipe Reaper & Bookmarklet
           </Link>

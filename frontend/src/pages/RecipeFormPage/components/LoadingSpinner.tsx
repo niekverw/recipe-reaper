@@ -15,7 +15,7 @@ const borderWidthMap: Record<2 | 4, string> = {
   4: 'border-4'
 }
 
-const LoadingSpinner = ({ size = 'sm', colorClass = 'border-white', borderWidth = 2 }: LoadingSpinnerProps) => (
+const LoadingSpinner = ({ size = 'sm', colorClass = 'border-current', borderWidth = 2 }: LoadingSpinnerProps) => (
   <div className={`${sizeMap[size]} ${borderWidthMap[borderWidth]} ${colorClass} border-t-transparent rounded-full animate-spin`}></div>
 )
 

@@ -50,9 +50,9 @@ export const TagList = memo(function TagList({
           type="button"
           disabled={!onTagClick}
           title={tag}
-          className={`${TAG_CHIP} ${i >= mobileMax ? 'max-sm:hidden' : ''} ${i >= desktopMax ? 'sm:hidden' : ''} relative z-10 shrink max-w-[10rem] ${TAG_CHIP_TONE} transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
+          className={`${TAG_CHIP} ${i >= mobileMax ? 'max-sm:hidden' : ''} ${i >= desktopMax ? 'sm:hidden' : ''} relative z-10 shrink max-w-[10rem] ${TAG_CHIP_TONE} transition-colors motion-reduce:transition-none ${
             onTagClick
-              ? "cursor-pointer before:absolute before:-inset-x-0.5 before:-inset-y-2 before:content-[''] hover:bg-gray-200 dark:hover:bg-gray-600"
+              ? "cursor-pointer before:absolute before:-inset-x-0.5 before:-inset-y-2 before:content-[''] hover:bg-stone-200 dark:hover:bg-stone-600"
               : 'cursor-default'
           }`}
         >

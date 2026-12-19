@@ -1,6 +1,7 @@
 import { useState, useEffect, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
 import { XMarkIcon, DevicePhoneMobileIcon } from '@heroicons/react/24/outline'
+import { buttonClass } from './ui/Button'
 import {
   subscribe,
   getDeferredPrompt,
@@ -96,28 +97,28 @@ function PWAInstallPrompt() {
       {/* Install prompt for browsers with beforeinstallprompt */}
       {showPrompt && (
         <div className="fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:max-w-sm z-50">
-          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4">
+          <div className="bg-surface border border-stone-200 dark:border-stone-700 rounded-xl shadow-[0_8px_24px_-12px_rgb(28_25_23/0.35)] p-4">
             <div className="flex items-start gap-3">
               <div className="flex-shrink-0">
-                <DevicePhoneMobileIcon className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                <DevicePhoneMobileIcon className="w-5 h-5 text-stone-500 dark:text-stone-400" />
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-1">
+                <h3 className="text-sm font-medium text-stone-900 dark:text-stone-50 mb-1">
                   Add to Home Screen
                 </h3>
-                <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
+                <p className="text-xs text-stone-600 dark:text-stone-400 mb-3">
                   Install Recipe Reaper for quick access to your recipes
                 </p>
                 <div className="flex gap-2">
                   <button
                     onClick={handleInstallClick}
-                    className="text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded transition-colors"
+                    className={buttonClass({ variant: 'primary', size: 'sm' })}
                   >
                     Install
                   </button>
                   <button
                     onClick={() => handleDismiss(true)}
-                    className="text-xs font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+                    className={buttonClass({ variant: 'ghost', size: 'sm' })}
                   >
                     Not now
                   </button>
@@ -125,10 +126,10 @@ function PWAInstallPrompt() {
               </div>
               <button
                 onClick={() => handleDismiss(false)}
-                className="flex-shrink-0 p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                className={buttonClass({ variant: 'ghost', size: 'sm', iconOnly: true, className: '-mr-2 -mt-2' })}
                 aria-label="Close"
               >
-                <XMarkIcon className="w-4 h-4 text-gray-400" />
+                <XMarkIcon className="w-4 h-4 text-stone-400" />
               </button>
             </div>
           </div>
@@ -140,36 +141,36 @@ function PWAInstallPrompt() {
         const instructions = getInstallInstructions()
         return (
           <div className="fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:max-w-sm z-50">
-            <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4">
+            <div className="bg-surface border border-stone-200 dark:border-stone-700 rounded-xl shadow-[0_8px_24px_-12px_rgb(28_25_23/0.35)] p-4">
               <div className="flex items-start gap-3">
                 <div className="flex-shrink-0">
-                  <DevicePhoneMobileIcon className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                  <DevicePhoneMobileIcon className="w-5 h-5 text-stone-500 dark:text-stone-400" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-1">
+                  <h3 className="text-sm font-medium text-stone-900 dark:text-stone-50 mb-1">
                     {instructions.title}
                   </h3>
-                  <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
+                  <p className="text-xs text-stone-600 dark:text-stone-400 mb-3">
                     To install Recipe Reaper:
                   </p>
-                  <div className="text-xs text-gray-600 dark:text-gray-400 mb-3 space-y-1">
+                  <div className="text-xs text-stone-600 dark:text-stone-400 mb-3 space-y-1">
                     {instructions.steps.map((step, index) => (
                       <div key={index}>{index + 1}. {step}</div>
                     ))}
                   </div>
                   <button
                     onClick={() => handleDismiss(true)}
-                    className="text-xs font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+                    className={buttonClass({ variant: 'ghost', size: 'sm' })}
                   >
                     Got it
                   </button>
                 </div>
                 <button
                   onClick={() => handleDismiss(false)}
-                  className="flex-shrink-0 p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                  className={buttonClass({ variant: 'ghost', size: 'sm', iconOnly: true, className: '-mr-2 -mt-2' })}
                   aria-label="Close"
                 >
-                  <XMarkIcon className="w-4 h-4 text-gray-400" />
+                  <XMarkIcon className="w-4 h-4 text-stone-400" />
                 </button>
               </div>
             </div>

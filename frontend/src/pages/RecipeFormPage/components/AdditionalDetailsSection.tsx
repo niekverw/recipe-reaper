@@ -1,6 +1,7 @@
 import { ChangeEvent } from 'react'
 import { apiService } from '../../../services/api'
 import { RecipeFormData } from '../types'
+import { buttonClass, Spinner } from '../../../components/ui/Button'
 
 interface AdditionalDetailsSectionProps {
   formData: RecipeFormData
@@ -37,15 +38,15 @@ const AdditionalDetailsSection = ({
   ]
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-      <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
+    <div className="bg-surface rounded-xl border border-stone-200 dark:border-stone-800 p-5 sm:p-6">
+      <h3 className="font-serif text-heading mb-4 text-stone-900 dark:text-stone-50">
         Additional Details
       </h3>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
         {timeFields.map(field => (
           <div key={field.id}>
-            <label htmlFor={field.id} className="block text-sm font-medium mb-2 text-gray-900 dark:text-white">
+            <label htmlFor={field.id} className="block text-sm font-medium mb-1.5 text-stone-800 dark:text-stone-200">
               {field.label}
             </label>
             <input
@@ -56,17 +57,17 @@ const AdditionalDetailsSection = ({
               value={formData[field.id] ?? ''}
               onChange={onChange}
               placeholder={field.placeholder}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+              className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-lg bg-surface text-stone-900 dark:text-stone-50 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600 dark:focus:ring-accent-400/25 dark:focus:border-accent-400 transition-colors"
               autoComplete="off"
               inputMode="numeric"
             />
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{field.helper}</p>
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">{field.helper}</p>
           </div>
         ))}
       </div>
 
       <div>
-        <label htmlFor="image" className="block text-sm font-medium mb-2 text-gray-900 dark:text-white">
+        <label htmlFor="image" className="block text-sm font-medium mb-1.5 text-stone-800 dark:text-stone-200">
           Image URL
         </label>
         <div className="flex gap-2">
@@ -77,7 +78,7 @@ const AdditionalDetailsSection = ({
             value={apiService.constructImageUrl(formData.image || '')}
             onChange={onChange}
             placeholder="https://example.com/my-recipe-image.jpg"
-            className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+            className="flex-1 px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-lg bg-surface text-stone-900 dark:text-stone-50 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600 dark:focus:ring-accent-400/25 dark:focus:border-accent-400 transition-colors"
           />
           <div className="relative">
             <input
@@ -92,12 +93,12 @@ const AdditionalDetailsSection = ({
               type="button"
               onClick={() => document.getElementById('upload-image-file')?.click()}
               disabled={isUploadingImage}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-gray-600 hover:bg-gray-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors duration-200 whitespace-nowrap"
+              className={buttonClass({ variant: 'secondary' })}
             >
               {isUploadingImage ? (
                 <>
                   <span className="sr-only">Uploading image</span>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <Spinner className="size-4" />
                   Uploading...
                 </>
               ) : (
@@ -112,15 +113,15 @@ const AdditionalDetailsSection = ({
           </div>
         </div>
         {uploadImageFile && (
-          <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+          <p className="text-xs text-accent-600 dark:text-accent-400 mt-1">
             Selected: {uploadImageFile.name} ({(uploadImageFile.size / 1024 / 1024).toFixed(1)} MB)
           </p>
         )}
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Add a URL to an image of your completed recipe or upload a file</p>
+        <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">Add a URL to an image of your completed recipe or upload a file</p>
       </div>
 
       <div className="mt-4">
-        <label htmlFor="sourceUrl" className="block text-sm font-medium mb-2 text-gray-900 dark:text-white">
+        <label htmlFor="sourceUrl" className="block text-sm font-medium mb-1.5 text-stone-800 dark:text-stone-200">
           Source URL
         </label>
         <input
@@ -130,10 +131,10 @@ const AdditionalDetailsSection = ({
           value={formData.sourceUrl || ''}
           onChange={onChange}
           placeholder="https://example.com/original-recipe"
-          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+          className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-lg bg-surface text-stone-900 dark:text-stone-50 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600 dark:focus:ring-accent-400/25 dark:focus:border-accent-400 transition-colors"
           inputMode="url"
         />
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">URL of the original recipe or inspiration source</p>
+        <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">URL of the original recipe or inspiration source</p>
       </div>
     </div>
   )

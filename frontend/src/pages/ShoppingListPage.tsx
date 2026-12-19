@@ -16,6 +16,8 @@ import { useAuth } from '../contexts/AuthContext'
 import { getCategoryById, IngredientCategory } from '../utils/categories'
 import { getRandomLoadingHumor, getRandomShoppingListHumor } from '../utils/humor'
 import AlertBanner from '../components/AlertBanner'
+import { Button, Spinner } from '../components/ui/Button'
+import { FIELD } from '../components/ui/fieldStyles'
 import { useToast } from '../components/ui/Toast'
 import {
   useShoppingList, refresh as refreshShoppingList, addManualItem, toggleItem, deleteItem, clearItems,
@@ -45,14 +47,14 @@ function CustomCheckbox({ id, size = 'md', isSelected, onValueChange }: CustomCh
       />
       <span
         aria-hidden="true"
-        className={`flex items-center justify-center ${sizeClass} rounded border transition-colors ${
+        className={`flex items-center justify-center ${sizeClass} rounded-[5px] ring-1 ring-inset transition-colors ${
           isSelected
-            ? 'bg-green-500 border-green-500 text-white'
-            : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400'
-        } peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-blue-500`}
+            ? 'bg-accent-600 ring-accent-600 text-white dark:bg-accent-500 dark:ring-accent-500 dark:text-stone-950'
+            : 'bg-surface ring-stone-300 dark:ring-stone-600'
+        } peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-600`}
       >
         {isSelected ? (
-          <CheckIcon className="w-3 h-3" />
+          <CheckIcon className="w-3 h-3 stroke-[2.5]" />
         ) : null}
       </span>
     </span>
@@ -98,7 +100,7 @@ function ShoppingListItemComponent({ item, pending, onToggle, onDelete }: Shoppi
 
   return (
     <div
-      className="group flex items-center gap-3 py-2 pl-3 pr-1 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"
+      className="group flex min-h-12 items-center gap-3 py-1.5 pl-4 pr-1"
       onClick={handleContainerClick}
     >
       <label
@@ -112,20 +114,20 @@ function ShoppingListItemComponent({ item, pending, onToggle, onDelete }: Shoppi
         />
 
         <div className="flex-1 min-w-0">
-          <div className={`text-sm font-medium ${
-            item.isCompleted ? 'line-through text-gray-400 dark:text-gray-500' : 'text-gray-900 dark:text-white'
+          <div className={`text-[0.9375rem] leading-6 ${
+            item.isCompleted ? 'line-through decoration-stone-300 text-stone-400 dark:text-stone-500 dark:decoration-stone-600' : 'text-stone-900 dark:text-stone-50'
           }`}>
-            <span className="font-medium">
+            <span>
               {displayText}
             </span>
             {showOriginal && (
-              <span className="text-gray-500 dark:text-gray-400 ml-1 font-normal">
+              <span className="text-stone-500 dark:text-stone-400 ml-1 font-normal">
                 ({item.ingredient})
               </span>
             )}
           </div>
           {item.recipeName && (
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            <p className="truncate text-xs text-stone-500 dark:text-stone-400">
               From: {item.recipeName}
             </p>
           )}
@@ -136,13 +138,13 @@ function ShoppingListItemComponent({ item, pending, onToggle, onDelete }: Shoppi
         <ClockIcon
           role="img"
           aria-label="Pending sync"
-          className="w-4 h-4 flex-shrink-0 text-gray-400 dark:text-gray-500"
+          className="w-4 h-4 flex-shrink-0 text-stone-400 dark:text-stone-500"
         />
       )}
 
       <button
         onClick={() => onDelete(item.id)}
-        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-gray-500 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:text-red-400 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+        className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg text-stone-400 hover:bg-red-50 hover:text-red-700 dark:text-stone-500 dark:hover:bg-red-500/10 dark:hover:text-red-400 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
         aria-label="Delete item"
       >
         <TrashIcon className="w-4 h-4" />
@@ -310,9 +312,9 @@ export default function ShoppingListPage() {
     return (
       <div className="px-4 py-8 max-w-4xl mx-auto">
         <div className="text-center py-20">
-          <div className="w-8 h-8 border-4 border-gray-300 border-t-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading shopping list...</p>
-          <p className="text-sm text-gray-500 dark:text-gray-500 mt-2 italic">
+          <Spinner className="mx-auto mb-4 size-6 text-stone-400" />
+          <p className="text-stone-600 dark:text-stone-400">Loading shopping list...</p>
+          <p className="text-sm text-stone-500 dark:text-stone-500 mt-2">
             {getRandomLoadingHumor()}
           </p>
         </div>
@@ -330,17 +332,12 @@ export default function ShoppingListPage() {
               title="Error loading shopping list"
               description={error}
               actions={(
-                <button
-                  type="button"
-                  onClick={() => void refreshShoppingList()}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-                >
-                  <ArrowPathIcon className="w-4 h-4" />
+                <Button variant="secondary" size="sm" icon={ArrowPathIcon} onClick={() => void refreshShoppingList()}>
                   Try Again
-                </button>
+                </Button>
               )}
             />
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-stone-600 dark:text-stone-400">
               Your list stays safe—give it another go in a moment.
             </p>
           </div>
@@ -350,33 +347,34 @@ export default function ShoppingListPage() {
   }
 
   return (
-    <div className="px-3 py-4 max-w-4xl mx-auto pb-20">
+    <div className="px-4 pt-5 sm:pt-8 max-w-3xl mx-auto pb-24">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="mb-6 flex items-end justify-between gap-4 border-b border-stone-200 pb-4 dark:border-stone-800">
         <div>
-          <p className="text-gray-600 dark:text-gray-400">
+          <h1 className="text-title text-stone-900 dark:text-stone-50">Shopping List</h1>
+          <p className="mt-1 text-sm tabular-nums text-stone-500 dark:text-stone-400">
             {totalCount === 0
               ? 'No items in your shopping list'
               : `${completedCount} of ${totalCount} shopping list items completed`
             }
+            {view.savedAt && (
+              <span className="block text-xs sm:inline sm:before:mx-1.5 sm:before:content-['·']">
+                Last synced {formatRelativeTime(view.savedAt, now)}
+              </span>
+            )}
           </p>
-          {view.savedAt && (
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-              Last synced {formatRelativeTime(view.savedAt, now)}
-            </p>
+          {totalCount > 0 && (
+            <div className="mt-3 h-1 w-40 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800" aria-hidden="true">
+              <div className="h-full rounded-full bg-accent-600 dark:bg-accent-400" style={{ width: `${(completedCount / totalCount) * 100}%` }} />
+            </div>
           )}
         </div>
 
-        <div className="flex gap-3">
-          {totalCount > 0 && (
-            <button
-              onClick={handleClearAll}
-              className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-            >
-              Clear All
-            </button>
-          )}
-        </div>
+        {totalCount > 0 && (
+          <Button variant="ghost" size="sm" icon={TrashIcon} onClick={handleClearAll} className="max-sm:hidden hover:!text-red-700 dark:hover:!text-red-400">
+            Clear All
+          </Button>
+        )}
       </div>
 
       {view.paused && (
@@ -386,13 +384,9 @@ export default function ShoppingListPage() {
             title="Sign in to sync"
             description={`${view.pendingCount} change${view.pendingCount === 1 ? '' : 's'} will be sent once you sign in again.`}
             actions={(
-              <button
-                type="button"
-                onClick={() => navigate('/login')}
-                className="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-              >
+              <Button variant="secondary" size="sm" onClick={() => navigate('/login')}>
                 Sign in
-              </button>
+              </Button>
             )}
           />
         </div>
@@ -406,20 +400,12 @@ export default function ShoppingListPage() {
             description={view.failed[0].error}
             actions={(
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={retryFailed}
-                  className="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-                >
+                <Button variant="secondary" size="sm" onClick={retryFailed}>
                   Retry
-                </button>
-                <button
-                  type="button"
-                  onClick={discardFailed}
-                  className="px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-                >
+                </Button>
+                <Button variant="ghost" size="sm" onClick={discardFailed}>
                   Discard
-                </button>
+                </Button>
               </div>
             )}
           />
@@ -427,78 +413,65 @@ export default function ShoppingListPage() {
       )}
 
       {/* Add Item Input */}
-      <div className="mb-4">
-        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-          <div className="flex gap-3">
+      <div className="mb-8">
+        <div>
+          <div className="flex gap-2">
             <input
               type="text"
               value={newItem}
               onChange={(e) => setNewItem(e.target.value)}
               onKeyDown={handleManualItemKeyDown}
               placeholder="Add item to shopping list..."
-              className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className={`${FIELD} h-10 flex-1`}
             />
-            <button
-              onClick={handleAddManualItem}
-              disabled={!newItem.trim()}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg transition-colors disabled:cursor-not-allowed flex items-center gap-2"
-            >
-              <PlusIcon className="w-4 h-4" />
+            <Button variant="primary" icon={PlusIcon} onClick={handleAddManualItem} disabled={!newItem.trim()} className="!h-10">
               Add
-            </button>
+            </Button>
           </div>
         </div>
       </div>
 
       {totalCount === 0 ? (
         <div className="text-center py-20">
-          <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
-            <ShoppingBagIcon className="w-8 h-8 text-gray-400" />
+          <div className="w-12 h-12 bg-stone-900/[0.04] dark:bg-white/[0.06] rounded-full flex items-center justify-center mx-auto mb-4">
+            <ShoppingBagIcon className="w-6 h-6 text-stone-400" aria-hidden="true" />
           </div>
-          <h2 className="text-xl font-semibold mb-2 text-gray-900 dark:text-white">Your shopping list is empty</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-500 mb-6 italic">
+          <h2 className="text-heading mb-2 text-stone-900 dark:text-stone-50">Your shopping list is empty</h2>
+          <p className="text-sm text-stone-500 dark:text-stone-400 mb-6">
             {getRandomShoppingListHumor()}
           </p>
-          <button
-            onClick={() => navigate('/')}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-          >
+          <Button variant="primary" onClick={() => navigate('/')}>
             Browse Recipes
-          </button>
+          </Button>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-6">
           {sortedCategoryEntries.map(([categoryId, { category, items: categoryItems }]) => {
             const isCollapsed = collapsedCategories.has(categoryId)
             const totalInCategory = categoryItems.length
 
             return (
-              <div key={categoryId} className="space-y-2">
+              <section key={categoryId} className="space-y-2">
                 <button
                   onClick={() => toggleCategory(categoryId)}
-                  className="w-full flex items-center justify-between px-3 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
+                  aria-expanded={!isCollapsed}
+                  className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between rounded-lg px-2 py-1.5 transition-colors hover:bg-stone-900/[0.03] dark:hover:bg-white/[0.04]"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="text-xl">{category.emoji}</div>
-                    <div className="text-left">
-                      <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                        {category.name} ({totalInCategory})
-                      </h2>
-                    </div>
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-base" aria-hidden="true">{category.emoji}</span>
+                    <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.08em] text-stone-600 dark:text-stone-300">
+                      {category.name}
+                    </h2>
+                    <span className="text-xs tabular-nums text-stone-400 dark:text-stone-500">{totalInCategory}</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-gray-500 dark:text-gray-400 bg-gray-200 dark:bg-gray-600 px-2 py-1 rounded">
-                      {totalInCategory}
-                    </span>
-                    {isCollapsed ? (
-                      <ChevronRightIcon className="w-5 h-5 text-gray-400" />
-                    ) : (
-                      <ChevronDownIcon className="w-5 h-5 text-gray-400" />
-                    )}
-                  </div>
+                  {isCollapsed ? (
+                    <ChevronRightIcon className="w-4 h-4 text-stone-400" aria-hidden="true" />
+                  ) : (
+                    <ChevronDownIcon className="w-4 h-4 text-stone-400" aria-hidden="true" />
+                  )}
                 </button>
                 {!isCollapsed && (
-                  <div className="space-y-2 pl-3">
+                  <div className="divide-y divide-stone-200/80 overflow-hidden rounded-xl border border-stone-200 bg-surface dark:divide-stone-800 dark:border-stone-800">
                     {categoryItems.map(item => (
                       <ShoppingListItemComponent
                         key={item.id}
@@ -510,27 +483,21 @@ export default function ShoppingListPage() {
                     ))}
                   </div>
                 )}
-              </div>
+              </section>
             )
           })}
 
           {/* Completed Items Section */}
           {completedItems.length > 0 && (
-            <div className="space-y-2">
-              <div className="w-full flex items-center justify-between px-3 py-2 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
-                <div className="flex items-center gap-3">
-                  <div className="text-xl">✅</div>
-                  <div className="text-left">
-                    <h2 className="text-lg font-semibold text-green-800 dark:text-green-200">
-                      Completed ({completedItems.length})
-                    </h2>
-                  </div>
-                </div>
-                <span className="text-sm font-medium text-green-700 dark:text-green-300 bg-green-100 dark:bg-green-800 px-2 py-1 rounded">
-                  {completedItems.length}
-                </span>
+            <section className="space-y-2">
+              <div className="flex items-center gap-2.5 px-0 py-1.5">
+                <CheckIcon className="h-4 w-4 text-accent-600 dark:text-accent-400" aria-hidden="true" />
+                <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.08em] text-stone-600 dark:text-stone-300">
+                  Completed
+                </h2>
+                <span className="text-xs tabular-nums text-stone-400 dark:text-stone-500">{completedItems.length}</span>
               </div>
-              <div className="space-y-2 pl-3">
+              <div className="divide-y divide-stone-200/80 overflow-hidden rounded-xl border border-stone-200 bg-surface/60 dark:divide-stone-800 dark:border-stone-800">
                 {completedItems.map(item => (
                   <ShoppingListItemComponent
                     key={item.id}
@@ -541,7 +508,7 @@ export default function ShoppingListPage() {
                   />
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
         </div>
@@ -549,15 +516,11 @@ export default function ShoppingListPage() {
 
       {/* Clear All Button at Bottom */}
       {totalCount > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 z-40 safe-area-inset-bottom shadow-lg">
-          <div className="flex items-center py-1">
-            <button
-              onClick={handleClearAll}
-              className="flex-1 flex flex-col items-center gap-0 px-2 py-1 text-gray-600 dark:text-gray-400 hover:bg-red-500 hover:text-white dark:hover:bg-red-600 dark:hover:text-white transition-colors"
-            >
-              <TrashIcon className="w-4 h-4" />
-              <span className="text-[10px] font-medium">Clear All</span>
-            </button>
+        <div className="sm:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-stone-200 dark:border-stone-800 z-40 safe-area-inset-bottom">
+          <div className="flex items-center px-4 py-2.5">
+            <Button variant="secondary" size="lg" icon={TrashIcon} fullWidth onClick={handleClearAll} className="!text-red-700 dark:!text-red-400">
+              Clear All
+            </Button>
           </div>
         </div>
       )}

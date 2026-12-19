@@ -19,7 +19,7 @@ export default function TextWithHeaders({ text, className = '' }: TextWithHeader
           return (
             <strong
               key={index}
-              className="font-semibold text-gray-900 dark:text-white block mb-2 mt-4 first:mt-0"
+              className="font-semibold text-stone-900 dark:text-stone-50 block mb-2 mt-4 first:mt-0"
             >
               {segment.content}
             </strong>

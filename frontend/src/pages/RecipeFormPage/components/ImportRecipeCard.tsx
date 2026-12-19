@@ -5,6 +5,8 @@ import { SUPPORTED_LANGUAGES, getLanguageName } from '../../../constants/languag
 import { IMPORT_TEXT_PLACEHOLDER } from '../constants/placeholders'
 import BookmarkletTip from './BookmarkletTip'
 import LoadingSpinner from './LoadingSpinner'
+import { buttonClass } from '../../../components/ui/Button'
+import { FIELD, FIELD_H, FIELD_AREA, LABEL } from '../../../components/ui/fieldStyles'
 
 interface ImportRecipeCardProps {
   importType: 'url' | 'text' | 'image'
@@ -83,13 +85,13 @@ const ImportRecipeCard = ({
   bookmarkTipRef,
   bookmarkButtonRef
 }: ImportRecipeCardProps) => (
-  <div className="relative bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800 p-6">
+  <div className="relative mb-8 rounded-xl border border-stone-200 bg-surface p-5 sm:p-6 dark:border-stone-800">
     <div className="flex items-start justify-between mb-4">
       <div>
-        <h2 className="text-lg font-semibold text-blue-900 dark:text-blue-100">
+        <h2 className="text-heading text-stone-900 dark:text-stone-50">
           Import Recipe
         </h2>
-        <p className="text-sm text-blue-700 dark:text-blue-300">
+        <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
           Quickly fill in the form by importing recipes from different sources.
         </p>
       </div>
@@ -100,23 +102,19 @@ const ImportRecipeCard = ({
           aria-label="Import settings"
           aria-haspopup="dialog"
           aria-expanded={isImportSettingsOpen}
-          className={`p-2 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-blue-400 dark:focus:ring-blue-300 ${
-            isImportSettingsOpen
-              ? 'bg-white dark:bg-blue-900 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-700 shadow-sm'
-              : 'text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800/40'
-          }`}
+          className={buttonClass({ variant: isImportSettingsOpen ? 'secondary' : 'ghost', iconOnly: true })}
         >
-          <Cog6ToothIcon className="w-5 h-5" />
+          <Cog6ToothIcon aria-hidden="true" />
         </button>
 
         {isImportSettingsOpen && (
-          <div className="absolute right-0 mt-2 w-72 rounded-lg border border-blue-200 dark:border-blue-700 bg-white dark:bg-blue-900/95 shadow-xl z-20 p-4">
+          <div className="absolute right-0 mt-2 w-72 rounded-xl border border-stone-200 bg-surface p-4 shadow-[0_8px_24px_-12px_rgb(28_25_23/0.3)] z-20 dark:border-stone-700">
             <div className="flex items-start justify-between mb-3">
               <div>
-                <p className="text-sm font-semibold text-blue-900 dark:text-blue-100">
+                <p className="text-sm font-semibold text-stone-900 dark:text-stone-50">
                   Import Settings
                 </p>
-                <p className="text-xs text-blue-600 dark:text-blue-300">
+                <p className="text-xs text-stone-500 dark:text-stone-400">
                   Note: You can change the defaults in your user profile.
                 </p>
               </div>
@@ -124,7 +122,7 @@ const ImportRecipeCard = ({
                 type="button"
                 onClick={() => setIsImportSettingsOpen(false)}
                 aria-label="Close import settings"
-                className="text-blue-500 hover:text-blue-700 dark:text-blue-200 dark:hover:text-blue-100"
+                className="rounded-md p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -133,7 +131,7 @@ const ImportRecipeCard = ({
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-blue-700 dark:text-blue-300">
+              <label className="block text-xs font-medium text-stone-700 dark:text-stone-300">
                 Translation Language
               </label>
               <select
@@ -142,7 +140,7 @@ const ImportRecipeCard = ({
                   setHasManualImportLanguage(true)
                   setImportLanguage(e.target.value || undefined)
                 }}
-                className="w-full rounded-md border border-blue-200/60 bg-blue-50/40 px-3 py-2 text-sm text-blue-900 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none dark:border-blue-500/30 dark:bg-blue-900/60 dark:text-blue-100 dark:focus:border-blue-300"
+                className={`${FIELD} ${FIELD_H}`}
               >
                 <option value="">Original Language (No Translation)</option>
                 {SUPPORTED_LANGUAGES.map((lang) => (
@@ -151,7 +149,7 @@ const ImportRecipeCard = ({
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-blue-600 dark:text-blue-400">
+              <p className="text-xs text-stone-500 dark:text-stone-400">
                 {importLanguage
                   ? `Recipe will be translated to ${getLanguageName(importLanguage)}`
                   : hasManualImportLanguage
@@ -164,26 +162,27 @@ const ImportRecipeCard = ({
       </div>
     </div>
 
-    <div className="flex mb-4 bg-blue-100 dark:bg-blue-800/30 rounded-lg p-1">
+    <div className="mb-5 flex gap-0.5 rounded-lg bg-stone-900/[0.04] p-0.5 dark:bg-white/[0.05]">
       {(['url', 'text', 'image'] as const).map(type => (
         <button
           key={type}
           type="button"
           onClick={() => setImportType(type)}
-          className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+          aria-pressed={importType === type}
+          className={`h-8 flex-1 rounded-md px-3 text-sm font-medium transition-colors pointer-coarse:h-9 ${
             importType === type
-              ? 'bg-white dark:bg-blue-900 text-blue-900 dark:text-blue-100 shadow-sm'
-              : 'text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-blue-100'
+              ? 'bg-surface text-stone-900 shadow-[0_1px_2px_rgb(28_25_23/0.08)] ring-1 ring-stone-200 dark:text-stone-50 dark:ring-stone-700'
+              : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
           }`}
         >
-          {type.toUpperCase()}
+          {type === 'url' ? 'URL' : type === 'text' ? 'Text' : 'Image'}
         </button>
       ))}
     </div>
 
     {importType === 'url' && (
       <div>
-        <p className="text-sm text-blue-700 dark:text-blue-300 mb-4">
+        <p className="text-sm text-stone-600 dark:text-stone-400 mb-4">
           Paste a recipe URL to automatically fill in the form with recipe data from supported websites.
           <BookmarkletTip
             isSmallScreen={isSmallScreen}
@@ -203,7 +202,7 @@ const ImportRecipeCard = ({
               value={importUrl}
               onChange={(e) => setImportUrl(e.target.value)}
               placeholder="https://example.com/recipe"
-              className="flex-1 px-3 py-2 border border-blue-300 dark:border-blue-600 rounded-lg bg-white dark:bg-blue-900/30 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-blue-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+              className={`${FIELD} ${FIELD_H} flex-1`}
               disabled={isImporting}
               pattern="https?://.*"
               title="Please enter a valid URL starting with http:// or https://"
@@ -216,31 +215,27 @@ const ImportRecipeCard = ({
             <button
               type="button"
               onClick={() => setIsUrlGeminiContextOpen(prev => !prev)}
-              className={`inline-flex items-center justify-center px-3 py-2 rounded-md border transition-colors focus:outline-none focus:ring-2 focus:ring-green-500/60 dark:focus:ring-green-400/60 ${
-                isUrlGeminiContextOpen
-                  ? 'border-green-500 bg-green-50 text-green-700 dark:border-green-400 dark:bg-green-900/40 dark:text-green-100'
-                  : 'border-green-200 text-green-700 hover:bg-green-50 dark:border-green-600 dark:text-green-200 dark:hover:bg-green-900/30'
-              } ${isImporting ? 'opacity-80 cursor-not-allowed' : ''}`}
+              className={buttonClass({ variant: 'secondary', iconOnly: true, className: isUrlGeminiContextOpen ? '!bg-accent-50 !text-accent-800 !ring-accent-300 dark:!bg-accent-500/15 dark:!text-accent-200 dark:!ring-accent-500/40' : '' })}
               aria-expanded={isUrlGeminiContextOpen}
               aria-controls="url-gemini-extra-context"
               aria-label={isUrlGeminiContextOpen ? 'Hide extra Gemini note' : 'Add note for Gemini'}
               disabled={isImporting}
             >
               {isUrlGeminiContextOpen ? (
-                <MinusIcon className="w-4 h-4" />
+                <MinusIcon aria-hidden="true" />
               ) : (
-                <PlusIcon className="w-4 h-4" />
+                <PlusIcon aria-hidden="true" />
               )}
             </button>
           </div>
           {isUrlGeminiContextOpen && (
             <div
-              className="w-full rounded-lg border border-green-200 bg-green-50/50 p-3 dark:border-green-700 dark:bg-green-900/30"
+              className="w-full"
               id="url-gemini-extra-context"
             >
               <label
                 htmlFor="url-gemini-context"
-                className="block text-xs font-medium text-green-800 dark:text-green-100 mb-2"
+                className={LABEL}
               >
                 Extra description or instructions (optional)
               </label>
@@ -249,7 +244,7 @@ const ImportRecipeCard = ({
                 value={urlGeminiContext}
                 onChange={(e) => setUrlGeminiContext(e.target.value)}
                 rows={3}
-                className="w-full rounded-md border border-green-200 bg-white/90 px-3 py-2 text-sm text-green-900 placeholder-green-700/60 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-400 dark:border-green-600 dark:bg-green-950/40 dark:text-green-100 dark:placeholder-green-300"
+                className={`${FIELD} ${FIELD_AREA}`}
                 placeholder="The URL scraper doesn't always capture the full recipe description. Add the complete description here along with any special instructions, tips, or notes for a more comprehensive import."
                 disabled={isImporting}
               />
@@ -260,9 +255,7 @@ const ImportRecipeCard = ({
             onClick={() => !isImporting && handleImport()}
             aria-disabled={!canImportFromUrl}
             disabled={isImporting}
-            className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-white text-sm font-medium rounded-lg transition-colors duration-200 w-full sm:w-auto ${
-              canImportFromUrl ? 'bg-blue-600 hover:bg-blue-700' : 'bg-blue-400 cursor-not-allowed'
-            } ${isImporting ? 'opacity-80 cursor-not-allowed' : ''}`}
+            className={buttonClass({ variant: 'primary', className: 'w-full sm:w-auto sm:self-start' })}
           >
             {isImporting ? (
               <>
@@ -284,7 +277,7 @@ const ImportRecipeCard = ({
 
     {importType === 'text' && (
       <div>
-        <p className="text-sm text-blue-700 dark:text-blue-300 mb-4">
+        <p className="text-sm text-stone-600 dark:text-stone-400 mb-4">
           Paste recipe text from cookbooks, websites, or handwritten notes to automatically parse and fill in the form. Or describe your ingredients and cooking ideas to let AI generate a complete recipe with instructions and variations.
         </p>
         <div className="space-y-3">
@@ -293,7 +286,7 @@ const ImportRecipeCard = ({
             onChange={(e) => setImportText(e.target.value)}
             placeholder={IMPORT_TEXT_PLACEHOLDER}
             rows={8}
-            className="w-full px-3 py-2 border border-blue-300 dark:border-blue-600 rounded-lg bg-white dark:bg-blue-900/30 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-blue-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors resize-none text-sm"
+            className={`${FIELD} ${FIELD_AREA} resize-none`}
             disabled={isImporting || isImportingGemini}
           />
           <div className="flex flex-wrap items-center gap-3">
@@ -301,7 +294,7 @@ const ImportRecipeCard = ({
               type="button"
               onClick={handleImportFromTextGemini}
               disabled={isImporting || isImportingGemini || !importText.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-green-400 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors duration-200"
+              className={buttonClass({ variant: 'primary' })}
             >
               {isImportingGemini ? (
                 <>
@@ -324,23 +317,23 @@ const ImportRecipeCard = ({
 
     {importType === 'image' && (
       <div>
-        <p className="text-sm text-blue-700 dark:text-blue-300 mb-4">
+        <p className="text-sm text-stone-600 dark:text-stone-400 mb-4">
           Upload a photo of a recipe from a book, handwritten notes, or screenshot. The AI will extract the text and convert it to a structured recipe.
         </p>
         <div className="space-y-3">
           <div className="flex flex-col items-center justify-center w-full">
             <label
               htmlFor="import-image-file"
-              className="flex flex-col items-center justify-center w-full h-64 border-2 border-blue-300 border-dashed rounded-lg cursor-pointer bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
+              className="flex h-48 w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-stone-300 bg-stone-900/[0.02] transition-colors hover:border-stone-400 hover:bg-stone-900/[0.04] dark:border-stone-700 dark:bg-white/[0.02] dark:hover:border-stone-600"
             >
               <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                <svg className="w-10 h-10 mb-3 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-8 h-8 mb-3 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                 </svg>
-                <p className="mb-2 text-sm text-blue-700 dark:text-blue-300">
-                  <span className="font-semibold">Click to upload</span> or drag and drop
+                <p className="mb-1 text-sm text-stone-600 dark:text-stone-300">
+                  <span className="font-semibold text-stone-900 dark:text-stone-50">Click to upload</span> or drag and drop
                 </p>
-                <p className="text-xs text-blue-600 dark:text-blue-400">
+                <p className="text-xs text-stone-500 dark:text-stone-400">
                   PNG, JPG, JPEG (Max 10MB)
                 </p>
               </div>
@@ -361,14 +354,14 @@ const ImportRecipeCard = ({
           </div>
 
           {importImage && (
-            <div className="flex items-center justify-between p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+            <div className="flex items-center justify-between rounded-lg p-3 ring-1 ring-inset ring-stone-200 dark:ring-stone-700">
               <div className="flex items-center gap-3">
-                <svg className="w-6 h-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
                 <div>
-                  <p className="text-sm font-medium text-blue-800 dark:text-blue-200">{importImage.name}</p>
-                  <p className="text-xs text-blue-600 dark:text-blue-400">{(importImage.size / 1024 / 1024).toFixed(1)} MB</p>
+                  <p className="text-sm font-medium text-stone-900 dark:text-stone-50">{importImage.name}</p>
+                  <p className="text-xs tabular-nums text-stone-500 dark:text-stone-400">{(importImage.size / 1024 / 1024).toFixed(1)} MB</p>
                 </div>
               </div>
               <button
@@ -378,7 +371,8 @@ const ImportRecipeCard = ({
                   const fileInput = document.getElementById('import-image-file') as HTMLInputElement
                   if (fileInput) fileInput.value = ''
                 }}
-                className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
+                aria-label="Remove image"
+                className={buttonClass({ variant: 'ghost', size: 'sm', iconOnly: true })}
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -391,7 +385,7 @@ const ImportRecipeCard = ({
             type="button"
             onClick={handleImportFromImage}
             disabled={isImportingImage || !importImage}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 disabled:bg-orange-400 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors duration-200"
+            className={buttonClass({ variant: 'primary', fullWidth: true })}
           >
             {isImportingImage ? (
               <>

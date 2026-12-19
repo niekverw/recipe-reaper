@@ -31,13 +31,13 @@ export function SourceAttribution({ sourceUrl, className = '' }: SourceAttributi
   }
 
   return (
-    <p className={`text-sm text-gray-500 dark:text-gray-400 ${className}`}>
+    <p className={`text-sm text-stone-500 dark:text-stone-400 ${className}`}>
       <span>{CONTENT.recipeDetail.recipeAdaptedFrom} </span>
       <a
         href={sourceUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline transition-colors"
+        className="text-accent-600 underline decoration-accent-300 underline-offset-4 transition-colors hover:decoration-accent-600 dark:text-accent-400 dark:decoration-accent-700 dark:hover:decoration-accent-400"
       >
         {getSourceHostname(sourceUrl)}
       </a>

@@ -39,7 +39,7 @@ const PrivacyAndTagsSection = ({
     <div className="space-y-4">
       {user && (
         <div>
-          <label className="block text-sm font-medium mb-3 text-gray-900 dark:text-white">
+          <label className="block text-sm font-medium mb-3 text-stone-900 dark:text-stone-50">
             Recipe Privacy
           </label>
           <div className="space-y-3">
@@ -50,14 +50,14 @@ const PrivacyAndTagsSection = ({
                 name="privacy"
                 checked={formData.isPublic === true}
                 onChange={() => onPrivacyChange(true)}
-                className="mt-0.5 w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800"
+                className="mt-0.5 w-4 h-4 accent-accent-600 dark:accent-accent-400"
               />
               <label htmlFor="privacy-public" className="flex-1 cursor-pointer">
-                <div className="flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-white">
+                <div className="flex items-center gap-2 text-sm font-medium text-stone-900 dark:text-stone-50">
                   <GlobeAltIcon className="w-4 h-4" />
                   Public Recipe
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
                   Anyone can view and copy this recipe. Great for sharing with the community.
                 </p>
               </label>
@@ -70,14 +70,14 @@ const PrivacyAndTagsSection = ({
                 name="privacy"
                 checked={formData.isPublic === false}
                 onChange={() => onPrivacyChange(false)}
-                className="mt-0.5 w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800"
+                className="mt-0.5 w-4 h-4 accent-accent-600 dark:accent-accent-400"
               />
               <label htmlFor="privacy-private" className="flex-1 cursor-pointer">
-                <div className="flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-white">
+                <div className="flex items-center gap-2 text-sm font-medium text-stone-900 dark:text-stone-50">
                   {household ? <HomeIcon className="w-4 h-4" /> : <LockClosedIcon className="w-4 h-4" />}
                   {household ? 'Household Recipe' : 'Private Recipe'}
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
                   {household
                     ? `Only you and your household (${household.name}) can view and edit this recipe.`
                     : 'Only you can view and edit this recipe.'}
@@ -106,7 +106,7 @@ const PrivacyAndTagsSection = ({
       )}
 
       <div>
-        <label className="block text-sm font-medium mb-2 text-gray-900 dark:text-white">
+        <label className="block text-sm font-medium mb-1.5 text-stone-800 dark:text-stone-200">
           Tags
         </label>
         <TagInput

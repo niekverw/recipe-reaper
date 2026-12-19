@@ -114,19 +114,19 @@ function TagInput({ tags, onTagsChange, availableTags = [], placeholder = "Add t
   return (
     <div className={`relative ${className}`}>
       {/* Tag Display and Input */}
-      <div className={`flex flex-wrap items-center gap-2 p-2 min-h-[2.5rem] border rounded-lg bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
+      <div className={`flex flex-wrap items-center gap-2 p-2 min-h-[2.5rem] border rounded-lg bg-surface border-stone-300 dark:border-stone-700 focus-within:ring-2 focus-within:ring-accent-500 focus-within:border-transparent transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
         {/* Display existing tags */}
         {tags.map((tag) => (
           <span
             key={tag}
-            className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-sm rounded-md border border-blue-200 dark:border-blue-800"
+            className="inline-flex items-center gap-1 px-2 py-1 bg-accent-100 dark:bg-accent-900/30 text-accent-800 dark:text-accent-300 text-sm rounded-md border border-accent-200 dark:border-accent-800"
           >
             {tag}
             {!disabled && (
               <button
                 type="button"
                 onClick={() => removeTag(tag)}
-                className="ml-1 hover:bg-blue-200 dark:hover:bg-blue-800/50 rounded-full p-0.5 transition-colors"
+                className="ml-1 hover:bg-accent-200 dark:hover:bg-accent-800/50 rounded-full p-0.5 transition-colors"
                 aria-label={`Remove ${tag} tag`}
               >
                 <XMarkIcon className="w-3 h-3" />
@@ -146,7 +146,7 @@ function TagInput({ tags, onTagsChange, availableTags = [], placeholder = "Add t
           onBlur={handleInputBlur}
           placeholder={tags.length === 0 ? placeholder : ''}
           disabled={disabled}
-          className="flex-1 min-w-[120px] px-1 py-1 bg-transparent border-none outline-none text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
+          className="flex-1 min-w-[120px] px-1 py-1 bg-transparent border-none outline-none text-stone-900 dark:text-stone-50 placeholder-stone-400 dark:placeholder-stone-500"
           inputMode="text"
           autoComplete="off"
           autoCapitalize="none"
@@ -157,17 +157,17 @@ function TagInput({ tags, onTagsChange, availableTags = [], placeholder = "Add t
 
       {/* Suggestions Dropdown */}
       {showSuggestions && filteredSuggestions.length > 0 && !disabled && (
-        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-surface border border-stone-300 dark:border-stone-700 rounded-lg shadow-lg max-h-48 overflow-y-auto">
           {filteredSuggestions.map((suggestion, index) => (
             <button
               key={suggestion}
               ref={el => { suggestionRefs.current[index] = el }}
               type="button"
               onClick={() => addTag(suggestion)}
-              className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
+              className={`w-full text-left px-3 py-2 text-sm hover:bg-stone-50 dark:hover:bg-stone-700 transition-colors ${
                 index === highlightedIndex
-                  ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
-                  : 'text-gray-700 dark:text-gray-300'
+                  ? 'bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300'
+                  : 'text-stone-700 dark:text-stone-300'
               }`}
             >
               {suggestion}
@@ -177,7 +177,7 @@ function TagInput({ tags, onTagsChange, availableTags = [], placeholder = "Add t
       )}
 
       {/* Helper text */}
-      <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+      <div className="mt-1 text-xs text-stone-500 dark:text-stone-400">
         Press Enter, comma, or semicolon to add a tag. Use Backspace to remove the last tag.
       </div>
     </div>

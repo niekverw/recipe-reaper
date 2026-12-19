@@ -36,9 +36,9 @@ const variantStyles: Record<AlertVariant, { container: string; iconColor: string
     textColor: 'text-green-700 dark:text-green-200'
   },
   info: {
-    container: 'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800',
-    iconColor: 'text-blue-600 dark:text-blue-400',
-    textColor: 'text-blue-700 dark:text-blue-200'
+    container: 'bg-stone-900/[0.03] dark:bg-white/[0.04] border border-stone-200 dark:border-stone-800',
+    iconColor: 'text-stone-500 dark:text-stone-400',
+    textColor: 'text-stone-700 dark:text-stone-200'
   }
 }
 
@@ -66,7 +66,7 @@ export function AlertBanner({
 
   return (
     <div
-      className={`${variantStyle.container} rounded-lg ${isCompact ? 'px-3 py-2.5' : 'px-3 py-3'} ${className}`.trim()}
+      className={`${variantStyle.container} rounded-xl ${isCompact ? 'px-3 py-2.5' : 'px-4 py-3'} ${className}`.trim()}
       role={role}
       aria-live={ariaLive}
     >
@@ -74,12 +74,12 @@ export function AlertBanner({
         <Icon className={`flex-shrink-0 ${isCompact ? 'w-4 h-4 mt-0.5' : 'w-5 h-5 mt-0.5'} ${variantStyle.iconColor}`} />
         <div className="flex-1 min-w-0">
           {title && (
-            <p className={`font-semibold ${isCompact ? 'text-sm' : 'text-base'} ${variantStyle.textColor}`}>
+            <p className={`font-semibold text-sm ${variantStyle.textColor}`}>
               {title}
             </p>
           )}
           {description && (
-            <div className={`${variantStyle.textColor} ${isCompact ? 'text-xs mt-1' : 'text-base mt-1'} leading-relaxed first:mt-0`}>{description}</div>
+            <div className={`${variantStyle.textColor} ${isCompact ? 'text-xs mt-1' : 'text-sm mt-0.5'} leading-relaxed first:mt-0`}>{description}</div>
           )}
           {actions && (
             <div className="mt-2 flex flex-wrap gap-2 text-sm">
@@ -91,7 +91,7 @@ export function AlertBanner({
           <button
             type="button"
             onClick={onDismiss}
-            className={`${variantStyle.iconColor} hover:opacity-80 transition-opacity`}
+            className={`${variantStyle.iconColor} -m-1 rounded-md p-1 hover:opacity-80 transition-opacity`}
           >
             <span className="sr-only">{dismissLabel}</span>
             <XMarkIcon className={isCompact ? 'w-4 h-4' : 'w-5 h-5'} />

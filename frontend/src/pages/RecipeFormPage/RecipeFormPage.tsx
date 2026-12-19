@@ -21,6 +21,7 @@ import { RecipeFormData } from './types'
 import { BOOKMARKLET_HREF } from './constants/bookmarklet'
 import { useConfirm } from '../../components/ui/ConfirmDialog'
 import { useRecipeDraft } from './hooks/useRecipeDraft'
+import { Button, Spinner } from '../../components/ui/Button'
 
 function RecipeFormPage() {
   const navigate = useNavigate()
@@ -801,8 +802,8 @@ function RecipeFormPage() {
     return (
       <div className="px-4 py-8 max-w-3xl mx-auto">
         <div className="text-center py-20">
-          <div className="w-8 h-8 border-4 border-gray-300 border-t-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading recipe...</p>
+          <Spinner className="mx-auto mb-4 size-6 text-stone-400" />
+          <p className="text-stone-600 dark:text-stone-400">Loading recipe...</p>
         </div>
       </div>
     )
@@ -819,7 +820,7 @@ function RecipeFormPage() {
   const canShowFloatingActions = Boolean(user && isFormValid && !loading)
 
   return (
-    <div className="px-4 py-6 max-w-3xl mx-auto pb-20">
+    <div className="px-4 pt-6 sm:pt-10 max-w-3xl mx-auto pb-24">
       <LayoutHeader isEdit={isEdit} onBack={handleCancel} />
 
       {error && (
@@ -837,23 +838,19 @@ function RecipeFormPage() {
           isCompact
           actions={
             <div className="flex gap-2">
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={() => {
                   const draft = restoreDraft()
                   if (draft) setFormData(draft)
                 }}
-                className="min-h-9 rounded-md bg-blue-600 px-3 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 Restore
-              </button>
-              <button
-                type="button"
-                onClick={discardDraft}
-                className="min-h-9 rounded-md px-3 text-sm font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-200 dark:hover:bg-gray-700"
-              >
+              </Button>
+              <Button variant="ghost" size="sm" onClick={discardDraft}>
                 Discard
-              </button>
+              </Button>
             </div>
           }
         />

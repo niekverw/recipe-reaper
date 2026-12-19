@@ -1,4 +1,5 @@
 import { ArrowLeftIcon } from '@heroicons/react/24/outline'
+import { IconButton } from '../../../components/ui/Button'
 
 interface LayoutHeaderProps {
   isEdit: boolean
@@ -6,19 +7,13 @@ interface LayoutHeaderProps {
 }
 
 const LayoutHeader = ({ isEdit, onBack }: LayoutHeaderProps) => (
-  <div className="flex items-center gap-4 mb-6">
-    <button
-      onClick={onBack}
-      className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-      aria-label="Go back"
-    >
-      <ArrowLeftIcon className="w-5 h-5 text-gray-600 dark:text-gray-300" />
-    </button>
+  <div className="flex items-start gap-3 mb-8">
+    <IconButton icon={ArrowLeftIcon} label="Go back" onClick={onBack} className="-ml-2 mt-0.5" />
     <div>
-      <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+      <h1 className="text-title text-stone-900 dark:text-stone-50">
         {isEdit ? 'Edit Recipe' : 'Add New Recipe'}
       </h1>
-      <p className="text-sm text-gray-600 dark:text-gray-400">
+      <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
         {isEdit ? 'Update your recipe details' : 'Create and share your culinary masterpiece'}
       </p>
     </div>

@@ -18,7 +18,7 @@ function privacyLabel(r: Pick<Recipe, 'isPublic' | 'householdId'>) {
 export const RecipeMeta = memo(function RecipeMeta({ recipe, variant }: RecipeMetaProps) {
   const total = recipe.totalTimeMinutes || recipe.prepTimeMinutes
   const minutes = formatMinutes(total)
-  const row = 'flex items-center text-xs leading-4 tabular-nums text-gray-500 dark:text-gray-400'
+  const row = 'flex items-center text-xs leading-4 tabular-nums text-stone-500 dark:text-stone-400'
   const item = 'inline-flex items-center gap-1 whitespace-nowrap'
 
   if (variant === 'overlay') {
@@ -52,7 +52,7 @@ export const RecipeMeta = memo(function RecipeMeta({ recipe, variant }: RecipeMe
     )
   }
 
-  const dot = <span aria-hidden="true" className="text-gray-300 dark:text-gray-600">·</span>
+  const dot = <span aria-hidden="true" className="text-stone-300 dark:text-stone-600">·</span>
   return (
     <div className={`${row} gap-1.5 whitespace-nowrap`}>
       <span className={item}>

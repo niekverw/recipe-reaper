@@ -9,7 +9,6 @@ import AlertBanner from '../components/AlertBanner'
 import { useConfirm } from '../components/ui/ConfirmDialog'
 import {
   UserIcon,
-  Cog6ToothIcon,
   UserGroupIcon,
   ClipboardDocumentIcon,
   ArrowPathIcon,
@@ -22,6 +21,8 @@ import {
   LanguageIcon
 } from '@heroicons/react/24/outline'
 import { getRandomSettingsHumor } from '../utils/humor'
+import { buttonClass, Spinner } from '../components/ui/Button'
+import { FIELD, FIELD_H } from '../components/ui/fieldStyles'
 
 function SettingsPage() {
   const confirm = useConfirm()
@@ -230,23 +231,20 @@ function SettingsPage() {
     return (
       <div className="px-4 py-8 max-w-3xl mx-auto">
         <div className="text-center py-20">
-          <p className="text-gray-600 dark:text-gray-400">Please log in to access settings.</p>
+          <p className="text-stone-600 dark:text-stone-400">Please log in to access settings.</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="px-4 py-6 max-w-3xl mx-auto space-y-6">
+    <div className="px-4 pt-5 sm:pt-8 pb-8 max-w-3xl mx-auto space-y-6">
       {/* Header */}
-      <div className="text-center mb-8">
-        <div className="flex items-center justify-center gap-3 mb-4">
-          <Cog6ToothIcon className="w-8 h-8 text-blue-600 dark:text-blue-400" />
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-            Settings & Profile
-          </h1>
-        </div>
-        <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto italic">
+      <div className="mb-8 border-b border-stone-200 pb-5 dark:border-stone-800">
+        <h1 className="text-title text-stone-900 dark:text-stone-50">
+          Settings & Profile
+        </h1>
+        <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
           {getRandomSettingsHumor()}
         </p>
       </div>
@@ -270,30 +268,30 @@ function SettingsPage() {
       )}
 
       {/* Profile Section */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-        <div className="flex items-center gap-3 mb-6">
-          <UserIcon className="w-6 h-6 text-gray-600 dark:text-gray-400" />
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+      <div className="bg-surface rounded-xl border border-stone-200 dark:border-stone-800 p-5 sm:p-6">
+        <div className="flex items-center gap-2.5 mb-5">
+          <UserIcon className="w-5 h-5 text-stone-400" aria-hidden="true" />
+          <h2 className="text-heading text-stone-900 dark:text-stone-50">
             Profile Information
           </h2>
         </div>
 
         <div className="space-y-4">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-              <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+            <div className="w-16 h-16 bg-accent-100 dark:bg-accent-900 rounded-full flex items-center justify-center">
+              <span className="text-2xl font-bold text-accent-600 dark:text-accent-400">
                 {user.displayName.charAt(0).toUpperCase()}
               </span>
             </div>
             <div className="flex-1">
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+              <h3 className="text-lg font-medium text-stone-900 dark:text-stone-50">
                 {user.displayName}
               </h3>
-              <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+              <div className="flex items-center gap-2 text-stone-600 dark:text-stone-400">
                 <EnvelopeIcon className="w-4 h-4" />
                 <span className="text-sm">{user.email}</span>
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+              <p className="text-xs text-stone-500 dark:text-stone-500 mt-1">
                 Member since {new Date(user.createdAt).toLocaleDateString()}
               </p>
             </div>
@@ -302,24 +300,24 @@ function SettingsPage() {
       </div>
 
       {/* Language Preferences Section */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-        <div className="flex items-center gap-3 mb-6">
-          <LanguageIcon className="w-6 h-6 text-gray-600 dark:text-gray-400" />
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+      <div className="bg-surface rounded-xl border border-stone-200 dark:border-stone-800 p-5 sm:p-6">
+        <div className="flex items-center gap-2.5 mb-5">
+          <LanguageIcon className="w-5 h-5 text-stone-400" aria-hidden="true" />
+          <h2 className="text-heading text-stone-900 dark:text-stone-50">
             Language Preferences
           </h2>
         </div>
 
         <div className="space-y-4">
           <div>
-            <label htmlFor="translationLanguage" className="block text-sm font-medium text-gray-900 dark:text-white mb-2">
+            <label htmlFor="translationLanguage" className="block text-sm font-medium text-stone-900 dark:text-stone-50 mb-2">
               Default Translation Language
             </label>
               <select
                 id="translationLanguage"
                 value={translationLanguage}
                 onChange={(e) => setTranslationLanguage(e.target.value)}
-                className="w-full rounded-lg border border-gray-200/50 bg-white/80 px-3 py-2 text-gray-900 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none dark:border-white/10 dark:bg-white/5 dark:text-gray-100 dark:focus:border-blue-400"
+                className={`${FIELD} ${FIELD_H}`}
               >
               <option value="">No Translation (Keep Original Language)</option>
               {SUPPORTED_LANGUAGES.map((lang) => (
@@ -328,11 +326,11 @@ function SettingsPage() {
                 </option>
               ))}
             </select>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
+            <p className="text-sm text-stone-600 dark:text-stone-400 mt-2">
               Set your preferred language for imported recipes. When you import recipes from URLs, text, or images, they will be automatically translated to this language. You can override this setting for individual imports.
             </p>
             {translationLanguage && (
-              <p className="text-sm text-blue-600 dark:text-blue-400 mt-1">
+              <p className="text-sm text-accent-600 dark:text-accent-400 mt-1">
                 <strong>Current setting:</strong> Recipes will be translated to {getLanguageName(translationLanguage)}
               </p>
             )}
@@ -341,11 +339,11 @@ function SettingsPage() {
           <button
             onClick={handleSaveTranslationPreference}
             disabled={isSavingLanguage}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white text-sm font-medium rounded-lg transition-colors"
+            className={buttonClass({ variant: 'primary' })}
           >
             {isSavingLanguage ? (
               <>
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <Spinner className="size-4" />
                 Saving...
               </>
             ) : (
@@ -359,10 +357,10 @@ function SettingsPage() {
       </div>
 
       {/* Household Management Section */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-        <div className="flex items-center gap-3 mb-6">
-          <UserGroupIcon className="w-6 h-6 text-gray-600 dark:text-gray-400" />
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+      <div className="bg-surface rounded-xl border border-stone-200 dark:border-stone-800 p-5 sm:p-6">
+        <div className="flex items-center gap-2.5 mb-5">
+          <UserGroupIcon className="w-5 h-5 text-stone-400" aria-hidden="true" />
+          <h2 className="text-heading text-stone-900 dark:text-stone-50">
             Household Management
           </h2>
         </div>
@@ -373,45 +371,45 @@ function SettingsPage() {
             {/* Current Household Info */}
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+                <h3 className="text-lg font-medium text-stone-900 dark:text-stone-50">
                   {household.name}
                 </h3>
-                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                <div className="flex items-center gap-2 text-sm text-stone-600 dark:text-stone-400">
                   <UserGroupIcon className="w-4 h-4" />
                   {householdData?.members?.length || 0} members
                 </div>
               </div>
 
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+              <p className="text-sm text-stone-600 dark:text-stone-400 mb-4">
                 Created {new Date(household.createdAt).toLocaleDateString()}
               </p>
 
               {/* Members List */}
               {householdData?.members && householdData.members.length > 0 && (
                 <div>
-                  <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-3">
+                  <h4 className="text-sm font-medium text-stone-900 dark:text-stone-50 mb-3">
                     Members:
                   </h4>
                   <div className="grid gap-3">
                     {householdData.members.map((member) => (
                       <div
                         key={member.id}
-                        className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg"
+                        className="flex items-center gap-3 p-3 bg-stone-900/[0.03] dark:bg-white/[0.04] rounded-lg"
                       >
-                        <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-                          <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                        <div className="w-8 h-8 bg-accent-100 dark:bg-accent-900 rounded-full flex items-center justify-center">
+                          <span className="text-sm font-medium text-accent-600 dark:text-accent-400">
                             {member.displayName.charAt(0).toUpperCase()}
                           </span>
                         </div>
                         <div className="flex-1">
-                          <p className="text-sm font-medium text-gray-900 dark:text-white">
+                          <p className="text-sm font-medium text-stone-900 dark:text-stone-50">
                             {member.displayName}
                           </p>
-                          <p className="text-xs text-gray-600 dark:text-gray-400">
+                          <p className="text-xs text-stone-600 dark:text-stone-400">
                             {member.email}
                           </p>
                         </div>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                        <p className="text-xs text-stone-500 dark:text-stone-400">
                           Joined {new Date(member.joinedAt).toLocaleDateString()}
                         </p>
                       </div>
@@ -423,27 +421,27 @@ function SettingsPage() {
 
             {/* Invite Code Section */}
             {householdData?.inviteCode && (
-              <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800 p-4">
+              <div className="rounded-lg border border-stone-200 p-4 dark:border-stone-800">
                 <div className="flex items-center gap-2 mb-3">
-                  <UserPlusIcon className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                  <h4 className="font-medium text-blue-900 dark:text-blue-100">
+                  <UserPlusIcon className="w-5 h-5 text-accent-600 dark:text-accent-400" />
+                  <h4 className="font-medium text-stone-900 dark:text-stone-50">
                     Invite New Members
                   </h4>
                 </div>
 
-                <p className="text-sm text-blue-700 dark:text-blue-300 mb-3">
+                <p className="text-sm text-stone-600 dark:text-stone-400 mb-3">
                   Share this invite code with family members:
                 </p>
 
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="flex-1 bg-white dark:bg-blue-900/50 border border-blue-300 dark:border-blue-600 rounded-lg p-2">
-                    <code className="text-sm font-mono text-blue-900 dark:text-blue-100">
+                  <div className="flex h-9 flex-1 items-center rounded-lg bg-stone-900/[0.04] px-3 dark:bg-white/[0.05]">
+                    <code className="font-mono text-sm tracking-wider text-stone-900 dark:text-stone-50">
                       {householdData.inviteCode}
                     </code>
                   </div>
                   <button
                     onClick={copyInviteCode}
-                    className="inline-flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors"
+                    className={buttonClass({ variant: 'primary' })}
                   >
                     {codeCopied ? (
                       <>
@@ -462,11 +460,11 @@ function SettingsPage() {
                 <button
                   onClick={handleRegenerateInviteCode}
                   disabled={regeneratingCode}
-                  className="inline-flex items-center gap-2 px-3 py-2 bg-blue-100 dark:bg-blue-800/30 hover:bg-blue-200 dark:hover:bg-blue-800/50 text-blue-700 dark:text-blue-300 text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
+                  className={buttonClass({ variant: 'secondary' })}
                 >
                   {regeneratingCode ? (
                     <>
-                      <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                      <Spinner className="size-4" />
                       Regenerating...
                     </>
                   ) : (
@@ -480,7 +478,7 @@ function SettingsPage() {
             )}
 
             {/* Leave Household */}
-            <div className="bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800 p-4">
+            <div className="rounded-lg border border-red-200 p-4 dark:border-red-900/60">
               <h4 className="font-medium text-red-900 dark:text-red-100 mb-2">
                 Leave Household
               </h4>
@@ -490,11 +488,11 @@ function SettingsPage() {
               <button
                 onClick={handleLeaveHousehold}
                 disabled={loading}
-                className="inline-flex items-center gap-2 px-3 py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white text-sm font-medium rounded-lg transition-colors"
+                className={buttonClass({ variant: 'destructive' })}
               >
                 {loading ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <Spinner className="size-4" />
                     Leaving...
                   </>
                 ) : (
@@ -510,25 +508,25 @@ function SettingsPage() {
           /* No Household - Create or Join */
           <div className="space-y-6">
             <div className="text-center py-6">
-              <UserGroupIcon className="w-12 h-12 text-gray-400 dark:text-gray-600 mx-auto mb-3" />
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+              <UserGroupIcon className="w-12 h-12 text-stone-400 dark:text-stone-600 mx-auto mb-3" />
+              <h3 className="text-lg font-medium text-stone-900 dark:text-stone-50 mb-2">
                 No Household Yet
               </h3>
-              <p className="text-gray-600 dark:text-gray-400 mb-4">
+              <p className="text-stone-600 dark:text-stone-400 mb-4">
                 Create a household for your family or join an existing one.
               </p>
             </div>
 
             {/* Create Household */}
-            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+            <div className="border border-stone-200 dark:border-stone-700 rounded-lg p-4">
               <div className="flex items-center justify-between mb-3">
-                <h4 className="font-medium text-gray-900 dark:text-white">
+                <h4 className="font-medium text-stone-900 dark:text-stone-50">
                   Create New Household
                 </h4>
                 {!showCreateForm && (
                   <button
                     onClick={() => setShowCreateForm(true)}
-                    className="inline-flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors"
+                    className={buttonClass({ variant: 'primary' })}
                   >
                     <HomeIcon className="w-4 h-4" />
                     Create
@@ -543,7 +541,7 @@ function SettingsPage() {
                     value={createForm.name}
                     onChange={(e) => setCreateForm({ name: e.target.value })}
                     placeholder="Household name (e.g., The Smith Family)"
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-lg bg-surface text-stone-900 dark:text-stone-50 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600 dark:focus:ring-accent-400/25 dark:focus:border-accent-400 transition-colors"
                     required
                     autoComplete="off"
                     autoCapitalize="words"
@@ -554,11 +552,11 @@ function SettingsPage() {
                     <button
                       type="submit"
                       disabled={loading || !createForm.name.trim()}
-                      className="inline-flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white text-sm font-medium rounded-lg transition-colors"
+                      className={buttonClass({ variant: 'primary' })}
                     >
                       {loading ? (
                         <>
-                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                          <Spinner className="size-4" />
                           Creating...
                         </>
                       ) : (
@@ -574,7 +572,7 @@ function SettingsPage() {
                         setShowCreateForm(false)
                         setCreateForm({ name: '' })
                       }}
-                      className="px-3 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                      className={buttonClass({ variant: 'ghost' })}
                     >
                       Cancel
                     </button>
@@ -583,22 +581,22 @@ function SettingsPage() {
               )}
 
               {!showCreateForm && (
-                <p className="text-sm text-gray-600 dark:text-gray-400">
+                <p className="text-sm text-stone-600 dark:text-stone-400">
                   Start a new household to share recipes with your family.
                 </p>
               )}
             </div>
 
             {/* Join Household */}
-            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+            <div className="border border-stone-200 dark:border-stone-700 rounded-lg p-4">
               <div className="flex items-center justify-between mb-3">
-                <h4 className="font-medium text-gray-900 dark:text-white">
+                <h4 className="font-medium text-stone-900 dark:text-stone-50">
                   Join Existing Household
                 </h4>
                 {!showJoinForm && (
                   <button
                     onClick={() => setShowJoinForm(true)}
-                    className="inline-flex items-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors"
+                    className={buttonClass({ variant: 'primary' })}
                   >
                     <UserPlusIcon className="w-4 h-4" />
                     Join
@@ -613,7 +611,7 @@ function SettingsPage() {
                     value={joinForm.inviteCode}
                     onChange={(e) => setJoinForm({ inviteCode: e.target.value })}
                     placeholder="Enter invite code"
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono"
+                    className="w-full px-3 py-2 border border-stone-300 dark:border-stone-700 rounded-lg bg-surface text-stone-900 dark:text-stone-50 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600 dark:focus:ring-accent-400/25 dark:focus:border-accent-400 transition-colors font-mono"
                     required
                     autoComplete="off"
                     autoCapitalize="none"
@@ -624,11 +622,11 @@ function SettingsPage() {
                     <button
                       type="submit"
                       disabled={loading || !joinForm.inviteCode.trim()}
-                      className="inline-flex items-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white text-sm font-medium rounded-lg transition-colors"
+                      className={buttonClass({ variant: 'primary' })}
                     >
                       {loading ? (
                         <>
-                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                          <Spinner className="size-4" />
                           Joining...
                         </>
                       ) : (
@@ -644,7 +642,7 @@ function SettingsPage() {
                         setShowJoinForm(false)
                         setJoinForm({ inviteCode: '' })
                       }}
-                      className="px-3 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                      className={buttonClass({ variant: 'ghost' })}
                     >
                       Cancel
                     </button>
@@ -653,7 +651,7 @@ function SettingsPage() {
               )}
 
               {!showJoinForm && (
-                <p className="text-sm text-gray-600 dark:text-gray-400">
+                <p className="text-sm text-stone-600 dark:text-stone-400">
                   Have an invite code? Use it to join a family household.
                 </p>
               )}
@@ -663,10 +661,10 @@ function SettingsPage() {
       </div>
 
       {/* Account Actions */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <div className="bg-surface rounded-xl border border-stone-200 dark:border-stone-800 p-5 sm:p-6">
         <div className="flex items-center gap-3 mb-4">
-          <ArrowRightOnRectangleIcon className="w-6 h-6 text-gray-600 dark:text-gray-400" />
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+          <ArrowRightOnRectangleIcon className="w-5 h-5 text-stone-400" aria-hidden="true" />
+          <h2 className="text-heading text-stone-900 dark:text-stone-50">
             Account Actions
           </h2>
         </div>
@@ -676,7 +674,7 @@ function SettingsPage() {
           {user.googleId && (
             <button
               onClick={handleChangeGoogleAccount}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors"
+              className={buttonClass({ variant: 'primary' })}
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path
@@ -703,7 +701,7 @@ function SettingsPage() {
           {/* Sign Out */}
           <button
             onClick={handleLogout}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium rounded-lg transition-colors"
+            className={buttonClass({ variant: 'secondary' })}
           >
             <ArrowRightOnRectangleIcon className="w-4 h-4" />
             Sign Out
@@ -712,11 +710,11 @@ function SettingsPage() {
       </div>
 
       {/* Footer Link */}
-      <p className="text-sm text-gray-500 dark:text-gray-400 italic flex flex-wrap items-center justify-center gap-2 pb-4">
+      <p className="text-sm text-stone-500 dark:text-stone-400 flex flex-wrap items-center justify-center gap-2 border-t border-stone-200 pt-6 pb-4 dark:border-stone-800">
         <span aria-hidden="true">•</span>
         <Link
           to="/about"
-          className="font-medium text-violet-600 hover:text-violet-800 dark:text-violet-300 dark:hover:text-violet-100 not-italic"
+          className="font-medium text-accent-700 underline decoration-accent-300 underline-offset-4 hover:decoration-accent-600 dark:text-accent-300 dark:decoration-accent-700"
         >
           About Recipe Reaper & Bookmarklet
         </Link>
