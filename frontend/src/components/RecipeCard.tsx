@@ -64,11 +64,10 @@ export const RecipeCard = memo(function RecipeCard({
   const { ref: titleRef, lines: titleLines } = useTitleLines(layout === 'grid')
   const fetchPriority = prioritize ? 'high' : 'auto'
   const copy = onCopy ? () => onCopy(recipe) : undefined
-  // Friends tab: @username; feed: @username · Household
-  const ownerName = recipe.ownerUsername ?? recipe.authorUsername
-  const owner = ownerName && (
+  // Only feed cards say who added the recipe: @username · Household
+  const owner = recipe.authorUsername && (
     <p className="mt-1.5 truncate text-xs leading-4 text-stone-500 dark:text-stone-400">
-      @{ownerName}{recipe.authorHouseholdName && ` · ${recipe.authorHouseholdName}`}
+      @{recipe.authorUsername}{recipe.authorHouseholdName && ` · ${recipe.authorHouseholdName}`}
     </p>
   )
 

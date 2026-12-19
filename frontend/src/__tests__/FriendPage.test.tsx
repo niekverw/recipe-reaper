@@ -61,6 +61,8 @@ describe('FriendPage', () => {
     renderPage()
     expect(await screen.findByRole('heading', { name: 'The Smiths' })).toBeInTheDocument()
     expect(screen.getByText('@ann, @bob')).toBeInTheDocument()
+    // The only @names are the household's members; the recipe card has none
+    expect(screen.getAllByText(/@/)).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Lasagna' })).toHaveAttribute('href', '/recipe/r1')
     expect(recipesMock).toHaveBeenCalledWith('h2', 24, 0)
     expect(screen.getByRole('link', { name: 'Friends' })).toHaveAttribute('href', '/social?tab=friends')

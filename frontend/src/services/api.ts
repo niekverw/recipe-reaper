@@ -69,8 +69,6 @@ export interface Recipe {
   /** Detail view of a friend's recipe: "by @username · Household" */
   authorUsername?: string
   authorHouseholdName?: string
-  /** Friends tab tiles: @username of the owner */
-  ownerUsername?: string
   /** Feed items: why the recipe is in the feed, and its latest two comments (oldest first); commentCount is the total */
   lastActivityAt?: string
   lastActivityType?: 'recipe' | 'comment'

@@ -37,7 +37,6 @@ interface RecipeRow {
   copied_from?: string | null
   copied_from_name?: string | null  // joined in findById
   copied_from_username?: string | null  // joined in findById
-  owner_username?: string | null  // friends-scope summaries only
   saved_recipe_id?: string | null  // summaries for a signed-in viewer
   author_username?: string | null  // feed summaries only, with the next three
   author_household_name?: string | null
@@ -142,7 +141,6 @@ function rowToSummary(row: RecipeRow, currentUserId?: string, currentHouseholdId
     visibility: row.visibility,
     userId: row.user_id || undefined,
     householdId: row.household_id || undefined,
-    ownerUsername: row.owner_username || undefined,
     authorUsername: row.author_username || undefined,
     authorHouseholdName: row.author_household_name || undefined,
     lastActivityAt: row.last_activity_at ? new Date(row.last_activity_at).toISOString() : undefined,
@@ -294,9 +292,6 @@ export const recipeModel = {
     const columns = summary ? SUMMARY_COLUMNS : 'recipes.*'
     let selectClause = `SELECT ${columns}`
     const pageParams = [...params]
-    if (summary && filters.scope === 'friends') {
-      selectClause += ', (SELECT username FROM users WHERE users.id = recipes.user_id) AS owner_username'
-    }
     // Feed: author, and the time and kind of the latest activity (recipe added or latest comment; edits do not count)
     const feed = summary && filters.scope === 'feed'
     if (feed) {

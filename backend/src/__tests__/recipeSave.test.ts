@@ -94,7 +94,7 @@ describe('recipe tabs and save', () => {
       expect(names(res)).not.toContain(priv.name)
       expect(names(res)).not.toContain(strangerPub.name)
       expect(res.body.total).toBe(2)
-      expect(res.body.recipes.every((r: any) => r.ownerUsername === 'sv-owner' && r.canEdit === false)).toBe(true)
+      expect(res.body.recipes.every((r: any) => r.canEdit === false && !('ownerUsername' in r))).toBe(true)
     })
 
     it('a pending friend, a stranger, a household-less user and a signed-out visitor get an empty list', async () => {
@@ -108,15 +108,13 @@ describe('recipe tabs and save', () => {
       expect(names(await get('/api/recipes?scope=friends', 'owner'))).toEqual([])
     })
 
-    it('search, tags and the tag list stay inside the scope; ownerUsername only appears in friends scope', async () => {
+    it('search, tags and the tag list stay inside the scope', async () => {
       expect(names(await get(`/api/recipes?scope=friends&search=${encodeURIComponent(fr.name)}`, 'friend'))).toEqual([fr.name])
       expect(names(await get('/api/recipes?scope=friends&tags=svtagfriends', 'friend'))).toEqual([fr.name])
       const tags = (await get('/api/recipes/tags?scope=friends', 'friend')).body.tags.map((t: string) => t.toLowerCase())
       expect(tags).toEqual(expect.arrayContaining(['svtagfriends', 'svtagpublic']))
       expect(tags).not.toContain('svtaghousehold')
       expect((await get('/api/recipes/tags?scope=friends', 'pending')).body.tags).toEqual([])
-      const pubList = await get('/api/recipes?scope=public&fields=summary', 'friend')
-      expect(pubList.body.recipes.every((r: any) => r.ownerUsername === undefined)).toBe(true)
     })
 
     it('unfriending empties the tab at once', async () => {

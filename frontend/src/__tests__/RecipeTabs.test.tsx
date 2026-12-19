@@ -103,11 +103,12 @@ describe('recipe tabs', () => {
     expect(lastParams().mine).toBe(false)
   })
 
-  it('shows the owner on Friends tiles', () => {
+  it('shows no username on Friends tiles', () => {
     s.friends = [{ id: 'h2' }]
-    s.recipes = [tile({ ownerUsername: 'ann' })]
+    s.recipes = [tile()]
     renderAt('/?scope=friends')
-    expect(screen.getByText('@ann')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Soup' })).toBeInTheDocument()
+    expect(screen.queryByText(/@/)).not.toBeInTheDocument()
   })
 
   it('the Recipes link in the navigation stays highlighted on every tab', () => {

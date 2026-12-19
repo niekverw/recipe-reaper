@@ -45,7 +45,6 @@ export interface Recipe {
   commentCount?: number // detail view: only with canComment
   authorUsername?: string // detail view (housemates and friends only, not the owner) and feed items
   authorHouseholdName?: string // feed items only
-  ownerUsername?: string // friends-scope list tiles only
   // Feed items only (with authorUsername, authorHouseholdName and commentCount)
   lastActivityAt?: string
   lastActivityType?: 'recipe' | 'comment'
