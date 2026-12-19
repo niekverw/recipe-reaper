@@ -97,7 +97,7 @@ describe('RecipeDetailPage - Instruction numbering', () => {
     expect(secondStepButton.textContent).not.toContain('2. Let rest')
   })
 
-  it('keeps numeric prefixes when steps are not uniformly numbered', async () => {
+  it('strips numeric prefixes even when steps are not uniformly numbered', async () => {
     const partiallyNumberedRecipe = createMockRecipe({
       instructions: ['1. Combine ingredients', 'Bake until golden']
     })
@@ -108,7 +108,20 @@ describe('RecipeDetailPage - Instruction numbering', () => {
 
     expect(await screen.findByText('Test Recipe')).toBeInTheDocument()
 
-    expect(await screen.findByText('1. Combine ingredients')).toBeInTheDocument()
+    expect(await screen.findByText('Combine ingredients')).toBeInTheDocument()
     expect(await screen.findByText('Bake until golden')).toBeInTheDocument()
+  })
+})
+
+describe('RecipeDetailPage mixed numbered steps', () => {
+  it('strips markers per step even when some steps are unnumbered, and skips headers in numbering', async () => {
+    mockGetRecipe.mockResolvedValue(createMockRecipe({
+      instructions: ['*Dry*', '1. Preheat oven', '*Bake*', '2. Bake it', 'Do ahead: chill']
+    }))
+    renderRecipeDetailPage()
+    expect(await screen.findByText('Preheat oven')).toBeInTheDocument()
+    expect(screen.getByText('Bake it')).toBeInTheDocument()
+    expect(screen.queryByText(/^1\. Preheat/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^2\. Bake/)).not.toBeInTheDocument()
   })
 })

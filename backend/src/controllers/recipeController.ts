@@ -17,6 +17,7 @@ import {
   buildRecipeTextFromScrape,
   parseImageUrl
 } from '../utils/recipeHelpers'
+import { normalizeInstructions } from '../utils/instructionNormalizer'
 
 const isAiRateLimit = (error: Error): boolean =>
   error instanceof AiRateLimitError || /rate limit|quota/i.test(error.message)
@@ -298,7 +299,7 @@ export const recipeController = {
 
       // Transform scraped data to our format
       // Instructions may come as string or array; normalize to array of steps
-      const instructions = normalizeArray(scrapedData.instructions)
+      const instructions = normalizeInstructions(normalizeArray(scrapedData.instructions))
 
       // Process external image URL - download and optimize it locally
       let imageData: any = {}

@@ -28,6 +28,7 @@ import { getRandomLoadingHumor } from '../utils/humor'
 import TextWithHeaders from '../components/TextWithHeaders'
 import AlertBanner from '../components/AlertBanner'
 import { TextHeaderParser } from '../utils/textHeaderParser'
+import { stripStepMarker } from '../utils/instructionNormalizer'
 import ResponsiveImage from '../components/ResponsiveImage'
 import { useQueryClient } from '@tanstack/react-query'
 import { scaleIngredient } from '../utils/scaleIngredient'
@@ -588,10 +589,6 @@ function RecipeDetailPage() {
     }
   }
 
-  const numberedStepPattern = /^\s*\d+[.)]?\s*/
-  const nonHeaderInstructions = recipe?.instructions.filter(instruction => !TextHeaderParser.isPureHeader(instruction)) ?? []
-  const shouldStripInstructionNumbers = nonHeaderInstructions.length > 0 && nonHeaderInstructions.every(instruction => numberedStepPattern.test(instruction))
-
   const scrollToSection = (ref: React.RefObject<HTMLDivElement | null>) => {
     if (ref.current) {
       const offset = 80 // Offset for top bar
@@ -908,9 +905,7 @@ function RecipeDetailPage() {
                 .filter(inst => !TextHeaderParser.isPureHeader(inst))
                 .length + 1
 
-              const displayInstruction = shouldStripInstructionNumbers
-                ? instruction.replace(numberedStepPattern, '').trimStart()
-                : instruction
+              const displayInstruction = stripStepMarker(instruction)
 
               return (
                 <InstructionStep
