@@ -14,8 +14,6 @@ dist/
 frontend/dist/
 frontend/dist-e2e/
 
-# Vite environment helper
-vite-env.d.ts
 
 # Logs
 npm-debug.log*
