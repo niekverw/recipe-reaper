@@ -59,7 +59,11 @@ export function useRecipes(params: UseRecipesParams): UseRecipesResult {
   })
 
   const { data, fetchNextPage, refetch } = query
-  const recipes = useMemo(() => data?.pages.flatMap(p => p.recipes) ?? [], [data])
+  // offset paging can return the same recipe twice when items shift between page fetches
+  const recipes = useMemo(() => {
+    const seen = new Set<string>()
+    return (data?.pages.flatMap(p => p.recipes) ?? []).filter(r => !seen.has(r.id) && !!seen.add(r.id))
+  }, [data])
   const total = data?.pages[data.pages.length - 1]?.total ?? 0
 
   return {
