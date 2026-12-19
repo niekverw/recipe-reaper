@@ -180,6 +180,118 @@ def _bs4_text(soup):
     return '\n\n'.join(lines) or None
 
 
+FAQ_ITEM = re.compile(r'(accordion|faq|qa)[-_]?item(?!container)|^AccordionItemWrapper|faq[-_]?(entry|question-wrap)', re.I)
+FAQ_LABEL = re.compile(r'label|title|question|header|summary|trigger|heading', re.I)
+FAQ_CONTENT = re.compile(r'content|panel|body|answer|collapse', re.I)
+FAQ_HEADING = re.compile(r'^(?:#+\s*)?[\w’\'& -]{0,40}\b(?:faqs?|frequently asked questions)\b\W*$', re.I)
+
+
+def _clean_text(el):
+    t = re.sub(r'\s+', ' ', el.get_text(' ', strip=True)).strip()
+    return re.sub(r'\s+([.,;:!?)\]’”])', r'\1', t)
+
+
+def _faq_from_jsonld(node, out):
+    """Collect (question, answer) pairs from JSON-LD FAQPage / Question nodes."""
+    if isinstance(node, list):
+        for v in node:
+            _faq_from_jsonld(v, out)
+    elif isinstance(node, dict):
+        types = node.get('@type')
+        types = types if isinstance(types, list) else [types]
+        if 'Question' in types:
+            q = node.get('name')
+            a = node.get('acceptedAnswer')
+            a = a[0] if isinstance(a, list) and a else a
+            a = a.get('text') if isinstance(a, dict) else None
+            if isinstance(q, str) and isinstance(a, str):
+                from bs4 import BeautifulSoup
+                a = _clean_text(BeautifulSoup(a, 'html.parser'))
+                if q.strip() and a:
+                    out.append((q.strip(), a))
+            return
+        for v in node.values():
+            if isinstance(v, (dict, list)):
+                _faq_from_jsonld(v, out)
+
+
+def _class_str(el):
+    attrs = getattr(el, 'attrs', None) or {}
+    return ' '.join(list(attrs.get('class') or []) + [str(attrs.get('id') or '')])
+
+
+def _faq_from_html(soup):
+    """Collect (question, answer) pairs from <details> and accordion/FAQ markup."""
+    pairs = []
+    for d in soup.find_all('details'):
+        s = d.find('summary')
+        if not s:
+            continue
+        q = _clean_text(s)
+        s.extract()
+        a = '\n'.join(_clean_text(p) for p in d.find_all(['p', 'li']) if _clean_text(p)) or _clean_text(d)
+        pairs.append((q, a))
+    for item in soup.find_all(lambda el: el.name in ('div', 'li', 'section') and FAQ_ITEM.search(_class_str(el))):
+        label = item.find(lambda el: el.name != 'button' and FAQ_LABEL.search(_class_str(el)))
+        content = item.find(lambda el: FAQ_CONTENT.search(_class_str(el)) and el is not label)
+        if not label or not content:
+            continue
+        q = _clean_text(label)
+        # Accordions are also used for video embeds and "more recipes" carousels: require a question
+        if not q.endswith('?') and not re.search(r'faq', _class_str(item), re.I):
+            continue
+        paras = [_clean_text(p) for p in content.find_all(['p', 'li'])]
+        a = '\n'.join(p for p in paras if p) or _clean_text(content)
+        pairs.append((q, a))
+    return pairs
+
+
+def extract_faq(soup):
+    """Return the page's FAQ as [(question, answer)], deduplicated; empty if none."""
+    pairs = []
+    try:
+        for tag in soup.find_all('script', type='application/ld+json'):
+            try:
+                _faq_from_jsonld(json.loads(tag.string or tag.get_text()), pairs)
+            except Exception:
+                continue
+        if not pairs:
+            pairs = _faq_from_html(soup)
+    except Exception:
+        return []
+    seen, out = set(), []
+    for q, a in pairs:
+        a = re.sub(r'\s*\b(?:read|see|learn) more\s*:?\s*$', '', a, flags=re.I).strip()
+        if not q or not a or len(q) > 200 or len(a) < 20:
+            continue
+        k = _normalize(q)
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append((q, a))
+    return out
+
+
+def _with_faq(text, faq):
+    """Insert FAQ entries missing from text: after an 'FAQs' heading line if present, else at the end."""
+    if not text or not faq:
+        return text
+    norm = _normalize(text)
+    missing = [(q, a) for q, a in faq if _normalize(a)[:200] not in norm]
+    if not missing:
+        return text
+    block = []
+    for q, a in missing:
+        block += ['## ' + q, '', a, '']
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if FAQ_HEADING.match(line.strip()):
+            # Keep the heading as a plain line: a header directly followed by a header gets dropped
+            heading = re.sub(r'^#+\s*', '', line.strip())
+            return '\n'.join(lines[:i] + ['', heading, ''] + block + lines[i + 1:])
+    return text.rstrip() + '\n\nFAQs\n\n' + '\n'.join(block)
+
+
 def _find_why_label(soup):
     """Text of a 'Why This Works' / 'Why It Works' label element, if the page has one."""
     try:
@@ -197,17 +309,19 @@ def extract_page_text(html, ingredients, instructions):
     try:
         soup = None
         why_label = None
+        faq = []
         try:
             from bs4 import BeautifulSoup
             soup = BeautifulSoup(html, 'html.parser')
             why_label = _find_why_label(soup)
+            faq = extract_faq(BeautifulSoup(html, 'html.parser'))
             for tag in soup.find_all('script', type='application/ld+json'):
                 try:
                     found = _find_article_body(json.loads(tag.string or tag.get_text()))
                 except Exception:
                     continue
                 if found:
-                    r = _postprocess(found, ingredients, instructions, why_label)
+                    r = _postprocess(_with_faq(found, faq), ingredients, instructions, why_label)
                     if r:
                         return r
                     break
@@ -220,7 +334,7 @@ def extract_page_text(html, ingredients, instructions):
             nonlocal best
             if not text:
                 return False
-            r = _postprocess(text, ingredients, instructions, why_label)
+            r = _postprocess(_with_faq(text, faq), ingredients, instructions, why_label)
             if r and (best is None or len(r) > len(best)):
                 best = r
             return bool(best) and len(best) >= MIN_PAGE_TEXT
