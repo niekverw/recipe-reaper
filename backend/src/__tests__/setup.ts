@@ -28,8 +28,8 @@ beforeAll(async () => {
     // Create a test user for API tests
     try {
       await db.run(`
-        INSERT INTO users (id, email, password_hash, display_name, google_id, household_id)
-        VALUES ('test-user-id', 'test@example.com', 'dummy-hash', 'Test User', 'test-google-id', 'test-household-id')
+        INSERT INTO users (id, email, password_hash, display_name, google_id, household_id, username)
+        VALUES ('test-user-id', 'test@example.com', 'dummy-hash', 'Test User', 'test-google-id', 'test-household-id', 'test-user')
         ON CONFLICT (id) DO NOTHING
       `)
     } catch (error) {

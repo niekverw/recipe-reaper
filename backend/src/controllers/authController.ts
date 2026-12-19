@@ -39,7 +39,7 @@ export const authController = {
           logger.error('Auto-login failed after registration:', err)
           return res.status(201).json({
             message: 'User created successfully. Please log in.',
-            user: { id: user.id, email: user.email, displayName: user.displayName }
+            user: { id: user.id, email: user.email, displayName: user.displayName, username: user.username }
           })
         }
 

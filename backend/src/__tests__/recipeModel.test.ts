@@ -11,8 +11,8 @@ describe('Recipe Model Tests', () => {
     // Ensure test user exists
     try {
       await db.run(`
-        INSERT INTO users (id, email, password_hash, display_name, google_id)
-        VALUES ('test-user-id', 'test@example.com', 'dummy-hash', 'Test User', 'test-google-id')
+        INSERT INTO users (id, email, password_hash, display_name, google_id, username)
+        VALUES ('test-user-id', 'test@example.com', 'dummy-hash', 'Test User', 'test-google-id', 'test-user')
         ON CONFLICT (id) DO NOTHING
       `)
     } catch (error) {

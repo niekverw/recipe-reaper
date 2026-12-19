@@ -2,6 +2,42 @@ import { randomUUID } from 'crypto'
 import bcrypt from 'bcryptjs'
 import { PostgreSQLDatabase } from './database-pg'
 import { User, CreateUserRequest, UserRow } from '../types/user'
+import { generateUsername, generateFallbackUsername, normalizeUsername } from '../utils/usernameGenerator'
+
+export const USERNAME_INDEX = 'idx_users_username_lower'
+const MAX_USERNAME_ATTEMPTS = 10
+// After this many themed collisions switch to random-hex names
+const THEMED_ATTEMPTS = 5
+
+export class UsernameTakenError extends Error {
+  constructor() {
+    super('That username is already taken')
+    this.name = 'UsernameTakenError'
+  }
+}
+
+/** True for a unique violation on the username index (not e.g. a duplicate email). */
+export function isUsernameConflict(error: unknown): boolean {
+  const e = error as { code?: string; constraint?: string } | null
+  return !!e && e.code === '23505' && e.constraint === USERNAME_INDEX
+}
+
+/**
+ * Run `insert` with a generated username, retrying with a new one when the username index
+ * rejects it (another signup grabbed it first). Other errors, e.g. duplicate email, propagate.
+ */
+async function insertWithGeneratedUsername(insert: (username: string) => Promise<void>): Promise<string> {
+  for (let attempt = 0; attempt < MAX_USERNAME_ATTEMPTS; attempt++) {
+    const username = attempt < THEMED_ATTEMPTS ? generateUsername() : generateFallbackUsername()
+    try {
+      await insert(username)
+      return username
+    } catch (error) {
+      if (!isUsernameConflict(error)) throw error
+    }
+  }
+  throw new Error('Could not generate a unique username')
+}
 
 export const userModel = {
   async findById(id: string): Promise<UserRow | null> {
@@ -27,29 +63,67 @@ export const userModel = {
 
     const sql = `
       INSERT INTO users (
-        id, email, password_hash, display_name, created_at, updated_at
-      ) VALUES ($1, $2, $3, $4, $5, $6)
+        id, email, password_hash, display_name, username, created_at, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7)
     `
 
-    const params = [
+    const username = await insertWithGeneratedUsername(username => db.run(sql, [
       id,
       data.email.toLowerCase().trim(),
       passwordHash,
       data.displayName.trim(),
+      username,
       now,
       now
-    ]
-
-    await db.run(sql, params)
+    ]))
 
     return {
       id,
       email: data.email.toLowerCase().trim(),
       displayName: data.displayName.trim(),
+      username,
       hasPassword: true,
       defaultTranslationLanguage: undefined,
       createdAt: now,
       updatedAt: now
+    }
+  },
+
+  /** True if another user already has this name (case-insensitive). */
+  async usernameTaken(username: string, exceptUserId?: string): Promise<boolean> {
+    const db = PostgreSQLDatabase.getInstance()
+    const row = await db.get(
+      'SELECT 1 AS taken FROM users WHERE lower(username) = $1 AND id <> $2',
+      [normalizeUsername(username), exceptUserId ?? '']
+    )
+    return !!row
+  },
+
+  /** A generated handle nobody has right now (a race is still possible, writers handle 23505). */
+  async suggestUsername(): Promise<string> {
+    for (let i = 0; i < MAX_USERNAME_ATTEMPTS; i++) {
+      const candidate = i < THEMED_ATTEMPTS ? generateUsername() : generateFallbackUsername()
+      if (!(await this.usernameTaken(candidate))) return candidate
+    }
+    return generateFallbackUsername()
+  },
+
+  /**
+   * Set the user's username (caller validates the format). Throws UsernameTakenError if
+   * another user has it, including when a concurrent change wins the race.
+   */
+  async updateUsername(userId: string, username: string): Promise<UserRow | null> {
+    const db = PostgreSQLDatabase.getInstance()
+    const normalized = normalizeUsername(username)
+    try {
+      const result = await db.query(
+        'UPDATE users SET username = $1, updated_at = $2 WHERE id = $3 RETURNING *',
+        [normalized, new Date().toISOString(), userId]
+      )
+      return (result.rows[0] as UserRow | undefined) ?? null
+    } catch (error) {
+      if (isUsernameConflict(error)) throw new UsernameTakenError()
+      throw error
     }
   },
 
@@ -84,26 +158,26 @@ export const userModel = {
 
     const sql = `
       INSERT INTO users (
-        id, email, password_hash, display_name, google_id, created_at, updated_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7)
+        id, email, password_hash, display_name, google_id, username, created_at, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
     `
 
-    const params = [
+    const username = await insertWithGeneratedUsername(username => db.run(sql, [
       id,
       data.email.toLowerCase().trim(),
       '', // Empty password hash for Google OAuth users
       data.displayName.trim(),
       data.googleId,
+      username,
       now,
       now
-    ]
-
-    await db.run(sql, params)
+    ]))
 
     return {
       id,
       email: data.email.toLowerCase().trim(),
       displayName: data.displayName.trim(),
+      username,
       googleId: data.googleId,
       hasPassword: false,
       defaultTranslationLanguage: undefined,
@@ -170,6 +244,7 @@ export function mapUserRowToUser(row: UserRow): User {
     id: row.id,
     email: row.email,
     displayName: row.display_name,
+    username: row.username,
     householdId: row.household_id || undefined,
     googleId: row.google_id || undefined,
     hasPassword: !!row.password_hash,

@@ -2,6 +2,8 @@ export interface User {
   id: string
   email: string
   displayName: string
+  /** Public @handle (lowercase) */
+  username: string
   householdId?: string
   googleId?: string
   /** False for Google-only accounts that never set a password */

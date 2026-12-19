@@ -58,8 +58,8 @@ describe('recipe access (canViewRecipe / getRecipeById / copy)', () => {
     }
     for (const id of ['ra-owner', 'ra-mate', 'ra-stranger', 'ra-loner', 'ra-former']) {
       await db().run(
-        `INSERT INTO users (id, email, password_hash, display_name, google_id)
-         VALUES ($1, $1 || '@example.com', 'x', $1, $1) ON CONFLICT (id) DO NOTHING`, [id])
+        `INSERT INTO users (id, email, password_hash, display_name, google_id, username)
+         VALUES ($1, $1 || '@example.com', 'x', $1, $1, $1) ON CONFLICT (id) DO NOTHING`, [id])
     }
     await db().run(`UPDATE users SET household_id = 'ra-house' WHERE id IN ('ra-owner','ra-mate')`)
     await db().run(`UPDATE users SET household_id = 'ra-other' WHERE id = 'ra-stranger'`)

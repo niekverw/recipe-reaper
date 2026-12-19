@@ -452,8 +452,8 @@ describe('Recipe API Tests', () => {
 describe('GET /api/recipes query validation', () => {
   it('unknown scope does not leak private recipes', async () => {
     const db = PostgreSQLDatabase.getInstance()
-    await db.run(`INSERT INTO users (id, email, password_hash, display_name, google_id)
-      VALUES ('scope-owner', 'scope-owner@example.com', 'x', 'scope-owner', 'scope-owner') ON CONFLICT (id) DO NOTHING`)
+    await db.run(`INSERT INTO users (id, email, password_hash, display_name, google_id, username)
+      VALUES ('scope-owner', 'scope-owner@example.com', 'x', 'scope-owner', 'scope-owner', 'scope-owner') ON CONFLICT (id) DO NOTHING`)
     const { recipeModel } = await import('../models/recipeModel')
     const r = await recipeModel.create({
       name: 'Secret scope recipe', description: 'd', ingredients: ['1 cup flour'], instructions: ['mix'],

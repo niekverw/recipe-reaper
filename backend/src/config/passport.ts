@@ -68,6 +68,7 @@ passport.use(new GoogleStrategy({
         id: newUser.id,
         email: newUser.email,
         display_name: newUser.displayName,
+        username: newUser.username,
         google_id: googleId,
         password_hash: '',
         household_id: null,

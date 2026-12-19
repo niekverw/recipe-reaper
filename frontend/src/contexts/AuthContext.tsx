@@ -118,6 +118,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
             id: owner.userId,
             email: owner.email ?? '',
             displayName: owner.displayName ?? '',
+            username: '',
             householdId: owner.householdId ?? undefined,
             createdAt: '',
             updatedAt: '',

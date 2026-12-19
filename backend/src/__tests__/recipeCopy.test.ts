@@ -71,8 +71,8 @@ describe('recipe copy / enhance permissions', () => {
       VALUES ('cp-house', 'cp', 'cp-code', 'test-user-id') ON CONFLICT (id) DO NOTHING`)
     for (const id of ['cp-owner', 'cp-mate', 'cp-stranger']) {
       await db().run(
-        `INSERT INTO users (id, email, password_hash, display_name, google_id)
-         VALUES ($1, $1 || '@example.com', 'x', $1, $1) ON CONFLICT (id) DO NOTHING`, [id])
+        `INSERT INTO users (id, email, password_hash, display_name, google_id, username)
+         VALUES ($1, $1 || '@example.com', 'x', $1, $1, $1) ON CONFLICT (id) DO NOTHING`, [id])
     }
     await db().run(`UPDATE users SET household_id = 'cp-house' WHERE id IN ('cp-owner','cp-mate')`)
   })

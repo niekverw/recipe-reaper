@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import PasswordSection from '../components/settings/PasswordSection'
+import UsernameSection from '../components/settings/UsernameSection'
 import { apiService } from '../services/api'
 import { Household } from '../types/user'
 import { generatePKCEPair } from '../utils/pkce'
@@ -299,6 +300,8 @@ function SettingsPage() {
           </div>
         </div>
       </div>
+
+      <UsernameSection />
 
       <PasswordSection />
 

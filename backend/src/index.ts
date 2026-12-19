@@ -15,6 +15,7 @@ import { recipeRoutes } from './routes/recipes'
 import { ingredientRoutes } from './routes/ingredients'
 import { authRoutes } from './routes/auth'
 import { householdRoutes } from './routes/households'
+import { userRoutes } from './routes/users'
 import { shoppingListRoutes } from './routes/shoppingList'
 import { errorHandler } from './middleware/errorHandler'
 import { ipBlocker } from './middleware/ipBlocker'
@@ -291,6 +292,7 @@ app.use('/api', apiRateLimiter)
 app.use('/api/recipes', recipeRoutes)
 app.use('/api/ingredients', ingredientRoutes)
 app.use('/api/households', householdRoutes)
+app.use('/api/users', userRoutes)
 app.use('/api/shopping-list', shoppingListRoutes)
 
 // Only serve public API routes if explicitly enabled

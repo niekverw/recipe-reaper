@@ -20,6 +20,7 @@ describe('AuthorizationService', () => {
         id: 'user1',
         email: 'test@example.com',
         displayName: 'Test User',
+        username: 'test-user',
         householdId: undefined,
         createdAt: '2024-01-01',
         updatedAt: '2024-01-01'
@@ -39,6 +40,7 @@ describe('AuthorizationService', () => {
         id: 'user1',
         email: 'test@example.com',
         displayName: 'Test User',
+        username: 'test-user',
         householdId: 'household1',
         createdAt: '2024-01-01',
         updatedAt: '2024-01-01'
@@ -58,6 +60,7 @@ describe('AuthorizationService', () => {
         id: 'user1',
         email: 'test@example.com',
         displayName: 'Test User',
+        username: 'test-user',
         householdId: 'household1',
         createdAt: '2024-01-01',
         updatedAt: '2024-01-01'
@@ -67,6 +70,7 @@ describe('AuthorizationService', () => {
         id: 'owner1',
         email: 'owner@example.com',
         displayName: 'Owner',
+        username: 'test-user',
         household_id: 'household1'
       }
 
@@ -87,6 +91,7 @@ describe('AuthorizationService', () => {
         id: 'user1',
         email: 'test@example.com',
         displayName: 'Test User',
+        username: 'test-user',
         householdId: 'household1',
         createdAt: '2024-01-01',
         updatedAt: '2024-01-01'
@@ -96,6 +101,7 @@ describe('AuthorizationService', () => {
         id: 'owner1',
         email: 'owner@example.com',
         displayName: 'Owner',
+        username: 'test-user',
         household_id: 'household2'
       }
 
@@ -117,6 +123,7 @@ describe('AuthorizationService', () => {
         id: 'user1',
         email: 'test@example.com',
         displayName: 'Test User',
+        username: 'test-user',
         householdId: 'household1',
         createdAt: '2024-01-01',
         updatedAt: '2024-01-01'
@@ -136,6 +143,7 @@ describe('AuthorizationService', () => {
         id: 'user1',
         email: 'test@example.com',
         displayName: 'Test User',
+        username: 'test-user',
         householdId: 'household1',
         createdAt: '2024-01-01',
         updatedAt: '2024-01-01'
@@ -155,6 +163,7 @@ describe('AuthorizationService', () => {
         id: 'user1',
         email: 'test@example.com',
         displayName: 'Test User',
+        username: 'test-user',
         householdId: 'household1',
         createdAt: '2024-01-01',
         updatedAt: '2024-01-01'
@@ -164,6 +173,7 @@ describe('AuthorizationService', () => {
         id: 'owner1',
         email: 'owner@example.com',
         displayName: 'Owner',
+        username: 'test-user',
         household_id: 'household2'
       }
 

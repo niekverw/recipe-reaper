@@ -1,5 +1,6 @@
 import { Pool, Client, PoolClient } from 'pg'
 import { logger } from '../utils/logger'
+import { ensureUsernames } from './usernameBackfill'
 
 /**
  * Database name for this process. NODE_ENV=test never touches the live DB:
@@ -46,6 +47,7 @@ export class PostgreSQLDatabase {
       logger.info(`Connected to PostgreSQL database: ${config.database}`)
       client.release()
       await this.createTables()
+      await ensureUsernames(this)
     } catch (error) {
       logger.error('Failed to connect to PostgreSQL:', error)
       throw error
@@ -291,6 +293,12 @@ export class PostgreSQLDatabase {
           END IF;
         END $$;
       `)
+
+      // Usernames (also in migrations/20261219_04_usernames.sql). The column is added nullable
+      // here; ensureUsernames() backfills it right after and then sets NOT NULL.
+      await client.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT')
+      await client.query('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (lower(username))')
+      await client.query('CREATE INDEX IF NOT EXISTS idx_users_username_prefix ON users (lower(username) text_pattern_ops)')
 
       await client.query('COMMIT')
       logger.info('PostgreSQL tables and indexes created successfully')

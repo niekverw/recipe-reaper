@@ -2,6 +2,8 @@ export interface User {
   id: string
   email: string
   displayName: string
+  /** Public @handle, unique case-insensitively, stored lowercase */
+  username: string
   householdId?: string
   googleId?: string
   /** False for Google-only accounts that never set a password */
@@ -27,6 +29,7 @@ export interface UserRow {
   email: string
   password_hash: string
   display_name: string
+  username: string
   household_id: string | null
   google_id: string | null
   default_translation_language: string | null

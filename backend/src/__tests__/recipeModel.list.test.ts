@@ -20,8 +20,8 @@ describe('recipeModel.findPage (paged/filtered list)', () => {
     await db.run('DELETE FROM recipes')
     for (const [id, email] of [[ME, 'me-list@example.com'], [OTHER, 'other-list@example.com']]) {
       await db.run(
-        `INSERT INTO users (id, email, password_hash, display_name, google_id)
-         VALUES ($1, $2, 'dummy', $1, $1) ON CONFLICT (id) DO NOTHING`,
+        `INSERT INTO users (id, email, password_hash, display_name, google_id, username)
+         VALUES ($1, $2, 'dummy', $1, $1, $1) ON CONFLICT (id) DO NOTHING`,
         [id, email]
       )
     }

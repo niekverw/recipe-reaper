@@ -53,8 +53,8 @@ describe('recipe visibility and share links', () => {
       VALUES ('sl-house', 'sl', 'sl-code', 'test-user-id') ON CONFLICT (id) DO NOTHING`)
     for (const id of ['sl-owner', 'sl-mate', 'sl-stranger']) {
       await db().run(
-        `INSERT INTO users (id, email, password_hash, display_name, google_id)
-         VALUES ($1, $1 || '@example.com', 'x', $1, $1) ON CONFLICT (id) DO NOTHING`, [id])
+        `INSERT INTO users (id, email, password_hash, display_name, google_id, username)
+         VALUES ($1, $1 || '@example.com', 'x', $1, $1, $1) ON CONFLICT (id) DO NOTHING`, [id])
     }
     await db().run(`UPDATE users SET household_id = 'sl-house' WHERE id IN ('sl-owner','sl-mate')`)
   })

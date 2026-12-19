@@ -47,8 +47,8 @@ describe('image deletion hardening', () => {
 
   it('refuses to delete an image referenced by a recipe the caller cannot edit', async () => {
     const db = PostgreSQLDatabase.getInstance()
-    await db.run(`INSERT INTO users (id, email, password_hash, display_name, google_id)
-      VALUES ('img-owner', 'img-owner@example.com', 'x', 'img-owner', 'img-owner') ON CONFLICT (id) DO NOTHING`)
+    await db.run(`INSERT INTO users (id, email, password_hash, display_name, google_id, username)
+      VALUES ('img-owner', 'img-owner@example.com', 'x', 'img-owner', 'img-owner', 'img-owner') ON CONFLICT (id) DO NOTHING`)
     const base = randomUUID()
     await fs.mkdir(uploads, { recursive: true })
     const file = join(uploads, `${base}.jpg`)

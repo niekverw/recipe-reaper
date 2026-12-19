@@ -1,0 +1,69 @@
+import { Request, Response } from 'express'
+import { User } from '../types/user'
+import { userModel, mapUserRowToUser, UsernameTakenError } from '../models/userModel'
+import { normalizeUsername, validateUsernameFormat } from '../utils/usernameGenerator'
+import { logger } from '../utils/logger'
+
+type Availability = { available: boolean; reason?: string; current?: boolean }
+
+async function checkAvailability(user: User, raw: unknown): Promise<Availability> {
+  if (typeof raw !== 'string') return { available: false, reason: 'Username is required' }
+  const username = normalizeUsername(raw)
+  const invalid = validateUsernameFormat(username)
+  if (invalid) return { available: false, reason: invalid }
+  // Own exact name: nothing to change. A different capitalization of it is a valid edit.
+  if (username === user.username) return { available: true, current: true }
+  if (await userModel.usernameTaken(username, user.id)) {
+    return { available: false, reason: 'That username is already taken' }
+  }
+  return { available: true }
+}
+
+export const userController = {
+  async usernameAvailable(req: Request, res: Response) {
+    try {
+      res.json(await checkAvailability(req.user as User, req.query.u))
+    } catch (error) {
+      logger.error('Username availability error:', error)
+      res.status(500).json({ error: { message: 'Failed to check username' } })
+    }
+  },
+
+  async usernameSuggestion(_req: Request, res: Response) {
+    try {
+      res.json({ username: await userModel.suggestUsername() })
+    } catch (error) {
+      logger.error('Username suggestion error:', error)
+      res.status(500).json({ error: { message: 'Failed to generate a username' } })
+    }
+  },
+
+  async changeUsername(req: Request, res: Response) {
+    const user = req.user as User
+    const raw = req.body?.username
+    if (typeof raw !== 'string') {
+      return res.status(400).json({ error: { message: 'Username is required' } })
+    }
+    const username = normalizeUsername(raw)
+    const invalid = validateUsernameFormat(username)
+    if (invalid) {
+      return res.status(400).json({ error: { message: invalid } })
+    }
+    try {
+      if (await userModel.usernameTaken(username, user.id)) {
+        return res.status(409).json({ error: { message: 'That username is already taken' } })
+      }
+      const row = await userModel.updateUsername(user.id, username)
+      if (!row) {
+        return res.status(404).json({ error: { message: 'User not found' } })
+      }
+      res.json({ message: 'Username updated', username: row.username, user: mapUserRowToUser(row) })
+    } catch (error) {
+      if (error instanceof UsernameTakenError) {
+        return res.status(409).json({ error: { message: error.message } })
+      }
+      logger.error('Change username error:', error)
+      res.status(500).json({ error: { message: 'Failed to update username' } })
+    }
+  }
+}
