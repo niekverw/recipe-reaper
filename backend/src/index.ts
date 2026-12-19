@@ -176,13 +176,15 @@ app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 
 // Session configuration
-app.use(session({
-  store: new PgStore({
+const sessionStore = new PgStore({
     conString: `postgresql://${process.env.DB_USER || 'recipeapp_user'}:${process.env.DB_PASSWORD || 'recipeapp123'}@${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || '5432'}/${resolveDbName()}`,
     tableName: 'session',
     createTableIfMissing: true,
     ttl: 400 * 24 * 60 * 60 // 400 days (browser max)
-  }),
+})
+
+app.use(session({
+  store: sessionStore,
   secret: process.env.SESSION_SECRET || 'your-secret-key-change-this-in-production',
   resave: false,
   saveUninitialized: false,
@@ -428,4 +430,4 @@ if (require.main === module) {
   startServer()
 }
 
-export { app }
+export { app, sessionStore }

@@ -43,6 +43,11 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
+  // Close the session store's own pg pool (created when src/index is imported)
+  try {
+    const idx = jest.requireActual('../index') as any
+    await idx.sessionStore?.close()
+  } catch {}
   if (dbAvailable) {
     const db = PostgreSQLDatabase.getInstance()
     await db.close()
