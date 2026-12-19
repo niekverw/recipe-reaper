@@ -12,7 +12,27 @@ interface AddToShoppingListRequest {
   recipeId?: string
   recipeName?: string
   scale?: number
+  clientId?: string
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+const mapRow = (r: any) => ({
+  id: r.id,
+  userId: r.user_id,
+  householdId: r.household_id,
+  ingredient: r.ingredient,
+  description: r.description,
+  quantity: r.quantity,
+  unit: r.unit,
+  category: r.category,
+  displayName: r.display_name,
+  recipeId: r.recipe_id,
+  recipeName: r.recipe_name,
+  isCompleted: r.is_completed,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at
+})
 
 export const shoppingListController = {
   async getShoppingList(req: Request, res: Response, next: NextFunction) {
@@ -63,137 +83,138 @@ export const shoppingListController = {
         throw createError('Authentication required', 401)
       }
 
-      const { ingredients, recipeId, recipeName, scale = 1 }: AddToShoppingListRequest = req.body
+      const { ingredients, recipeId, recipeName, scale = 1, clientId }: AddToShoppingListRequest = req.body
 
-      // Validate input
       const validation = ShoppingListService.validateAddToShoppingListRequest(req.body)
       if (!validation.isValid) {
         throw createError(`Validation error: ${validation.errors.join(', ')}`, 400)
       }
+      if (clientId !== undefined && (typeof clientId !== 'string' || !UUID_RE.test(clientId))) {
+        throw createError('clientId must be a UUID', 400)
+      }
+      const rawKey = req.get('Idempotency-Key')
+      if (rawKey !== undefined && !UUID_RE.test(rawKey)) {
+        throw createError('Idempotency-Key must be a UUID', 400)
+      }
+      const opId = rawKey ? rawKey.toLowerCase() : undefined
 
       const db = PostgreSQLDatabase.getInstance()
 
-      // Get existing items to check for duplicates and combinations
-      const existingQuery = user.householdId
-        ? `SELECT * FROM shopping_lists WHERE household_id = $1`
-        : `SELECT * FROM shopping_lists WHERE user_id = $1 AND household_id IS NULL`
-
-      const existingParams = user.householdId ? [user.householdId] : [user.id]
-      const existingItems = await db.all(existingQuery, existingParams) as ShoppingListItem[]
-
-      // Process ingredients using the service
-      const result = await ShoppingListService.processIngredientsForAddition(
-        ingredients,
-        existingItems,
-        scale
-      )
-
-      const addedItems: ShoppingListItem[] = []
-      const updatedItems: ShoppingListItem[] = []
-
-      // Add new items
-      for (const itemData of result.itemsToAdd) {
-        const itemId = randomUUID()
-        const now = new Date().toISOString()
-
-        const item: Omit<ShoppingListItem, 'id'> = {
-          ...itemData,
-          userId: user.id,
-          householdId: user.householdId,
-          recipeId: recipeId || undefined,
-          recipeName: recipeName || undefined,
-          createdAt: now,
-          updatedAt: now
+      const { status, body } = await db.transaction(async (client) => {
+        if (opId) {
+          // Serialize concurrent requests carrying the same key
+          await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`sl-op:${user.id}:${opId}`])
+          const prior = await client.query(
+            'SELECT response FROM shopping_list_ops WHERE op_id = $1 AND user_id = $2',
+            [opId, user.id]
+          )
+          if (prior.rows[0]) {
+            return prior.rows[0].response as { status: number; body: any }
+          }
         }
 
-        await db.run(
-          `INSERT INTO shopping_lists (
-            id, user_id, household_id, ingredient, description, quantity, unit,
-            category, display_name, recipe_id, recipe_name, is_completed, created_at, updated_at
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-          [
-            itemId, item.userId, item.householdId, item.ingredient, item.description,
-            item.quantity, item.unit, item.category, item.displayName, item.recipeId, item.recipeName,
-            item.isCompleted, item.createdAt, item.updatedAt
-          ]
-        )
+        const existingQuery = user.householdId
+          ? `SELECT * FROM shopping_lists WHERE household_id = $1`
+          : `SELECT * FROM shopping_lists WHERE user_id = $1 AND household_id IS NULL`
+        const existingParams = user.householdId ? [user.householdId] : [user.id]
+        const existingItems = (await client.query(existingQuery, existingParams)).rows as ShoppingListItem[]
 
-        // Map the item to camelCase for frontend consistency
-        const mappedItem = {
-          id: itemId,
-          userId: item.userId,
-          householdId: item.householdId,
-          ingredient: item.ingredient,
-          description: item.description,
-          quantity: item.quantity,
-          unit: item.unit,
-          category: item.category,
-          displayName: item.displayName,
-          recipeId: item.recipeId,
-          recipeName: item.recipeName,
-          isCompleted: item.isCompleted,
-          createdAt: item.createdAt,
-          updatedAt: item.updatedAt
+        const result = await ShoppingListService.processIngredientsForAddition(ingredients, existingItems, scale)
+
+        const addedItems: any[] = []
+        const updatedItems: any[] = []
+
+        for (const itemData of result.itemsToAdd) {
+          let itemId: string = randomUUID()
+          if (clientId && result.itemsToAdd.length === 1) {
+            const taken = await client.query('SELECT 1 FROM shopping_lists WHERE id = $1', [clientId])
+            if (taken.rowCount === 0) itemId = clientId
+          }
+          const now = new Date().toISOString()
+          const item = {
+            ...itemData,
+            userId: user.id,
+            householdId: user.householdId,
+            recipeId: recipeId || undefined,
+            recipeName: recipeName || undefined,
+            createdAt: now,
+            updatedAt: now
+          }
+
+          await client.query(
+            `INSERT INTO shopping_lists (
+              id, user_id, household_id, ingredient, description, quantity, unit,
+              category, display_name, recipe_id, recipe_name, is_completed, created_at, updated_at
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+            [
+              itemId, item.userId, item.householdId, item.ingredient, item.description,
+              item.quantity, item.unit, item.category, item.displayName, item.recipeId, item.recipeName,
+              item.isCompleted, item.createdAt, item.updatedAt
+            ]
+          )
+
+          addedItems.push({
+            id: itemId,
+            userId: item.userId,
+            householdId: item.householdId,
+            ingredient: item.ingredient,
+            description: item.description,
+            quantity: item.quantity,
+            unit: item.unit,
+            category: item.category,
+            displayName: item.displayName,
+            recipeId: item.recipeId,
+            recipeName: item.recipeName,
+            isCompleted: item.isCompleted,
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt
+          })
         }
 
-        addedItems.push(mappedItem)
-      }
-
-      // Update existing items
-      for (const updateData of result.itemsToUpdate) {
-        const now = new Date().toISOString()
-        await db.run(
-          `UPDATE shopping_lists SET
-            ingredient = $1,
-            quantity = $2,
-            updated_at = $3
-           WHERE id = $4`,
-          [updateData.newIngredient, updateData.newQuantity, now, updateData.item.id]
-        )
-
-        // Get updated item
-        const updatedItemResult = await db.get(`SELECT * FROM shopping_lists WHERE id = $1`, [updateData.item.id])
-        const updatedItem = {
-          id: (updatedItemResult as any).id,
-          userId: (updatedItemResult as any).user_id,
-          householdId: (updatedItemResult as any).household_id,
-          ingredient: (updatedItemResult as any).ingredient,
-          description: (updatedItemResult as any).description,
-          quantity: (updatedItemResult as any).quantity,
-          unit: (updatedItemResult as any).unit,
-          category: (updatedItemResult as any).category,
-          displayName: (updatedItemResult as any).display_name,
-          recipeId: (updatedItemResult as any).recipe_id,
-          recipeName: (updatedItemResult as any).recipe_name,
-          isCompleted: (updatedItemResult as any).is_completed,
-          createdAt: (updatedItemResult as any).created_at,
-          updatedAt: (updatedItemResult as any).updated_at
+        for (const updateData of result.itemsToUpdate) {
+          const now = new Date().toISOString()
+          const upd = await client.query(
+            `UPDATE shopping_lists SET ingredient = $1, quantity = $2, updated_at = $3 WHERE id = $4 RETURNING *`,
+            [updateData.newIngredient, updateData.newQuantity, now, updateData.item.id]
+          )
+          updatedItems.push(mapRow(upd.rows[0]))
         }
 
-        updatedItems.push(updatedItem)
-      }
+        const addedCount = addedItems.length
+        const updatedCount = updatedItems.length
+        const skippedCount = result.skippedCount
 
-      const totalRequested = ingredients.length
-      const addedCount = addedItems.length
-      const updatedCount = updatedItems.length
-      const skippedCount = result.skippedCount
+        let message = `Added ${addedCount} item(s) to shopping list`
+        if (updatedCount > 0) message += `, updated ${updatedCount} item(s)`
+        if (skippedCount > 0) message += `, skipped ${skippedCount} duplicate(s)`
 
-      let message = `Added ${addedCount} item(s) to shopping list`
-      if (updatedCount > 0) {
-        message += `, updated ${updatedCount} item(s)`
-      }
-      if (skippedCount > 0) {
-        message += `, skipped ${skippedCount} duplicate(s)`
-      }
+        const out = {
+          status: 201,
+          body: {
+            message,
+            items: [...addedItems, ...updatedItems],
+            totalRequested: ingredients.length,
+            added: addedCount,
+            updated: updatedCount,
+            skipped: skippedCount
+          }
+        }
 
-      res.status(201).json({
-        message,
-        items: [...addedItems, ...updatedItems],
-        totalRequested,
-        added: addedCount,
-        updated: updatedCount,
-        skipped: skippedCount
+        if (opId) {
+          await client.query(
+            'INSERT INTO shopping_list_ops (op_id, user_id, response) VALUES ($1, $2, $3::jsonb)',
+            [opId, user.id, JSON.stringify(out)]
+          )
+          // Opportunistic prune of old records
+          await client.query(
+            `DELETE FROM shopping_list_ops WHERE ctid IN (
+               SELECT ctid FROM shopping_list_ops WHERE created_at < now() - interval '7 days' LIMIT 100)`
+          )
+        }
+        return out
       })
+
+      res.status(status).json(body)
     } catch (error) {
       next(error)
     }
@@ -306,8 +327,8 @@ export const shoppingListController = {
 
       // Delete completed items for user's household or just the user
       const deleteQuery = user.householdId
-        ? `DELETE FROM shopping_lists WHERE household_id = $1 AND is_completed = 1`
-        : `DELETE FROM shopping_lists WHERE user_id = $1 AND household_id IS NULL AND is_completed = 1`
+        ? `DELETE FROM shopping_lists WHERE household_id = $1 AND is_completed = true`
+        : `DELETE FROM shopping_lists WHERE user_id = $1 AND household_id IS NULL AND is_completed = true`
 
       const deleteParams = user.householdId ? [user.householdId] : [user.id]
       const result = await db.query(deleteQuery, deleteParams)

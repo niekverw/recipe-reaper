@@ -16,11 +16,11 @@ shoppingListRoutes.post('/', shoppingListController.addToShoppingList)
 // PUT /api/shopping-list/:id - Update shopping list item (mark complete/incomplete)
 shoppingListRoutes.put('/:id', shoppingListController.updateShoppingListItem)
 
-// DELETE /api/shopping-list/:id - Remove item from shopping list
-shoppingListRoutes.delete('/:id', shoppingListController.deleteShoppingListItem)
-
 // DELETE /api/shopping-list/completed - Clear completed items
 shoppingListRoutes.delete('/completed', shoppingListController.clearCompleted)
+
+// DELETE /api/shopping-list/:id - Remove item from shopping list
+shoppingListRoutes.delete('/:id', shoppingListController.deleteShoppingListItem)
 
 // DELETE /api/shopping-list - Clear all items
 shoppingListRoutes.delete('/', shoppingListController.clearAll)

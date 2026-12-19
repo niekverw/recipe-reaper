@@ -1,4 +1,4 @@
-import { Pool, Client } from 'pg'
+import { Pool, Client, PoolClient } from 'pg'
 import { logger } from '../utils/logger'
 
 export class PostgreSQLDatabase {
@@ -127,6 +127,17 @@ export class PostgreSQLDatabase {
         )
       `
 
+      // Idempotency records for shopping list writes (offline outbox replays)
+      const createShoppingListOpsTable = `
+        CREATE TABLE IF NOT EXISTS shopping_list_ops (
+          op_id uuid NOT NULL,
+          user_id text NOT NULL,
+          response jsonb NOT NULL,
+          created_at timestamptz NOT NULL DEFAULT now(),
+          PRIMARY KEY (op_id, user_id)
+        )
+      `
+
       // Blocked IPs table for security
       const createBlockedIPsTable = `
         CREATE TABLE IF NOT EXISTS blocked_ips (
@@ -159,6 +170,8 @@ export class PostgreSQLDatabase {
       await client.query(createUsersTable)
       await client.query(createRecipesTable)
       await client.query(createShoppingListsTable)
+      await client.query(createShoppingListOpsTable)
+      await client.query('CREATE INDEX IF NOT EXISTS idx_shopping_list_ops_created_at ON shopping_list_ops(created_at)')
       await client.query(createBlockedIPsTable)
 
       // Create indexes
@@ -235,6 +248,22 @@ export class PostgreSQLDatabase {
     try {
       const result = await client.query(text, params)
       return result
+    } finally {
+      client.release()
+    }
+  }
+
+  async transaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
+    if (!this.pool) throw new Error('Database not initialized')
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      const out = await fn(client)
+      await client.query('COMMIT')
+      return out
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {})
+      throw error
     } finally {
       client.release()
     }
