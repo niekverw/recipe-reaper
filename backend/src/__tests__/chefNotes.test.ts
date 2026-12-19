@@ -47,4 +47,10 @@ describe('enhancement prompt', () => {
     expect(p).toContain('"keyTips"')
     expect(p).not.toContain('traditionalNotes')
   })
+
+  it('gives background its own length rule, excluded from the generic ~80-word limit', () => {
+    const p = getRecipeEnhancementPrompt('en')
+    expect(p).toContain('EXCEPT "background"')
+    expect(p).toMatch(/background: one solid paragraph of about 60-110 words/)
+  })
 })

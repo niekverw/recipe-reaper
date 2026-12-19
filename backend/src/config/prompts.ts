@@ -44,12 +44,12 @@ Return ONLY a JSON object with exactly these keys (keys stay in English):
   "makeAhead": "What can be prepped ahead and how far ahead, or an empty string.",
   "storage": "Leftovers: how long they keep, reheating, freezing, or an empty string.",
   "serving": ["Side, drink or presentation idea that suits this dish"],
-  "background": "Origin or tradition of this dish, or an empty string."
+  "background": "One paragraph (about 60-110 words) on the origin or tradition of this dish or the classic it derives from, regional variants, and how this recipe relates to it; or an empty string."
 }
 (The values above only show the format. Write new content for the actual recipe.)
 
 RULES:
-- Length: every list item is 1-2 sentences, max ~30 words. 2-4 items per list. Every string value max ~80 words.
+- Length: every list item is 1-2 sentences, max ~30 words. 2-4 items per list. Every string value max ~80 words, EXCEPT "background" which has its own length rule below.
 - Specific: every tip, substitution, fix and variation must refer to a specific ingredient, step, temperature or timing of THIS recipe. No generic advice such as "taste and adjust seasoning" or "use quality ingredients".
 - keyTips: the techniques that matter most for this recipe, and why. You may start an item with a short *bold lead-in:* between single asterisks.
 - substitutions: "ingredient" is an ingredient from the recipe, "swap" the replacement (with amounts if needed), "effect" how it changes the dish.
@@ -57,7 +57,7 @@ RULES:
 - troubleshooting: realistic problems for this recipe with a concrete fix.
 - makeAhead: what to prepare in advance and for how long it holds. storage: leftovers keeping time, reheating, freezing.
 - serving: sides, drinks, presentation.
-- background: the origin or tradition of this dish, OR of the closely related classic dish it derives from (e.g. a weeknight skillet chicken that riffs on a classic). State explicitly which dish you are describing. Do not invent specifics (dates, people, places) you are not sure of. Use "" if there is no meaningful connection.
+- background: one solid paragraph of about 60-110 words (not bullets, not multiple paragraphs). Cover the origin or tradition of this dish, OR of the closely related classic dish it derives from (e.g. a weeknight skillet chicken that riffs on a classic), mention regional variants if relevant, and explain how this recipe relates to that dish. State explicitly which dish you are describing. Do not invent specifics (dates, people, places) you are not sure of. Use "" if there is no meaningful connection.
 - If a section does not apply, use [] or "".
 - Return ONLY valid JSON: no markdown fences, no comments, no trailing commas, no extra text.`
 
