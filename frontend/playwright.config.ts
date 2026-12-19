@@ -4,6 +4,7 @@ const PORT = 4179
 
 export default defineConfig({
   testDir: 'e2e',
+  testIgnore: /offline\.spec\.ts/, // runs via playwright.offline.config.ts (service workers enabled)
   outputDir: 'test-results',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

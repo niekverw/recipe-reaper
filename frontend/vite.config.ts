@@ -77,10 +77,20 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp}'],
-        // Runtime caching intentionally disabled; re-introduce entries here when ready.
-        runtimeCaching: [],
+        // Only recipe images are cached at runtime. /api is never cached (offline data lives in IndexedDB).
+        // Upload filenames are UUIDs, so a URL's content never changes -> CacheFirst is safe.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }: { url: URL }) => url.pathname.startsWith('/uploads/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'recipe-images',
+              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [200] }
+            }
+          }
+        ],
         // API and uploads are never precached or served via the SPA fallback
-        // (no runtime caching => API responses always hit the network)
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//]
       }
     })

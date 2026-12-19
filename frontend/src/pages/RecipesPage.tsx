@@ -21,6 +21,8 @@ import { LoadMoreSentinel } from '../components/recipes/LoadMoreSentinel'
 import { queryKeys } from '../query/keys'
 import { useConfirm } from '../components/ui/ConfirmDialog'
 import { useToast } from '../components/ui/Toast'
+import { RecentlyViewed } from '../components/recipes/RecentlyViewed'
+import { useOptionalOffline } from '../contexts/OfflineContext'
 
 function getPageTitle(scope: RecipeScope, user: User | null) {
   if (!user) return 'Public Recipes'
@@ -46,6 +48,7 @@ function RecipesPage() {
   const [generalHumor] = useState(() => getRandomGeneralHumor())
 
   const queryClient = useQueryClient()
+  const isOnline = useOptionalOffline()?.isOnline ?? true
   const filters = useRecipeFilters()
   const { searchQuery, selectedTags, sortBy, onlyMine, addTag } = filters
   const {
@@ -181,7 +184,11 @@ function RecipesPage() {
           />
         )}
 
-        {isLoading ? (
+        {(!isOnline || (loadError && !isLoading && recipes.length === 0)) && (
+          <RecentlyViewed userId={user?.id} reason={isOnline ? 'error' : 'offline'} />
+        )}
+
+        {!isOnline && recipes.length === 0 ? null : isLoading ? (
           <RecipesLoading humor={loadingHumor} viewMode={filters.viewMode} />
         ) : recipes.length === 0 ? (
           <RecipesEmptyState

@@ -19,6 +19,9 @@ import {
   ChevronUpIcon
 } from '@heroicons/react/24/outline'
 import { apiService, Recipe, IngredientCategory } from '../services/api'
+import { isNetworkError, isApiError } from '../offline/errors'
+import { recent } from '../offline/recent'
+import { useOptionalOffline } from '../contexts/OfflineContext'
 import { useAuth } from '../contexts/AuthContext'
 import { IngredientHelper } from '../utils/ingredientHelper'
 import { TagHelper } from '../utils/tagHelper'
@@ -257,7 +260,13 @@ function RecipeDetailPage() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const { user } = useAuth()
+  const userId = user?.id
+  const isOnline = useOptionalOffline()?.isOnline ?? true
   const [recipe, setRecipe] = useState<Recipe | null>(null)
+  // Set when the recipe came from the on-device copy instead of the server
+  const [cachedAt, setCachedAt] = useState<number | null>(null)
+  const offline = cachedAt !== null || !isOnline
+  const offlineTitle = offline ? 'Unavailable offline' : undefined
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [scale, setScale] = useState(1)
@@ -323,10 +332,25 @@ function RecipeDetailPage() {
       try {
         setLoading(true)
         setError(null)
+        setCachedAt(null)
         const fetchedRecipe = await apiService.getRecipe(id)
         setRecipe(fetchedRecipe)
+        if (userId) void recent.touch(userId, fetchedRecipe)
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load recipe')
+        if (isNetworkError(err) && userId) {
+          const saved = await recent.get(userId, id)
+          if (saved) {
+            setRecipe(saved.recipe)
+            setCachedAt(saved.savedAt)
+            return
+          }
+          setError("You're offline and this recipe hasn't been saved on this device.")
+        } else {
+          if (isApiError(err) && (err.status === 403 || err.status === 404) && userId) {
+            void recent.remove(userId, id)
+          }
+          setError(err instanceof Error ? err.message : 'Failed to load recipe')
+        }
         console.error('Failed to load recipe:', err)
       } finally {
         setLoading(false)
@@ -335,7 +359,7 @@ function RecipeDetailPage() {
 
     loadRecipe()
     loadAvailableTags()
-  }, [id])
+  }, [id, userId])
 
   useEffect(() => {
     if (showTagInput && newTag) {
@@ -620,6 +644,12 @@ function RecipeDetailPage() {
 
   return (
     <div className="px-4 py-6 max-w-6xl mx-auto pb-20 md:pb-6">
+      {cachedAt !== null && (
+        <div role="status" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+          Saved copy from {new Date(cachedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+          {' · '}some actions are unavailable offline
+        </div>
+      )}
       {/* Navigation */}
       <div className="flex items-center justify-between mb-6">
         <button
@@ -658,7 +688,9 @@ function RecipeDetailPage() {
                   }
                 })
               }}
-              className="p-3 rounded-full bg-white/0 dark:bg-transparent hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              disabled={offline}
+              title={offlineTitle}
+              className="p-3 rounded-full bg-white/0 dark:bg-transparent hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               aria-label="Copy recipe"
             >
               <DocumentDuplicateIcon className="w-5 h-5 text-gray-600 dark:text-gray-300" />
@@ -667,7 +699,9 @@ function RecipeDetailPage() {
               <>
                 <button
                   onClick={() => navigate(`/recipe/${recipe.id}/edit`)}
-                  className="p-3 rounded-full bg-white/0 dark:bg-transparent hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                  disabled={offline}
+                  title={offlineTitle}
+                  className="p-3 rounded-full bg-white/0 dark:bg-transparent hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   aria-label="Edit recipe"
                 >
                   <PencilIcon className="w-5 h-5 text-gray-600 dark:text-gray-300" />
@@ -689,7 +723,9 @@ function RecipeDetailPage() {
                       toast({ variant: 'error', message: 'Failed to delete recipe: ' + (err instanceof Error ? err.message : 'Unknown error') })
                     }
                   }}
-                  className="p-3 rounded-full bg-white/0 dark:bg-transparent hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                  disabled={offline}
+                  title={offlineTitle}
+                  className="p-3 rounded-full bg-white/0 dark:bg-transparent hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   aria-label="Delete recipe"
                 >
                   <TrashIcon className="w-5 h-5 text-red-600 dark:text-red-400" />
@@ -799,9 +835,9 @@ function RecipeDetailPage() {
                           {recipe.canEdit && (
                             <button
                               onClick={() => handleRemoveTag(tag)}
-                              disabled={isUpdatingTags}
+                              disabled={isUpdatingTags || offline}
                               className="text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
-                              title={CONTENT.recipeDetail.removeTagTitle}
+                              title={offlineTitle ?? CONTENT.recipeDetail.removeTagTitle}
                             >
                               <XMarkIcon className="w-3 h-3" />
                             </button>
@@ -880,9 +916,9 @@ function RecipeDetailPage() {
                   ) : recipe.canEdit ? (
                     <button
                       onClick={() => setShowTagInput(true)}
-                      disabled={isUpdatingTags}
+                      disabled={isUpdatingTags || offline}
                       className="p-0.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors disabled:opacity-50"
-                      title={CONTENT.recipeDetail.addTagTitle}
+                      title={offlineTitle ?? CONTENT.recipeDetail.addTagTitle}
                     >
                       <PlusIcon className="w-3 h-3" />
                     </button>
@@ -1236,7 +1272,8 @@ function RecipeDetailPage() {
             {!recipe.aiEnhancedNotes && (
               <button
                 onClick={handleEnhanceRecipe}
-                disabled={isEnhancing}
+                disabled={isEnhancing || offline}
+                title={offlineTitle}
                 className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg transition-colors disabled:cursor-not-allowed"
               >
                 {isEnhancing ? (

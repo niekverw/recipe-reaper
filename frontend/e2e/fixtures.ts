@@ -97,7 +97,7 @@ export function makeRealisticRecipes(): MockRecipe[] {
 
 export const ALL_TAGS = TAG_POOL
 
-const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#9ca3af"/></svg>'
+export const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#9ca3af"/></svg>'
 
 function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
@@ -114,10 +114,13 @@ const MOCK_USER = {
 export async function installApiMocks(
   page: Page,
   recipes: MockRecipe[] = makeRecipes(),
-  opts: { loggedIn?: boolean } = {},
+  opts: { loggedIn?: boolean; mockUploads?: boolean } = {},
 ) {
-  await page.route('**/uploads/**', (route) =>
-    route.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG }))
+  // The offline spec serves a real /uploads/mock.svg so the service worker can cache it
+  if (opts.mockUploads !== false) {
+    await page.route('**/uploads/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG }))
+  }
 
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url())

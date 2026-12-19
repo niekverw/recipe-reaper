@@ -264,7 +264,8 @@ const apiRateLimiter = rateLimit({
 })
 
 // Serve uploaded images statically
-app.use('/uploads', express.static(join(process.cwd(), 'data', 'uploads')))
+// Filenames are random UUIDs and never rewritten, so a URL's content is immutable
+app.use('/uploads', express.static(join(process.cwd(), 'data', 'uploads'), { maxAge: '30d', immutable: true }))
 
 // Health check endpoint
 app.get('/health', (req, res) => {

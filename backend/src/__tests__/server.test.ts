@@ -1,4 +1,6 @@
 import request from 'supertest'
+import { promises as fs } from 'fs'
+import { join } from 'path'
 import { app } from '../index'
 
 describe('Server Basic Tests', () => {
@@ -35,6 +37,21 @@ describe('Server Basic Tests', () => {
     it('serves SPA fallback routes with Cache-Control: no-cache', async () => {
       const response = await request(app).get('/dashboard').expect(200)
       expect(response.headers['cache-control']).toBe('no-cache')
+    })
+  })
+
+  describe('/uploads caching', () => {
+    it('serves uploaded files as immutable for 30 days', async () => {
+      const dir = join(process.cwd(), 'data', 'uploads')
+      const name = `test-cache-${Date.now()}.txt`
+      await fs.mkdir(dir, { recursive: true })
+      await fs.writeFile(join(dir, name), 'x')
+      try {
+        const response = await request(app).get(`/uploads/${name}`).expect(200)
+        expect(response.headers['cache-control']).toBe('public, max-age=2592000, immutable')
+      } finally {
+        await fs.rm(join(dir, name), { force: true })
+      }
     })
   })
 
