@@ -78,7 +78,7 @@ function App() {
             <GoogleAnalytics />
             <ScrollToTop />
             <PageTracker />
-            <div className="min-h-screen bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors duration-200">
+            <div className="min-h-screen bg-canvas text-stone-900 dark:text-stone-100">
               <OfflineIndicator />
               <Navigation />
               {/* Offset content for fixed mobile header */}

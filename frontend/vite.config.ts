@@ -2,11 +2,32 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import type { Plugin } from 'vite'
+
+/** Preload the self-hosted latin woff2 files (hashed names are only known after bundling). */
+function fontPreload(): Plugin {
+  return {
+    name: 'font-preload',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        const fonts = Object.keys(ctx.bundle ?? {}).filter((f) => /(geist|fraunces)-latin-wght-normal-.*\.woff2$/.test(f))
+        return fonts.map((f) => ({
+          tag: 'link',
+          attrs: { rel: 'preload', href: `/${f}`, as: 'font', type: 'font/woff2', crossorigin: '' },
+          injectTo: 'head' as const,
+        }))
+      },
+    },
+  }
+}
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    fontPreload(),
     VitePWA({
       registerType: 'autoUpdate', // new SW skips waiting + claims clients; page reloads itself (see PWAUpdateToast)
       devOptions: { enabled: false },
