@@ -6,11 +6,18 @@ interface BottomActionBarProps {
   isEdit: boolean
   isFormValid: boolean
   onCancel: () => void
+  hasChanges?: boolean
+  onShowChanges?: () => void
 }
 
-const BottomActionBar = ({ loading, isEdit, isFormValid, onCancel }: BottomActionBarProps) => (
+const BottomActionBar = ({ loading, isEdit, isFormValid, onCancel, hasChanges, onShowChanges }: BottomActionBarProps) => (
   <div className="fixed bottom-0 left-0 right-0 bg-surface border-t border-stone-200 dark:border-stone-800 z-40 safe-area-inset-bottom">
     <div className="flex items-center gap-2 px-4 py-2.5 max-w-3xl mx-auto">
+      {hasChanges && (
+        <Button variant="ghost" size="lg" onClick={onShowChanges} disabled={loading}>
+          Show changes
+        </Button>
+      )}
       <Button variant="secondary" size="lg" icon={XMarkIcon} onClick={onCancel} disabled={loading} className="flex-1">
         Cancel
       </Button>

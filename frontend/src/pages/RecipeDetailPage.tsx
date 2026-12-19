@@ -37,6 +37,7 @@ import { SourceAttribution } from '../components/SourceAttribution'
 import { CONTENT } from '../constants/content'
 import { useConfirm } from '../components/ui/ConfirmDialog'
 import { useToast } from '../components/ui/Toast'
+import { getStageText, showBackupNotice, STILL_WORKING_MESSAGE, useElapsedSeconds } from '../utils/aiProgress'
 import { Button, IconButton, Spinner } from '../components/ui/Button'
 import { FIELD } from '../components/ui/fieldStyles'
 import { mapRecipeImageSizes } from '../utils/recipeImages'
@@ -248,6 +249,7 @@ function RecipeDetailPage() {
   const [showScaleMenu, setShowScaleMenu] = useState(false)
   const [showImageModal, setShowImageModal] = useState(false)
   const [isEnhancing, setIsEnhancing] = useState(false)
+  const enhanceElapsed = useElapsedSeconds(isEnhancing)
   const [enhancementError, setEnhancementError] = useState<string | null>(null)
   const [showTagInput, setShowTagInput] = useState(false)
   const [newTag, setNewTag] = useState('')
@@ -1094,6 +1096,13 @@ function RecipeDetailPage() {
               </Button>
             )}
           </div>
+
+          {isEnhancing && (
+            <p role="status" aria-live="polite" className="mb-4 text-sm text-stone-500 dark:text-stone-400">
+              {getStageText('enhance', enhanceElapsed)} {enhanceElapsed}s
+              {showBackupNotice(enhanceElapsed) && <span className="block">{STILL_WORKING_MESSAGE}</span>}
+            </p>
+          )}
 
           {recipe.aiEnhancedNotes && recipe.aiNotesStale && recipe.canEdit && (
             <p className="mb-4 text-sm text-stone-500 dark:text-stone-400">

@@ -17,12 +17,17 @@ import AdditionalDetailsSection from './components/AdditionalDetailsSection'
 import PrivacyAndTagsSection from './components/PrivacyAndTagsSection'
 import ActionButtons from './components/ActionButtons'
 import BottomActionBar from './components/BottomActionBar'
+import ChangesDialog from './components/ChangesDialog'
+import { getFormChanges } from './utils/formChanges'
 import { useBookmarkletTip } from './hooks/useBookmarkletTip'
 import { RecipeFormData } from './types'
 import { BOOKMARKLET_HREF } from './constants/bookmarklet'
 import { useConfirm } from '../../components/ui/ConfirmDialog'
 import { useRecipeDraft } from './hooks/useRecipeDraft'
 import { Button, Spinner } from '../../components/ui/Button'
+import { useToast } from '../../components/ui/Toast'
+import AiProgressDialog from '../../components/AiProgressDialog'
+import { type AiProgressKind, IMPORT_TIMEOUT_MS, ImportAbortedError, getHost } from '../../utils/aiProgress'
 
 const REIMPORT_FAILURE_REASONS: Record<string, string> = {
   SOURCE_NOT_FOUND: 'the page was not found or has been removed',
@@ -72,8 +77,13 @@ function RecipeFormPage() {
   const isDirty = JSON.stringify(formData) !== baselineRef.current
   const confirm = useConfirm()
 
+  // Form values as loaded from the server (edit mode); used by "Show changes"
+  const [savedData, setSavedData] = useState<RecipeFormData | null>(null)
+  const [showChangesOpen, setShowChangesOpen] = useState(false)
+
   const setLoadedFormData = (data: RecipeFormData) => {
     baselineRef.current = JSON.stringify(data)
+    setSavedData(data)
     setFormData(data)
   }
 
@@ -93,6 +103,9 @@ function RecipeFormPage() {
   const [importText, setImportText] = useState('')
   const [importImage, setImportImage] = useState<File | null>(null)
   const [isImporting, setIsImporting] = useState(false)
+  const { toast } = useToast()
+  const [aiProgress, setAiProgress] = useState<{ kind: AiProgressKind; host?: string } | null>(null)
+  const importRunRef = useRef<{ controller: AbortController; reason?: 'cancelled' | 'timeout' } | null>(null)
   const [isImportingGemini, setIsImportingGemini] = useState(false)
   const [isImportingImage, setIsImportingImage] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
@@ -392,7 +405,8 @@ function RecipeFormPage() {
     setImportError(null)
 
     try {
-      const response = await apiService.scrapeRecipeFromUrl(url)
+      const response = await runAiImport('url', getHost(url), (signal) =>
+        apiService.scrapeRecipeFromUrl(url, undefined, undefined, undefined, signal))
       const recipeData = response.recipeData
       setFormData(prev => ({
         ...prev,
@@ -407,6 +421,7 @@ function RecipeFormPage() {
       }))
       setImportUrl('')
     } catch (importErr) {
+      if (handleAbortedImport(importErr)) return
       console.error('Failed to import recipe from URL:', importErr)
       setImportError(importErr instanceof Error ? importErr.message : 'Failed to import recipe from URL. Please check the URL and try again.')
     } finally {
@@ -421,7 +436,8 @@ function RecipeFormPage() {
     setImportError(null)
 
     try {
-      const response = await apiService.parseRecipeFromTextGemini(text)
+      const response = await runAiImport('text', undefined, (signal) =>
+        apiService.parseRecipeFromTextGemini(text, undefined, undefined, signal))
       const recipeData = response.recipeData
       setFormData(prev => ({
         ...prev,
@@ -436,12 +452,59 @@ function RecipeFormPage() {
       }))
       setImportText('')
     } catch (importErr) {
+      if (handleAbortedImport(importErr)) return
       console.error('Failed to parse recipe from text:', importErr)
       setImportError(importErr instanceof Error ? importErr.message : 'Failed to parse recipe from text. Please try again.')
     } finally {
       setIsImporting(false)
     }
   }
+
+  /**
+   * Runs an AI import request behind the progress dialog. The dialog is closed again before this
+   * resolves/rejects (so a following overwrite confirm never stacks on it). Cancel/timeout abort the
+   * request and reject with ImportAbortedError, even if a late response still arrives.
+   */
+  const runAiImport = async <T,>(kind: AiProgressKind, host: string | undefined, fn: (signal: AbortSignal) => Promise<T>): Promise<T> => {
+    const run: { controller: AbortController; reason?: 'cancelled' | 'timeout' } = { controller: new AbortController() }
+    importRunRef.current = run
+    setAiProgress({ kind, host })
+    const timer = setTimeout(() => { run.reason ??= 'timeout'; run.controller.abort() }, IMPORT_TIMEOUT_MS)
+    try {
+      const result = await fn(run.controller.signal)
+      if (run.reason) throw new ImportAbortedError(run.reason)
+      return result
+    } catch (err) {
+      if (run.reason) throw new ImportAbortedError(run.reason)
+      throw err
+    } finally {
+      clearTimeout(timer)
+      if (importRunRef.current === run) {
+        importRunRef.current = null
+        setAiProgress(null)
+      }
+    }
+  }
+
+  const cancelAiImport = () => {
+    const run = importRunRef.current
+    if (!run) return
+    run.reason ??= 'cancelled'
+    run.controller.abort()
+  }
+
+  /** Returns true when the error was a user cancel / client timeout (already surfaced). */
+  const handleAbortedImport = (err: unknown): boolean => {
+    if (!(err instanceof ImportAbortedError)) return false
+    if (err.reason === 'timeout') setImportError(err.message)
+    else toast({ variant: 'info', message: 'Import cancelled' })
+    return true
+  }
+
+  useEffect(() => () => {
+    const run = importRunRef.current
+    if (run) { run.reason ??= 'cancelled'; run.controller.abort() }
+  }, [])
 
   const confirmOverwriteIfNeeded = async (): Promise<boolean> => {
     const hasExistingData = formData.name.trim() || formData.description.trim() ||
@@ -516,11 +579,14 @@ function RecipeFormPage() {
       setIsImporting(true)
       setImportError(null)
 
-      const response = await apiService.scrapeRecipeFromUrl(
-        targetUrl,
-        importLanguage || undefined,
-        urlGeminiContext.trim() || undefined,
-        includePageText
+      const response = await runAiImport(isEdit ? 'reimport' : 'url', getHost(targetUrl), (signal) =>
+        apiService.scrapeRecipeFromUrl(
+          targetUrl,
+          importLanguage || undefined,
+          urlGeminiContext.trim() || undefined,
+          includePageText,
+          signal
+        )
       )
       const recipeData = response.recipeData
 
@@ -563,6 +629,7 @@ function RecipeFormPage() {
 
       setImportUrl('')
     } catch (importErr) {
+      if (handleAbortedImport(importErr)) return
       if (isEdit) {
         // Re-import: nothing was applied (the scrape failed before the overwrite
         // confirm), so the form, images and ?reimport param are already untouched.
@@ -588,9 +655,8 @@ function RecipeFormPage() {
       setIsImportingGemini(true)
       setImportError(null)
 
-      const response = await apiService.parseRecipeFromTextGemini(
-        importText.trim(),
-        importLanguage || undefined
+      const response = await runAiImport('text', undefined, (signal) =>
+        apiService.parseRecipeFromTextGemini(importText.trim(), importLanguage || undefined, undefined, signal)
       )
       const recipeData = response.recipeData
 
@@ -616,6 +682,7 @@ function RecipeFormPage() {
 
       setImportText('')
     } catch (importErr) {
+      if (handleAbortedImport(importErr)) return
       setImportError(importErr instanceof Error ? importErr.message : 'Failed to parse recipe from text')
       console.error('Failed to parse recipe:', importErr)
     } finally {
@@ -635,7 +702,9 @@ function RecipeFormPage() {
       setIsImportingImage(true)
       setImportError(null)
 
-      const response = await apiService.parseRecipeFromImage(importImage, importLanguage || undefined)
+      const response = await runAiImport('image', undefined, (signal) =>
+        apiService.parseRecipeFromImage(importImage, importLanguage || undefined, signal)
+      )
       const recipeData = response.recipeData
 
       setFormData(prev => ({
@@ -662,6 +731,7 @@ function RecipeFormPage() {
         fileInput.value = ''
       }
     } catch (importErr) {
+      if (handleAbortedImport(importErr)) return
       setImportError(importErr instanceof Error ? importErr.message : 'Failed to parse recipe from image')
       console.error('Failed to parse recipe from image:', importErr)
     } finally {
@@ -901,6 +971,9 @@ function RecipeFormPage() {
     formData.language?.trim()
   )
 
+  const hasChanges = isEdit && savedData !== null && getFormChanges(savedData, formData).length > 0
+  const openChanges = () => setShowChangesOpen(true)
+
   const canShowFloatingActions = Boolean(user && isFormValid && !loading)
 
   return (
@@ -946,9 +1019,14 @@ function RecipeFormPage() {
           description={`Re-imported from ${reimportState.host} — review the changes and click Update. Nothing is saved until you click Update.`}
           isCompact
           actions={
-            <Button variant="ghost" size="sm" onClick={handleUndoReimport}>
-              Undo
-            </Button>
+            <>
+              <Button variant="ghost" size="sm" onClick={openChanges}>
+                Show changes
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleUndoReimport}>
+                Undo
+              </Button>
+            </>
           }
         />
       )}
@@ -1036,6 +1114,8 @@ function RecipeFormPage() {
             loading={loading}
             isEdit={isEdit}
             onCancel={handleCancel}
+            hasChanges={hasChanges}
+            onShowChanges={openChanges}
           />
         )}
       </form>
@@ -1045,7 +1125,21 @@ function RecipeFormPage() {
         isEdit={isEdit}
         isFormValid={isFormValid}
         onCancel={handleCancel}
+        hasChanges={hasChanges}
+        onShowChanges={openChanges}
       />
+
+      {aiProgress && (
+        <AiProgressDialog kind={aiProgress.kind} host={aiProgress.host} onCancel={cancelAiImport} />
+      )}
+      {showChangesOpen && (
+        <ChangesDialog
+          open
+          onClose={() => setShowChangesOpen(false)}
+          saved={savedData}
+          current={formData}
+        />
+      )}
     </div>
   )
 }

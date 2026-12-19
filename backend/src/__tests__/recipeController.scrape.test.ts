@@ -5,8 +5,8 @@ import { recipeRoutes } from '../routes/recipes'
 import { PostgreSQLDatabase } from '../models/database-pg'
 
 // Mock services to avoid requiring API keys
-jest.mock('../services/geminiService', () => ({
-  geminiService: {
+jest.mock('../services/recipeAiService', () => ({
+  recipeAiService: {
     parseRecipeText: jest.fn(),
     formatPageText: jest.fn()
   }
@@ -28,10 +28,10 @@ jest.mock('../services/scraperService', () => ({
 }))
 
 const { scraperService } = require('../services/scraperService')
-const { geminiService } = require('../services/geminiService')
+const { recipeAiService } = require('../services/recipeAiService')
 
-const parseRecipeTextMock = geminiService.parseRecipeText as jest.Mock
-const formatPageTextMock = geminiService.formatPageText as jest.Mock
+const parseRecipeTextMock = recipeAiService.parseRecipeText as jest.Mock
+const formatPageTextMock = recipeAiService.formatPageText as jest.Mock
 
 // Create test app
 const app = express()
@@ -121,7 +121,7 @@ describe('Recipe Scraper API', () => {
       const response = await request(app).post('/api/recipes/scrape').send({ url: validUrl, targetLanguage: 'Dutch' }).expect(200)
 
       expect(parseRecipeTextMock.mock.calls[0][0]).not.toContain('Gelatin note XYZ')
-      expect(formatPageTextMock).toHaveBeenCalledWith('Gelatin note XYZ', 'Test Recipe', 'Dutch')
+      expect(formatPageTextMock).toHaveBeenCalledWith('A delicious test recipe\n\nGelatin note XYZ', 'Test Recipe', 'Dutch')
       expect(parseRecipeTextMock.mock.calls[0][1]).toBe('Dutch')
       expect(response.body.recipeData.description).toContain('Author text kept verbatim.')
       expect(response.body.recipeData.description).not.toContain('Parser description')

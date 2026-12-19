@@ -2,8 +2,8 @@
 import request from 'supertest'
 import express from 'express'
 
-jest.mock('../services/geminiService', () => ({
-  geminiService: { parseRecipeText: jest.fn(), parseRecipeFromImage: jest.fn() }
+jest.mock('../services/recipeAiService', () => ({
+  recipeAiService: { parseRecipeText: jest.fn(), parseRecipeFromImage: jest.fn() }
 }))
 jest.mock('../services/recipeEnhancementService', () => ({
   recipeEnhancementService: { enhanceRecipe: jest.fn() }
@@ -22,9 +22,9 @@ jest.mock('../models/recipeModel', () => ({
 }))
 
 import { recipeRoutes } from '../routes/recipes'
-import { AiRateLimitError } from '../services/geminiClient'
+import { AiRateLimitError } from '../services/ai/errors'
 
-const { geminiService } = require('../services/geminiService')
+const { recipeAiService } = require('../services/recipeAiService')
 const { recipeEnhancementService } = require('../services/recipeEnhancementService')
 
 const app = express()
@@ -43,12 +43,12 @@ describe.each(errors)('AI rate limit -> 429 (%s)', (_name, err) => {
   beforeEach(() => jest.clearAllMocks())
 
   it('parse-text-gemini', async () => {
-    geminiService.parseRecipeText.mockRejectedValue(err)
+    recipeAiService.parseRecipeText.mockRejectedValue(err)
     await request(app).post('/api/recipes/parse-text-gemini').send({ text: 'some recipe' }).expect(429)
   })
 
   it('parse-image', async () => {
-    geminiService.parseRecipeFromImage.mockRejectedValue(err)
+    recipeAiService.parseRecipeFromImage.mockRejectedValue(err)
     await request(app)
       .post('/api/recipes/parse-image')
       .attach('image', Buffer.from('fakeimage'), { filename: 'a.jpg', contentType: 'image/jpeg' })

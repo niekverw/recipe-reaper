@@ -4,7 +4,6 @@ import AlertBanner from '../../../components/AlertBanner'
 import { SUPPORTED_LANGUAGES, getLanguageName } from '../../../constants/languages'
 import { IMPORT_TEXT_PLACEHOLDER } from '../constants/placeholders'
 import BookmarkletTip from './BookmarkletTip'
-import LoadingSpinner from './LoadingSpinner'
 import { buttonClass } from '../../../components/ui/Button'
 import { FIELD, FIELD_H, FIELD_AREA, LABEL } from '../../../components/ui/fieldStyles'
 
@@ -288,7 +287,6 @@ const ImportRecipeCard = ({
           >
             {isImporting ? (
               <>
-                <LoadingSpinner />
                 Importing...
               </>
             ) : (
@@ -327,7 +325,6 @@ const ImportRecipeCard = ({
             >
               {isImportingGemini ? (
                 <>
-                  <LoadingSpinner />
                   Parsing...
                 </>
               ) : (
@@ -418,7 +415,6 @@ const ImportRecipeCard = ({
           >
             {isImportingImage ? (
               <>
-                <LoadingSpinner />
                 Processing Image...
               </>
             ) : (

@@ -4,7 +4,7 @@ import express from 'express'
 import { recipeRoutes } from '../routes/recipes'
 import { errorHandler } from '../middleware/errorHandler'
 
-jest.mock('../services/geminiService', () => ({ geminiService: { parseRecipeText: jest.fn() } }))
+jest.mock('../services/recipeAiService', () => ({ recipeAiService: { parseRecipeText: jest.fn() } }))
 jest.mock('../services/recipeEnhancementService', () => ({ recipeEnhancementService: {} }))
 jest.mock('../services/imageService', () => ({ imageService: {} }))
 jest.mock('../services/scraperService', () => ({ scraperService: { scrapeRecipe: jest.fn() } }))

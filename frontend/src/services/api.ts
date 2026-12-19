@@ -323,7 +323,7 @@ class ApiService {
 
 
   // Recipe scraping operation
-  async scrapeRecipeFromUrl(url: string, targetLanguage?: string, additionalContext?: string, includePageText?: boolean) {
+  async scrapeRecipeFromUrl(url: string, targetLanguage?: string, additionalContext?: string, includePageText?: boolean, signal?: AbortSignal) {
     const payload: Record<string, unknown> = { url }
 
     if (targetLanguage) {
@@ -358,11 +358,12 @@ class ApiService {
     }>('/recipes/scrape', {
       method: 'POST',
       body: JSON.stringify(payload),
+      signal,
     })
   }
 
   // Recipe text parsing operation using Google Gemini
-  async parseRecipeFromTextGemini(text: string, targetLanguage?: string, additionalContext?: string) {
+  async parseRecipeFromTextGemini(text: string, targetLanguage?: string, additionalContext?: string, signal?: AbortSignal) {
     const payload: Record<string, unknown> = { text }
 
     if (targetLanguage) {
@@ -392,11 +393,12 @@ class ApiService {
     }>('/recipes/parse-text-gemini', {
       method: 'POST',
       body: JSON.stringify(payload),
+      signal,
     })
   }
 
   // Recipe image parsing operation using Vision API + Gemini
-  async parseRecipeFromImage(imageFile: File, targetLanguage?: string) {
+  async parseRecipeFromImage(imageFile: File, targetLanguage?: string, signal?: AbortSignal) {
     const formData = new FormData()
     formData.append('image', imageFile)
     if (targetLanguage) {
@@ -421,6 +423,7 @@ class ApiService {
     }>('/recipes/parse-image', {
       method: 'POST',
       body: formData,
+      signal,
     })
   }
 

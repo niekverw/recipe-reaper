@@ -132,3 +132,17 @@ export function parseImageUrl(image?: any): string | undefined {
 
   return undefined
 }
+
+const normalizeForCompare = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+/**
+ * Prepend the site's own short summary (schema.org description) to the scraped page text so the
+ * description keeps it, unless the page text already contains it.
+ */
+export function withSiteSummary(pageText: string, summary?: string): string {
+  const text = pageText.trim()
+  const lead = typeof summary === 'string' ? summary.trim() : ''
+  if (!text || !lead) return text
+  if (normalizeForCompare(text).includes(normalizeForCompare(lead))) return text
+  return `${lead}\n\n${text}`
+}

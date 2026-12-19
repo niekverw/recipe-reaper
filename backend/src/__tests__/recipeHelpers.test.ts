@@ -120,3 +120,18 @@ describe('recipeHelpers', () => {
     })
   })
 })
+
+describe('withSiteSummary', () => {
+  const { withSiteSummary } = require('../utils/recipeHelpers')
+  it('prepends the site summary when the page text lacks it', () => {
+    expect(withSiteSummary('Headnote text.', 'Kicky herby sauce.')).toBe('Kicky herby sauce.\n\nHeadnote text.')
+  })
+  it('does not duplicate a summary already in the page text (ignoring case/punctuation)', () => {
+    expect(withSiteSummary('Intro. The oven technique develops rich flavors!', 'the oven technique develops rich flavors')).toBe(
+      'Intro. The oven technique develops rich flavors!'
+    )
+  })
+  it('returns page text unchanged without a summary', () => {
+    expect(withSiteSummary('  Text  ', undefined)).toBe('Text')
+  })
+})

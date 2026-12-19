@@ -116,7 +116,7 @@ describe('re-import from source: edit page', () => {
   it('?reimport=1 scrapes once with the recipe sourceUrl and language, then Save sends provenance and keeps tags/image', async () => {
     renderEdit()
     await waitFor(() => expect(m.scrape).toHaveBeenCalledTimes(1))
-    expect(m.scrape).toHaveBeenCalledWith('https://www.example.com/pasta', 'nl', undefined, true)
+    expect(m.scrape).toHaveBeenCalledWith('https://www.example.com/pasta', 'nl', undefined, true, expect.any(AbortSignal))
 
     await userEvent.click(await screen.findByRole('button', { name: 'Overwrite' }))
     expect(await screen.findByText(/Re-imported from example\.com/)).toBeInTheDocument()
@@ -191,5 +191,35 @@ describe('re-import from source: failures', () => {
     expect(screen.queryByText(/Re-imported from/)).not.toBeInTheDocument()
     expect(m.deleteImage).not.toHaveBeenCalled()
     expect(m.scrape).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('show changes (edit form)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    m.getRecipe.mockResolvedValue(recipe())
+    m.scrape.mockResolvedValue(scraped)
+  })
+
+  it('is hidden when unchanged and visible after editing a field', async () => {
+    renderEdit('/recipe/r1/edit')
+    const name = await screen.findByDisplayValue('Old name')
+    expect(screen.queryByRole('button', { name: 'Show changes' })).not.toBeInTheDocument()
+    await userEvent.type(name, 'X')
+    const buttons = await screen.findAllByRole('button', { name: 'Show changes' })
+    await userEvent.click(buttons[0])
+    expect(await screen.findByRole('heading', { name: 'Changes' })).toBeInTheDocument()
+    expect(document.querySelector('ins')).toHaveTextContent('X')
+  })
+
+  it('after a re-import the banner link shows the description diff', async () => {
+    renderEdit()
+    await userEvent.click(await screen.findByRole('button', { name: 'Overwrite' }))
+    await screen.findByText(/Re-imported from example\.com/)
+    const buttons = screen.getAllByRole('button', { name: 'Show changes' })
+    await userEvent.click(buttons[0])
+    expect(await screen.findByText('Description')).toBeInTheDocument()
+    expect(document.querySelector('del')).toBeInTheDocument()
+    expect(document.body.textContent).toContain('article text')
   })
 })

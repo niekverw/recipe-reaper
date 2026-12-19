@@ -2,8 +2,8 @@ import { Request, Response, NextFunction } from 'express'
 import { recipeModel } from '../models/recipeModel'
 import { CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, IngredientCategory } from '../types/recipe'
 import { createError } from '../middleware/errorHandler'
-import { AiRateLimitError } from '../services/geminiClient'
-import { geminiService } from '../services/geminiService'
+import { AiRateLimitError, AiUnavailableError } from '../services/ai/errors'
+import { recipeAiService } from '../services/recipeAiService'
 import { recipeEnhancementService } from '../services/recipeEnhancementService'
 import { imageService, isValidImageFilename } from '../services/imageService'
 import { scraperService } from '../services/scraperService'
@@ -16,7 +16,8 @@ import {
   parseServings,
   normalizeArray,
   buildRecipeTextFromScrape,
-  parseImageUrl
+  parseImageUrl,
+  withSiteSummary
 } from '../utils/recipeHelpers'
 import { normalizeInstructions } from '../utils/instructionNormalizer'
 import { cleanTitle, cleanDescription, cleanSourceUrl } from '../utils/recipeCleanup'
@@ -370,14 +371,16 @@ export const recipeController = {
       if (hasValidScrapedData) {
         const rawRecipeText = buildRecipeTextFromScrape(scrapedData, ingredients, instructions)
         const pageText =
-          includePageText !== false && typeof scrapedData.pageText === 'string' ? scrapedData.pageText.trim() : ''
+          includePageText !== false && typeof scrapedData.pageText === 'string'
+            ? withSiteSummary(scrapedData.pageText, scrapedData.description)
+            : ''
 
         if (rawRecipeText.trim().length > 0) {
           // Parse the recipe and format the source page text in parallel (separate Gemini calls)
           const [parseResult, formatResult] = await Promise.allSettled([
-            geminiService.parseRecipeText(rawRecipeText, targetLanguage, additionalContext),
+            recipeAiService.parseRecipeText(rawRecipeText, targetLanguage, additionalContext),
             pageText
-              ? geminiService.formatPageText(pageText, scrapedData.name || '', targetLanguage)
+              ? recipeAiService.formatPageText(pageText, scrapedData.name || '', targetLanguage)
               : Promise.resolve('')
           ])
 
@@ -475,7 +478,7 @@ export const recipeController = {
       }
 
       // Parse the text using Gemini
-  const parsedData = await geminiService.parseRecipeText(text, targetLanguage, additionalContext)
+  const parsedData = await recipeAiService.parseRecipeText(text, targetLanguage, additionalContext)
 
       // Transform to match scraper response format
       const transformedData = {
@@ -503,6 +506,9 @@ export const recipeController = {
         }
         if (isAiRateLimit(error)) {
           throw createError('Gemini service temporarily unavailable. Please try again later.', 429)
+        }
+        if (error instanceof AiUnavailableError) {
+          throw createError(error.message, 503)
         }
         if (error.message.includes('Missing required recipe fields')) {
           throw createError('Unable to extract recipe data from the provided text. Please ensure the text contains recipe information.', 400)
@@ -580,6 +586,9 @@ export const recipeController = {
         if (isAiRateLimit(error)) {
           throw createError('AI enhancement service temporarily unavailable. Please try again later.', 429)
         }
+        if (error instanceof AiUnavailableError) {
+          throw createError(error.message, 503)
+        }
       }
       next(error)
     }
@@ -605,7 +614,7 @@ export const recipeController = {
       const storedImage = await imageService.storeImage(req.file.buffer, req.file.originalname)
 
       // Parse the image directly using Gemini Vision to create a recipe
-      const parsedData = await geminiService.parseRecipeFromImage(req.file.buffer, targetLanguage)
+      const parsedData = await recipeAiService.parseRecipeFromImage(req.file.buffer, targetLanguage)
 
       // Transform to match expected response format
       const transformedData = {
@@ -633,6 +642,9 @@ export const recipeController = {
         }
         if (isAiRateLimit(error)) {
           throw createError('Gemini service temporarily unavailable. Please try again later.', 429)
+        }
+        if (error instanceof AiUnavailableError) {
+          throw createError(error.message, 503)
         }
         if (error.message.includes('Missing required recipe fields')) {
           throw createError('Unable to extract recipe data from the image. Please ensure the image contains clear recipe information.', 400)

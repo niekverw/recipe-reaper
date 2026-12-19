@@ -1,4 +1,6 @@
-import { getGeminiClient, GEMINI_MODEL, isRateLimitError, AiRateLimitError } from './geminiClient'
+import { generate } from './ai/llm'
+import { parseJsonResponse } from './ai/json'
+import { toServiceError } from './ai/errors'
 import { getRecipeEnhancementPrompt } from '../config/prompts'
 import { logger } from '../utils/logger'
 
@@ -35,36 +37,15 @@ class RecipeEnhancementService {
     const recipeText = this.formatRecipeForPrompt(recipeData)
 
     try {
-      logger.debug(`Making Gemini API call for recipe enhancement with model: ${GEMINI_MODEL}`)
-
       const prompt = getRecipeEnhancementPrompt(recipeData.language)
       logger.debug('Generated enhancement prompt:', prompt)
 
-      const response = await getGeminiClient().models.generateContent({
-        model: GEMINI_MODEL,
-        contents: `${prompt}\n\nRecipe to enhance:\n${recipeText}`
+      const content = await generate({
+        prompt: `${prompt}\n\nRecipe to enhance:\n${recipeText}`,
+        json: true,
+        label: 'chef notes'
       })
-      const content = response.text
-
-      logger.debug('Gemini API call for enhancement successful')
-
-      if (!content) {
-        throw new Error('No response from Gemini')
-      }
-
-      // Parse the JSON response
-      let enhancementData: RecipeEnhancementData
-      try {
-        enhancementData = JSON.parse(content)
-      } catch (error) {
-        // If JSON parsing fails, try to extract JSON from the response
-        const jsonMatch = content.match(/\{[\s\S]*\}/)
-        if (jsonMatch) {
-          enhancementData = JSON.parse(jsonMatch[0])
-        } else {
-          throw new Error('Invalid JSON response from Gemini for recipe enhancement')
-        }
-      }
+      const enhancementData = parseJsonResponse<RecipeEnhancementData>(content)
 
       // Validate and sanitize the response
       const sanitizedData: RecipeEnhancementData = {
@@ -79,12 +60,7 @@ class RecipeEnhancementService {
       return sanitizedData
     } catch (error) {
       logger.error('Recipe Enhancement Error:', error)
-      if (error instanceof AiRateLimitError) throw error
-      if (error instanceof Error) {
-        if (isRateLimitError(error)) throw new AiRateLimitError()
-        throw new Error(`Failed to enhance recipe: ${error.message}`)
-      }
-      throw new Error('Failed to enhance recipe: Unknown error')
+      throw toServiceError('enhance recipe', error)
     }
   }
 
