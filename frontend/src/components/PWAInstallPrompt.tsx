@@ -1,15 +1,19 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
+import { useLocation } from 'react-router-dom'
 import { XMarkIcon, DevicePhoneMobileIcon } from '@heroicons/react/24/outline'
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
-}
+import {
+  subscribe,
+  getDeferredPrompt,
+  clearDeferredPrompt,
+  dismiss,
+  shouldShowInstallPrompt,
+} from '../pwa/installPrompt'
 
 function PWAInstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
-  const [showPrompt, setShowPrompt] = useState(false)
-  const [showManualPrompt, setShowManualPrompt] = useState(false)
+  const { pathname } = useLocation()
+  // Re-render whenever the module state changes (deferred prompt, flag, dismissal)
+  const deferredPrompt = useSyncExternalStore(subscribe, getDeferredPrompt)
+  const [, force] = useState(0)
   const [browserInfo, setBrowserInfo] = useState<{
     isIOS: boolean
     isSafari: boolean
@@ -18,134 +22,30 @@ function PWAInstallPrompt() {
   }>({ isIOS: false, isSafari: false, isChrome: false, isFirefox: false })
 
   useEffect(() => {
-    // Detect platform and browser
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
-    const isAndroid = /Android/.test(navigator.userAgent)
-    const isMobile = isIOS || isAndroid || window.innerWidth <= 768
-    const isSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent) && !/Firefox/.test(navigator.userAgent)
-    const isChrome = /Chrome/.test(navigator.userAgent) && !/Edge/.test(navigator.userAgent)
-    const isFirefox = /Firefox/.test(navigator.userAgent)
-
+    const ua = navigator.userAgent
+    const isIOS = /iPad|iPhone|iPod/.test(ua)
+    const isSafari = /Safari/.test(ua) && !/Chrome/.test(ua) && !/Firefox/.test(ua)
+    const isChrome = /Chrome/.test(ua) && !/Edge/.test(ua)
+    const isFirefox = /Firefox/.test(ua)
     setBrowserInfo({ isIOS, isSafari, isChrome, isFirefox })
-
-    // Improved standalone detection for iOS and other platforms
-    const checkIfInstalled = () => {
-      // iOS Safari standalone detection
-      const isIOSStandalone = isIOS && (window.navigator as any).standalone === true
-
-      // General standalone detection (works for most modern browsers)
-      const isInStandaloneMode = window.matchMedia('(display-mode: standalone)').matches
-
-      // Check if PWA was previously installed (stored in localStorage)
-      const wasPreviouslyInstalled = localStorage.getItem('pwa-installed') === 'true'
-
-      return isIOSStandalone || isInStandaloneMode || wasPreviouslyInstalled
-    }
-
-    // Check if installation was attempted recently (within last 20 days)
-    const checkRecentlyAttempted = () => {
-      const installAttempted = localStorage.getItem('pwa-install-attempted')
-      return installAttempted && (Date.now() - parseInt(installAttempted)) < (20 * 24 * 60 * 60 * 1000)
-    }
-
-    // Initial check
-    const initialInstalled = checkIfInstalled()
-
-    const handleBeforeInstallPrompt = (e: BeforeInstallPromptEvent) => {
-      // Prevent the mini-infobar from appearing on mobile
-      e.preventDefault()
-      // Save the event so it can be triggered later
-      setDeferredPrompt(e)
-      // Show our custom prompt
-      setShowPrompt(true)
-    }
-
-    const handleAppInstalled = () => {
-      // Hide the prompt when app is installed
-      setShowPrompt(false)
-      setShowManualPrompt(false)
-      setDeferredPrompt(null)
-      // Remember that the PWA was installed
-      localStorage.setItem('pwa-installed', 'true')
-    }
-
-    // Listen for display mode changes (when user installs PWA)
-    const handleDisplayModeChange = () => {
-      setShowPrompt(false)
-      setShowManualPrompt(false)
-      setDeferredPrompt(null)
-      localStorage.setItem('pwa-installed', 'true')
-      localStorage.removeItem('pwa-install-attempted')
-    }
-
-    window.matchMedia('(display-mode: standalone)').addEventListener('change', handleDisplayModeChange)
-
-    if (!initialInstalled && isMobile) {
-      // Check if browser supports beforeinstallprompt (mainly Chrome/Edge on desktop/Android)
-      const supportsInstallPrompt = isChrome && !isIOS
-
-      if (supportsInstallPrompt) {
-        // For browsers with beforeinstallprompt support
-        window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt as EventListener)
-        window.addEventListener('appinstalled', handleAppInstalled)
-      } else {
-        // For browsers that need manual installation (iOS, Firefox, etc.)
-        const timer = setTimeout(() => {
-          const wasDismissed = localStorage.getItem('pwa-install-dismissed') === 'true'
-
-          if (!wasDismissed && !checkIfInstalled() && !checkRecentlyAttempted()) {
-            setShowManualPrompt(true)
-          }
-        }, 3000) // Show after 3 seconds
-
-        return () => {
-          clearTimeout(timer)
-          window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt as EventListener)
-          window.removeEventListener('appinstalled', handleAppInstalled)
-          window.matchMedia('(display-mode: standalone)').removeEventListener('change', handleDisplayModeChange)
-        }
-      }
-    }
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt as EventListener)
-      window.removeEventListener('appinstalled', handleAppInstalled)
-      window.matchMedia('(display-mode: standalone)').removeEventListener('change', handleDisplayModeChange)
-    }
+    return subscribe(() => force((n) => n + 1))
   }, [])
+
+  const eligible = shouldShowInstallPrompt(pathname)
+  const showPrompt = eligible && !!deferredPrompt
+  // Browsers without beforeinstallprompt (iOS, Firefox, ...) get manual steps
+  const showManualPrompt = eligible && !deferredPrompt && !browserInfo.isChrome
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) return
-
-    // Show the install prompt
-    deferredPrompt.prompt()
-
-    // Wait for the user to respond to the prompt
+    void deferredPrompt.prompt()
     const choice = await deferredPrompt.userChoice
-
-    // Clear the deferred prompt
-    setDeferredPrompt(null)
-    setShowPrompt(false)
-
-    // If user accepted the install, mark it as potentially installed
-    // This helps with browsers that don't fire the appinstalled event
-    if (choice.outcome === 'accepted') {
-      localStorage.setItem('pwa-install-attempted', Date.now().toString())
-    }
+    clearDeferredPrompt()
+    if (choice.outcome === 'dismissed') dismiss('notNow')
   }
 
   const handleDismiss = (temporary = false) => {
-    setShowPrompt(false)
-    setShowManualPrompt(false)
-
-    if (temporary) {
-      // Temporarily dismiss for 20 days, assuming user is following manual instructions
-      const expiry = new Date().getTime() + (20 * 24 * 60 * 60 * 1000)
-      localStorage.setItem('pwa-install-dismissed-temporarily', expiry.toString())
-    } else {
-      // Permanently dismiss
-      localStorage.setItem('pwa-install-dismissed', 'true')
-    }
+    dismiss(temporary ? 'notNow' : 'close')
   }
 
   const getInstallInstructions = () => {
@@ -191,15 +91,10 @@ function PWAInstallPrompt() {
     }
   }
 
-  // Don't show if user has dismissed before
-  const wasDismissed = localStorage.getItem('pwa-install-dismissed') === 'true'
-  const temporaryDismissal = localStorage.getItem('pwa-install-dismissed-temporarily')
-  const isTemporarilyDismissed = temporaryDismissal && Date.now() < parseInt(temporaryDismissal)
-
   return (
     <>
       {/* Install prompt for browsers with beforeinstallprompt */}
-      {showPrompt && deferredPrompt && !wasDismissed && !isTemporarilyDismissed && (
+      {showPrompt && (
         <div className="fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:max-w-sm z-50">
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4">
             <div className="flex items-start gap-3">
@@ -241,7 +136,7 @@ function PWAInstallPrompt() {
       )}
 
       {/* Manual Install Instructions */}
-      {showManualPrompt && !wasDismissed && !isTemporarilyDismissed && (() => {
+      {showManualPrompt && (() => {
         const instructions = getInstallInstructions()
         return (
           <div className="fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:max-w-sm z-50">

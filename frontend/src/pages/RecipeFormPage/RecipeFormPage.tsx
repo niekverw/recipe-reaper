@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, ChangeEvent, FormEvent } from 'react'
+import { markFirstRecipeSaved } from '../../pwa/installPrompt'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { apiService, Recipe, CreateRecipeData } from '../../services/api'
@@ -703,6 +704,7 @@ function RecipeFormPage() {
         savedRecipe = await apiService.updateRecipe(id, recipeData)
       } else {
         savedRecipe = await apiService.createRecipe(recipeData)
+        markFirstRecipeSaved()
       }
 
       setFormWasSubmitted(true)
