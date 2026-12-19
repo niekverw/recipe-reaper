@@ -1,5 +1,11 @@
-import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from 'react'
 import { User, Household, LoginData, RegisterData, CreateHouseholdData, JoinHouseholdData } from '../types/user'
+import { ensureOwner, getOwner, wipeAll } from '../offline/db'
+import { isNetworkError } from '../offline/errors'
+import * as outbox from '../offline/outbox'
+import { activate as activateShoppingList } from '../offline/shoppingListStore'
+import { queryClient } from '../query/client'
+import { useConfirm } from '../components/ui/ConfirmDialog'
 
 interface AuthContextType {
   user: User | null
@@ -34,6 +40,28 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null)
   const [household, setHousehold] = useState<Household | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const confirm = useConfirm()
+  // true while `user` is a minimal user rebuilt from the persisted owner because the server was unreachable
+  const offlineSession = useRef(false)
+
+  // Make sure persisted offline data belongs to this user; handle user switch / household change.
+  const syncOwner = useCallback(async (u: User) => {
+    const result = await ensureOwner({
+      id: u.id, householdId: u.householdId ?? null, email: u.email, displayName: u.displayName,
+    })
+    if (result.wiped) queryClient.clear()
+    if (result.householdChanged) {
+      const prev = result.previousHouseholdId ?? null
+      const count = await outbox.getStoredOpCount(u.id, prev)
+      const ok = count === 0 || await confirm({
+        title: `${count} unsynced change${count === 1 ? '' : 's'} will be discarded`,
+        description: 'They were made in your previous household and cannot be synced to the new one.',
+        confirmLabel: 'Discard',
+        tone: 'danger',
+      })
+      if (ok) await outbox.discardStored(u.id, prev)
+    }
+  }, [confirm])
 
   const loadHousehold = useCallback(async () => {
     try {
@@ -57,15 +85,38 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const data = await response.json()
 
       if (data.authenticated && data.user) {
+        offlineSession.current = false
+        await syncOwner(data.user)
         setUser(data.user)
+        outbox.resume()
         await loadHousehold()
+      } else if (offlineSession.current) {
+        offlineSession.current = false
+        setUser(null)
       }
     } catch (error) {
-      console.error('Failed to check auth status:', error)
+      if (error instanceof TypeError || isNetworkError(error)) {
+        // Server unreachable (offline): keep the persisted user so cached data stays usable.
+        // authenticated:false / 401 responses are NOT network errors and do not reach this branch.
+        const owner = await getOwner()
+        if (owner) {
+          offlineSession.current = true
+          setUser({
+            id: owner.userId,
+            email: owner.email ?? '',
+            displayName: owner.displayName ?? '',
+            householdId: owner.householdId ?? undefined,
+            createdAt: '',
+            updatedAt: '',
+          })
+        }
+      } else {
+        console.error('Failed to check auth status:', error)
+      }
     } finally {
       setIsLoading(false)
     }
-  }, [loadHousehold])
+  }, [loadHousehold, syncOwner])
 
   const login = useCallback(async (loginData: LoginData) => {
     const response = await fetch(`${API_BASE_URL}/auth/login`, {
@@ -83,9 +134,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error(data.error?.message || 'Login failed')
     }
 
+    offlineSession.current = false
+    await syncOwner(data.user)
     setUser(data.user)
+    outbox.resume()
     await loadHousehold()
-  }, [loadHousehold])
+  }, [loadHousehold, syncOwner])
 
   const register = useCallback(async (registerData: RegisterData) => {
     const response = await fetch(`${API_BASE_URL}/auth/register`, {
@@ -103,23 +157,41 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error(data.error?.message || 'Registration failed')
     }
 
+    offlineSession.current = false
+    await syncOwner(data.user)
     setUser(data.user)
     setHousehold(null) // New users don't have households
-  }, [])
+  }, [syncOwner])
 
   const logout = useCallback(async () => {
+    // Last chance to sync queued changes before the session (and local data) goes away
+    await outbox.drain()
+    const unsynced = outbox.getUnsyncedCount()
+    if (unsynced > 0) {
+      const ok = await confirm({
+        title: `${unsynced} unsynced change${unsynced === 1 ? '' : 's'} will be lost`,
+        description: 'These changes could not be sent to the server yet. Log out anyway?',
+        confirmLabel: 'Log out anyway',
+        tone: 'danger',
+      })
+      if (!ok) return
+    }
+
     const response = await fetch(`${API_BASE_URL}/auth/logout`, {
       method: 'POST',
       credentials: 'include'
     })
 
     if (response.ok) {
+      offlineSession.current = false
       setUser(null)
       setHousehold(null)
+      await wipeAll()
+      queryClient.clear()
     } else {
       throw new Error('Logout failed')
     }
-  }, [])
+  }, [confirm])
 
   const refreshUser = useCallback(async () => {
     await checkAuthStatus()
@@ -129,6 +201,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     checkAuthStatus()
   }, [checkAuthStatus])
+
+  // Re-validate the session once connectivity returns after an offline start
+  useEffect(() => {
+    const onOnline = () => { if (offlineSession.current) void checkAuthStatus() }
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [checkAuthStatus])
+
+  // Load the persisted shopping list / outbox for the current user+household and start syncing
+  const userId = user?.id
+  const userHouseholdId = user?.householdId ?? null
+  useEffect(() => {
+    if (!userId) return
+    void activateShoppingList(userId, userHouseholdId)
+  }, [userId, userHouseholdId])
 
   const createHousehold = useCallback(async (householdData: CreateHouseholdData) => {
     const response = await fetch(`${API_BASE_URL}/households`, {

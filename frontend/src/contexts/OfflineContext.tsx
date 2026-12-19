@@ -1,9 +1,14 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { usePendingCount, useLastSavedAt } from '../offline/shoppingListStore'
 
 interface OfflineContextType {
   isOnline: boolean
   wasOffline: boolean
   connectionType?: string
+  /** Unsynced shopping list changes in the outbox */
+  pendingCount: number
+  /** When the persisted data shown offline was last refreshed from the server */
+  lastSavedAt: number | null
 }
 
 const OfflineContext = createContext<OfflineContextType | undefined>(undefined)
@@ -21,6 +26,8 @@ export function OfflineProvider({ children }: OfflineProviderProps) {
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const [wasOffline, setWasOffline] = useState(false)
   const [connectionType, setConnectionType] = useState<string>()
+  const pendingCount = usePendingCount()
+  const lastSavedAt = useLastSavedAt()
 
   useEffect(() => {
     const handleOnline = () => {
@@ -65,7 +72,7 @@ export function OfflineProvider({ children }: OfflineProviderProps) {
   }, [])
 
   return (
-    <OfflineContext.Provider value={{ isOnline, wasOffline, connectionType }}>
+    <OfflineContext.Provider value={{ isOnline, wasOffline, connectionType, pendingCount, lastSavedAt }}>
       {children}
     </OfflineContext.Provider>
   )

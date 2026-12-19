@@ -134,7 +134,17 @@ export interface AddToShoppingListRequest {
   recipeId?: string
   recipeName?: string
   scale?: number
+  /** Client-generated uuid; the server uses it as the row id when a single new row is created. */
+  clientId?: string
 }
+
+export interface ShoppingListRequestOptions {
+  /** Sent as Idempotency-Key so a replayed request is a no-op server-side. */
+  idempotencyKey?: string
+}
+
+const idempotencyHeaders = (opts?: ShoppingListRequestOptions): Record<string, string> =>
+  opts?.idempotencyKey ? { 'Idempotency-Key': opts.idempotencyKey } : {}
 
 class ApiService {
   private async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
@@ -153,9 +163,9 @@ class ApiService {
     let response: Response
     try {
       response = await fetch(url, {
-        headers,
         credentials: 'include',
         ...options,
+        headers, // after ...options so caller-supplied headers merge with Content-Type instead of replacing it
       })
     } catch (err) {
       // fetch() only rejects (with a TypeError) when the request never got a response
@@ -508,25 +518,28 @@ class ApiService {
     return this.request<ShoppingListItem[]>('/shopping-list')
   }
 
-  async addToShoppingList(data: AddToShoppingListRequest): Promise<{ message: string; items: ShoppingListItem[] }> {
+  async addToShoppingList(data: AddToShoppingListRequest, opts?: ShoppingListRequestOptions): Promise<{ message: string; items: ShoppingListItem[] }> {
     const result = await this.request<{ message: string; items: ShoppingListItem[] }>('/shopping-list', {
       method: 'POST',
+      headers: idempotencyHeaders(opts),
       body: JSON.stringify(data)
     })
     return result
   }
 
-  async updateShoppingListItem(id: string, data: { isCompleted: boolean }): Promise<ShoppingListItem> {
+  async updateShoppingListItem(id: string, data: { isCompleted: boolean }, opts?: ShoppingListRequestOptions): Promise<ShoppingListItem> {
     const result = await this.request<ShoppingListItem>(`/shopping-list/${id}`, {
       method: 'PUT',
+      headers: idempotencyHeaders(opts),
       body: JSON.stringify(data)
     })
     return result
   }
 
-  async deleteShoppingListItem(id: string): Promise<{ message: string }> {
+  async deleteShoppingListItem(id: string, opts?: ShoppingListRequestOptions): Promise<{ message: string }> {
     const result = await this.request<{ message: string }>(`/shopping-list/${id}`, {
-      method: 'DELETE'
+      method: 'DELETE',
+      headers: idempotencyHeaders(opts)
     })
     return result
   }

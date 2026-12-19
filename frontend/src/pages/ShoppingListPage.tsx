@@ -8,14 +8,21 @@ import {
   ArrowPathIcon,
   PlusIcon,
   ChevronDownIcon,
-  ChevronRightIcon
+  ChevronRightIcon,
+  ClockIcon
 } from '@heroicons/react/24/outline'
-import { apiService, ShoppingListItem } from '../services/api'
+import type { ShoppingListItem } from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
 import { getCategoryById, IngredientCategory } from '../utils/categories'
 import { getRandomLoadingHumor, getRandomShoppingListHumor } from '../utils/humor'
-import AlertBanner, { AlertVariant } from '../components/AlertBanner'
+import AlertBanner from '../components/AlertBanner'
 import { useToast } from '../components/ui/Toast'
+import {
+  useShoppingList, refresh as refreshShoppingList, addManualItem, toggleItem, deleteItem, clearItems,
+  type ClearHandle,
+} from '../offline/shoppingListStore'
+import { retryFailed, discardFailed } from '../offline/outbox'
+import { formatRelativeTime, useNow } from '../offline/relativeTime'
 
 interface CustomCheckboxProps {
   id: string
@@ -54,11 +61,12 @@ function CustomCheckbox({ id, size = 'md', isSelected, onValueChange }: CustomCh
 
 interface ShoppingListItemProps {
   item: ShoppingListItem
+  pending?: boolean
   onToggle: (id: string, completed: boolean) => void
   onDelete: (id: string) => void
 }
 
-function ShoppingListItemComponent({ item, onToggle, onDelete }: ShoppingListItemProps) {
+function ShoppingListItemComponent({ item, pending, onToggle, onDelete }: ShoppingListItemProps) {
   // Use displayName if available, otherwise fall back to description, then ingredient
   const displayText = item.displayName || item.description || item.ingredient
 
@@ -124,6 +132,14 @@ function ShoppingListItemComponent({ item, onToggle, onDelete }: ShoppingListIte
         </div>
       </label>
 
+      {pending && (
+        <ClockIcon
+          role="img"
+          aria-label="Pending sync"
+          className="w-4 h-4 flex-shrink-0 text-gray-400 dark:text-gray-500"
+        />
+      )}
+
       <button
         onClick={() => onDelete(item.id)}
         className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-gray-500 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:text-red-400 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
@@ -136,192 +152,105 @@ function ShoppingListItemComponent({ item, onToggle, onDelete }: ShoppingListIte
 }
 
 export default function ShoppingListPage() {
-  const { user } = useAuth()
+  const { user, isLoading: authLoading } = useAuth()
   const navigate = useNavigate()
   const { toast, dismiss } = useToast()
-  const [items, setItems] = useState<ShoppingListItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [banner, setBanner] = useState<{ variant: AlertVariant; message: string } | null>(null)
-  const [updating, setUpdating] = useState<Set<string>>(new Set())
+  const view = useShoppingList()
+  const now = useNow()
+  const items = useMemo(() => view.items ?? [], [view.items])
   const [newItem, setNewItem] = useState('')
-  const [isAddingManualItem, setIsAddingManualItem] = useState(false)
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set())
-  const showBanner = useCallback((variant: AlertVariant, message: string) => {
-    setBanner({ variant, message })
-  }, [])
-
-  const loadShoppingList = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      setBanner(null)
-      const shoppingList = await apiService.getShoppingList()
-      setItems(shoppingList)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load shopping list')
-      console.error('Failed to load shopping list:', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
 
   useEffect(() => {
-    if (!user) {
+    // Don't bounce to /login while the session is still being checked or while offline
+    if (!user && !authLoading && navigator.onLine) {
       navigate('/login')
-      return
     }
+  }, [user, authLoading, navigate])
 
-    loadShoppingList()
-  }, [user, navigate, loadShoppingList])
-
-  const handleToggleItem = useCallback(async (id: string, completed: boolean) => {
-    if (updating.has(id)) return
-
-    // Optimistic update - immediately update UI
-    const previousItems = [...items]
-    setItems(prev =>
-      prev.map(item =>
-        item.id === id ? { ...item, isCompleted: completed } : item
-      )
-    )
-
-    try {
-      setUpdating(prev => new Set([...prev, id]))
-      const updatedItem = await apiService.updateShoppingListItem(id, { isCompleted: completed })
-
-      // Update with server response to ensure consistency
-      setItems(prev =>
-        prev.map(item => item.id === id ? updatedItem : item)
-      )
-    } catch (err) {
-      // Revert optimistic update on error
-      setItems(previousItems)
-      console.error('Failed to update shopping list item:', err)
-      showBanner('error', 'Failed to update shopping list item. Please try again.')
-    } finally {
-      setUpdating(prev => {
-        const newSet = new Set(prev)
-        newSet.delete(id)
-        return newSet
-      })
+  // Refresh from the server on mount (once the persisted state is loaded), focus and reconnect
+  const ready = view.ready
+  useEffect(() => {
+    if (!user || !ready) return
+    void refreshShoppingList()
+    const onFocus = () => { if (document.visibilityState === 'visible') void refreshShoppingList() }
+    window.addEventListener('online', onFocus)
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onFocus)
+    return () => {
+      window.removeEventListener('online', onFocus)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onFocus)
     }
-  }, [items, updating, showBanner])
+  }, [user, ready])
 
-  const handleDeleteItem = useCallback(async (id: string) => {
-    if (updating.has(id)) return
+  const handleToggleItem = useCallback((id: string, completed: boolean) => {
+    toggleItem(id, completed)
+  }, [])
 
-    // Optimistic update - immediately remove from UI
-    const itemToDelete = items.find(item => item.id === id)
-    if (!itemToDelete) return
+  const handleDeleteItem = useCallback((id: string) => {
+    deleteItem(id)
+  }, [])
 
-    const previousItems = [...items]
-    setItems(prev => prev.filter(item => item.id !== id))
+  // Clear-all = delete ops for exactly the items shown now (items added later, e.g. by another
+  // household member, survive). The ops are held until the Undo toast closes; Undo drops them.
+  const pendingClear = useRef<{ toastId: number; handle: ClearHandle } | null>(null)
+  const itemsRef = useRef(items)
+  itemsRef.current = items
 
-    try {
-      setUpdating(prev => new Set([...prev, id]))
-      await apiService.deleteShoppingListItem(id)
-    } catch (err) {
-      // Revert optimistic update on error
-      setItems(previousItems)
-      console.error('Failed to delete shopping list item:', err)
-      showBanner('error', 'Failed to delete shopping list item. Please try again.')
-    } finally {
-      setUpdating(prev => {
-        const newSet = new Set(prev)
-        newSet.delete(id)
-        return newSet
-      })
-    }
-  }, [items, updating, showBanner])
-
-  // Clear-all is a single server call (DELETE /shopping-list) and re-adding items would
-  // produce new ids/lose completion state, so: clear optimistically in the UI, show an
-  // Undo toast, and only send the DELETE once the toast closes (timeout/dismiss/unmount).
-  const pendingClear = useRef<{ toastId: number; snapshot: ShoppingListItem[]; done: boolean } | null>(null)
-
-  const flushPendingClear = useCallback(async () => {
+  const commitPendingClear = useCallback(() => {
     const pending = pendingClear.current
-    if (!pending || pending.done) return
-    pending.done = true
+    if (!pending) return
     pendingClear.current = null
-    try {
-      await apiService.clearAllShoppingItems()
-    } catch (err) {
-      console.error('Failed to clear all items:', err)
-      setItems(pending.snapshot)
-      toast({ variant: 'error', message: 'Failed to clear shopping list. Items were restored.' })
-    }
-  }, [toast])
+    pending.handle.commit()
+  }, [])
 
-  const handleClearAll = useCallback(async () => {
-    if (items.length === 0) return
-    await flushPendingClear()
+  const handleClearAll = useCallback(() => {
+    const snapshot = itemsRef.current
+    if (snapshot.length === 0) return
+    commitPendingClear()
 
-    const pending = { toastId: -1, snapshot: items, done: false }
+    const handle = clearItems(snapshot.map(i => i.id))
+    const pending = { toastId: -1, handle }
     pendingClear.current = pending
-    setItems([])
     pending.toastId = toast({
-      message: `Cleared ${pending.snapshot.length} item${pending.snapshot.length === 1 ? '' : 's'}`,
+      message: `Cleared ${snapshot.length} item${snapshot.length === 1 ? '' : 's'}`,
       duration: 6000,
       action: {
         label: 'Undo',
         onClick: () => {
-          if (pending.done) return
-          pending.done = true
           if (pendingClear.current === pending) pendingClear.current = null
-          setItems(pending.snapshot)
+          handle.undo()
         }
       },
-      onClose: (reason) => { if (reason !== 'action') void flushPendingClear() }
+      onClose: (reason) => {
+        if (reason === 'action') return
+        if (pendingClear.current === pending) pendingClear.current = null
+        handle.commit()
+      }
     })
-    if (pending.toastId === -1) void flushPendingClear() // no toast provider: nothing to undo
-  }, [items, toast, flushPendingClear])
+    if (pending.toastId === -1) commitPendingClear() // no toast provider: nothing to undo
+  }, [toast, commitPendingClear])
 
   useEffect(() => {
-    const onPageHide = () => { void flushPendingClear() }
+    const onPageHide = () => commitPendingClear()
     window.addEventListener('pagehide', onPageHide)
     return () => {
       window.removeEventListener('pagehide', onPageHide)
       const pending = pendingClear.current
-      if (pending) dismiss(pending.toastId) // closes toast -> flushes the server call
+      if (pending) dismiss(pending.toastId)
+      commitPendingClear()
     }
-  }, [dismiss, flushPendingClear])
+  }, [dismiss, commitPendingClear])
 
-  const handleAddManualItem = useCallback(async () => {
+  const handleAddManualItem = useCallback(() => {
     const trimmedItem = newItem.trim()
-    if (!trimmedItem || isAddingManualItem) return
-    // Make sure a pending clear hits the server before adding, so it can't wipe the new item
-    if (pendingClear.current) { const t = pendingClear.current.toastId; dismiss(t); await flushPendingClear() }
-
-    try {
-      setIsAddingManualItem(true)
-      const response = await apiService.addToShoppingList({
-        ingredients: [trimmedItem]
-      })
-
-      setItems(prevItems => {
-        if (!response.items.length) {
-          return prevItems
-        }
-
-        const existingIds = new Set(prevItems.map(item => item.id))
-        const updatesById = new Map(response.items.map(item => [item.id, item]))
-
-        const mergedItems = prevItems.map(item => updatesById.get(item.id) || item)
-        const newItems = response.items.filter(item => !existingIds.has(item.id))
-
-        return [...newItems, ...mergedItems]
-      })
-
-      setNewItem('')
-    } catch (err) {
-      console.error('Failed to add manual item:', err)
-      showBanner('error', 'Failed to add item. Please try again.')
-    } finally {
-      setIsAddingManualItem(false)
-    }
-  }, [isAddingManualItem, newItem, showBanner, dismiss, flushPendingClear])
+    if (!trimmedItem) return
+    // Make sure a pending clear is committed first, so it can't affect the new item
+    commitPendingClear()
+    addManualItem(trimmedItem)
+    setNewItem('')
+  }, [newItem, commitPendingClear])
 
   const handleManualItemKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
@@ -374,6 +303,9 @@ export default function ShoppingListPage() {
     })
   }, [])
 
+  const loading = view.items === null && (!view.ready || view.loading)
+  const error = view.items === null && view.ready && !view.loading ? view.error : null
+
   if (loading) {
     return (
       <div className="px-4 py-8 max-w-4xl mx-auto">
@@ -400,7 +332,7 @@ export default function ShoppingListPage() {
               actions={(
                 <button
                   type="button"
-                  onClick={loadShoppingList}
+                  onClick={() => void refreshShoppingList()}
                   className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
                 >
                   <ArrowPathIcon className="w-4 h-4" />
@@ -421,12 +353,19 @@ export default function ShoppingListPage() {
     <div className="px-3 py-4 max-w-4xl mx-auto pb-20">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <p className="text-gray-600 dark:text-gray-400">
-          {totalCount === 0
-            ? 'No items in your shopping list'
-            : `${completedCount} of ${totalCount} shopping list items completed`
-          }
-        </p>
+        <div>
+          <p className="text-gray-600 dark:text-gray-400">
+            {totalCount === 0
+              ? 'No items in your shopping list'
+              : `${completedCount} of ${totalCount} shopping list items completed`
+            }
+          </p>
+          {view.savedAt && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+              Last synced {formatRelativeTime(view.savedAt, now)}
+            </p>
+          )}
+        </div>
 
         <div className="flex gap-3">
           {totalCount > 0 && (
@@ -440,12 +379,49 @@ export default function ShoppingListPage() {
         </div>
       </div>
 
-      {banner && (
+      {view.paused && (
         <div className="mb-4">
           <AlertBanner
-            variant={banner.variant}
-            description={banner.message}
-            onDismiss={() => setBanner(null)}
+            variant="warning"
+            title="Sign in to sync"
+            description={`${view.pendingCount} change${view.pendingCount === 1 ? '' : 's'} will be sent once you sign in again.`}
+            actions={(
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                className="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+              >
+                Sign in
+              </button>
+            )}
+          />
+        </div>
+      )}
+
+      {view.failed.length > 0 && (
+        <div className="mb-4">
+          <AlertBanner
+            variant="error"
+            title={`${view.failed.length} change${view.failed.length === 1 ? '' : 's'} could not be synced`}
+            description={view.failed[0].error}
+            actions={(
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={retryFailed}
+                  className="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={discardFailed}
+                  className="px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                >
+                  Discard
+                </button>
+              </div>
+            )}
           />
         </div>
       )}
@@ -460,25 +436,15 @@ export default function ShoppingListPage() {
               onChange={(e) => setNewItem(e.target.value)}
               onKeyDown={handleManualItemKeyDown}
               placeholder="Add item to shopping list..."
-              disabled={isAddingManualItem}
-              className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:opacity-50"
+              className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
             <button
               onClick={handleAddManualItem}
-              disabled={!newItem.trim() || isAddingManualItem}
+              disabled={!newItem.trim()}
               className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg transition-colors disabled:cursor-not-allowed flex items-center gap-2"
             >
-              {isAddingManualItem ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Adding...
-                </>
-              ) : (
-                <>
-                  <PlusIcon className="w-4 h-4" />
-                  Add
-                </>
-              )}
+              <PlusIcon className="w-4 h-4" />
+              Add
             </button>
           </div>
         </div>
@@ -537,6 +503,7 @@ export default function ShoppingListPage() {
                       <ShoppingListItemComponent
                         key={item.id}
                         item={item}
+                        pending={view.pendingIds.has(item.id)}
                         onToggle={handleToggleItem}
                         onDelete={handleDeleteItem}
                       />
@@ -568,6 +535,7 @@ export default function ShoppingListPage() {
                   <ShoppingListItemComponent
                     key={item.id}
                     item={item}
+                    pending={view.pendingIds.has(item.id)}
                     onToggle={handleToggleItem}
                     onDelete={handleDeleteItem}
                   />
