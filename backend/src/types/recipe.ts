@@ -35,6 +35,7 @@ export interface Recipe {
   language?: string // ISO 639-1 language code (2 letters) detected by AI
   copiedFrom?: string // id of the recipe this was copied from (null once the original is deleted)
   copiedFromName?: string // name of the original, when it still exists (detail view only)
+  shareToken?: string // secret for share links of non-public recipes; only sent to editors
   createdAt: string
   updatedAt: string
   // Permissions computed based on current user context

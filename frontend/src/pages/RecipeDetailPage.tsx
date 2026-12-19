@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import {
   ArrowLeftIcon,
   ClockIcon,
@@ -228,6 +228,9 @@ function TruncatedDescription({ text, maxLength = 1000 }: TruncatedDescriptionPr
 
 function RecipeDetailPage() {
   const { id } = useParams<{ id: string }>()
+  // Share token from an "anyone with the link" share URL (/recipe/:id?s=...)
+  const [searchParams] = useSearchParams()
+  const shareToken = searchParams.get('s') || undefined
   const navigate = useNavigate()
   const confirm = useConfirm()
   const { toast } = useToast()
@@ -308,7 +311,7 @@ function RecipeDetailPage() {
         setLoading(true)
         setError(null)
         setCachedAt(null)
-        const fetchedRecipe = await apiService.getRecipe(id)
+        const fetchedRecipe = await apiService.getRecipe(id, shareToken)
         setRecipe(fetchedRecipe)
         if (userId) void recent.touch(userId, fetchedRecipe)
       } catch (err) {
@@ -334,7 +337,7 @@ function RecipeDetailPage() {
 
     loadRecipe()
     loadAvailableTags()
-  }, [id, userId])
+  }, [id, userId, shareToken])
 
   useEffect(() => {
     if (showTagInput && newTag) {
@@ -441,14 +444,18 @@ function RecipeDetailPage() {
   }
 
   const handleShare = () => {
+    // Non-public recipes are shared as "anyone with the link" URLs: editors get the recipe's
+    // share token from the API; someone who opened a share link passes on the token they used.
+    const token = recipe.isPublic ? undefined : recipe.shareToken || shareToken
+    const url = `${window.location.origin}/recipe/${recipe.id}${token ? `?s=${encodeURIComponent(token)}` : ''}`
     if (navigator.share) {
       navigator.share({
         title: recipe.name,
         text: recipe.description,
-        url: window.location.href,
+        url,
       })
     } else {
-      navigator.clipboard.writeText(window.location.href)
+      navigator.clipboard.writeText(url)
     }
   }
 
@@ -486,7 +493,7 @@ function RecipeDetailPage() {
     if (!recipe || isCopying) return
     setIsCopying(true)
     try {
-      const copied = await apiService.copyRecipe(recipe.id, { householdId: household?.id })
+      const copied = await apiService.copyRecipe(recipe.id, { householdId: household?.id, shareToken })
       await queryClient.invalidateQueries({ queryKey: ['recipes'] })
       navigate(`/recipe/${copied.id}/edit`)
     } catch (err) {

@@ -1,5 +1,14 @@
+import { timingSafeEqual } from 'crypto'
 import { userModel } from '../models/userModel'
+import type { RecipeAccessInfo } from '../models/recipeModel'
 import { User } from '../types/user'
+
+/** Constant-time comparison of a presented share token with the stored one. */
+function tokensMatch(presented: string, expected: string): boolean {
+  const a = Buffer.from(presented)
+  const b = Buffer.from(expected)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
 
 /**
  * Service for handling authorization logic
@@ -56,6 +65,29 @@ export class AuthorizationService {
 
     // Check household access
     return await this.userHasHouseholdAccess(user, recipeUserId, recipeHouseholdId)
+  }
+
+  /**
+   * Check if a (possibly anonymous) user can view a recipe. Allowed when the recipe is public,
+   * was created before share links existed (legacy: plain id links keep working),
+   * the caller presents the recipe's share token ("anyone with the link"),
+   * or the caller is the owner or in the owner's household.
+   */
+  async canViewRecipe(
+    user: User | undefined,
+    recipe: RecipeAccessInfo,
+    shareToken?: unknown
+  ): Promise<boolean> {
+    if (recipe.isPublic || recipe.legacyLinkAccess) {
+      return true
+    }
+    if (recipe.shareToken && typeof shareToken === 'string' && tokensMatch(shareToken, recipe.shareToken)) {
+      return true
+    }
+    if (!user) {
+      return false
+    }
+    return await this.canEditRecipe(user, recipe.userId, recipe.householdId)
   }
 }
 

@@ -111,10 +111,25 @@ export const recipeController = {
     try {
       const user = req.user as User | undefined
       const { id } = req.params
-      const recipe = await recipeModel.findById(id, user?.id, user?.householdId)
+      // ?s= is the share token from an "anyone with the link" share URL.
+      // Respond 404 (not 403) when not allowed, so private recipe ids aren't confirmed.
+      const access = await recipeModel.getAccessInfo(id)
+      if (!access || !(await authorizationService.canViewRecipe(user, access, req.query.s))) {
+        throw createError('Recipe not found', 404)
+      }
 
+      const recipe = await recipeModel.findById(id, user?.id, user?.householdId)
       if (!recipe) {
         throw createError('Recipe not found', 404)
+      }
+
+      // Don't reveal the id/name of an original the viewer can't see
+      if (recipe.copiedFrom) {
+        const source = await recipeModel.getAccessInfo(recipe.copiedFrom)
+        if (!source || !(await authorizationService.canViewRecipe(user, source))) {
+          delete recipe.copiedFrom
+          delete recipe.copiedFromName
+        }
       }
 
       res.json({ recipe })
@@ -748,20 +763,23 @@ export const recipeController = {
       }
 
       const { id } = req.params
-      const { householdId } = req.body
+      const { householdId, shareToken } = req.body
 
-      // Verify the source recipe exists and is accessible
+      // Verify the source recipe exists and is accessible (shareToken: copying from a share link)
+      const sourceAccess = await recipeModel.getAccessInfo(id)
+      if (!sourceAccess) {
+        throw createError('Recipe not found', 404)
+      }
+      if (!(await authorizationService.canViewRecipe(user, sourceAccess, shareToken))) {
+        throw createError('You cannot copy this recipe', 403)
+      }
       const sourceRecipe = await recipeModel.findById(id)
       if (!sourceRecipe) {
         throw createError('Recipe not found', 404)
       }
 
-      // Check if user can access this recipe
       const isOwn = sourceRecipe.userId === user.id
       const isHousehold = Boolean(user.householdId) && sourceRecipe.householdId === user.householdId
-      if (!sourceRecipe.isPublic && !isOwn && !isHousehold) {
-        throw createError('You cannot copy this recipe', 403)
-      }
 
       // If copying to household, verify user is in that household
       if (householdId && user.householdId !== householdId) {

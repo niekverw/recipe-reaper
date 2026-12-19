@@ -56,6 +56,8 @@ export interface Recipe {
   language?: string
   copiedFrom?: string
   copiedFromName?: string
+  /** Secret for "anyone with the link" share URLs of non-public recipes; only sent to editors */
+  shareToken?: string
   createdAt: string
   updatedAt: string
   canEdit?: boolean
@@ -280,8 +282,9 @@ class ApiService {
     return (await this.getRecipesPage(filters)).recipes
   }
 
-  async getRecipe(id: string): Promise<Recipe> {
-    const response = await this.request<{recipe: Recipe}>(`/recipes/${id}`)
+  async getRecipe(id: string, shareToken?: string): Promise<Recipe> {
+    const query = shareToken ? `?s=${encodeURIComponent(shareToken)}` : ''
+    const response = await this.request<{recipe: Recipe}>(`/recipes/${id}${query}`)
     return response.recipe
   }
 
@@ -504,7 +507,7 @@ class ApiService {
   }
 
   // Copy recipe to user's collection
-  async copyRecipe(id: string, data: { householdId?: string } = {}): Promise<Recipe> {
+  async copyRecipe(id: string, data: { householdId?: string; shareToken?: string } = {}): Promise<Recipe> {
     const response = await this.request<{ recipe: Recipe }>(`/recipes/${id}/copy`, {
       method: 'POST',
       body: JSON.stringify(data),

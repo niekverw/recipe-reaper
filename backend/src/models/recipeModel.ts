@@ -34,6 +34,8 @@ interface RecipeRow {
   language: string | null
   copied_from?: string | null
   copied_from_name?: string | null  // joined in findById
+  share_token?: string | null
+  legacy_link_access?: boolean
   created_at: string
   updated_at: string
   is_household_member?: boolean  // Computed field to check if creator is in user's household
@@ -87,6 +89,8 @@ function rowToRecipe(row: RecipeRow, currentUserId?: string, currentHouseholdId?
     language: row.language || undefined,
     copiedFrom: row.copied_from || undefined,
     copiedFromName: row.copied_from_name || undefined,
+    // Only editors (owner/household) get the share token, to build "anyone with the link" share URLs
+    shareToken: canEdit && row.share_token ? row.share_token : undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     canEdit
@@ -136,7 +140,32 @@ function rowToSummary(row: RecipeRow, currentUserId?: string, currentHouseholdId
   } as Recipe
 }
 
+/** The fields needed to decide whether someone may view a recipe (see authorizationService.canViewRecipe). */
+export interface RecipeAccessInfo {
+  isPublic: boolean
+  userId?: string
+  householdId?: string
+  shareToken?: string
+  legacyLinkAccess: boolean
+}
+
 export const recipeModel = {
+  async getAccessInfo(id: string): Promise<RecipeAccessInfo | null> {
+    const db = PostgreSQLDatabase.getInstance()
+    const row = await db.get<Pick<RecipeRow, 'is_public' | 'user_id' | 'household_id' | 'share_token' | 'legacy_link_access'>>(
+      'SELECT is_public, user_id, household_id, share_token, legacy_link_access FROM recipes WHERE id = $1',
+      [id]
+    )
+    if (!row) return null
+    return {
+      isPublic: row.is_public === true,
+      userId: row.user_id || undefined,
+      householdId: row.household_id || undefined,
+      shareToken: row.share_token || undefined,
+      legacyLinkAccess: row.legacy_link_access === true
+    }
+  },
+
   // Builds the shared WHERE clause (and params) used by both the page query and the COUNT query.
   // When includeHouseholdParam is true, $1 is reserved for householdId (used by the SELECT's is_household_member).
   _buildWhere(filters: RecipeFilters): { where: string; params: any[] } {
