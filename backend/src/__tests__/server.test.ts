@@ -1,3 +1,4 @@
+import { getUploadsDir } from '../services/imageService'
 import request from 'supertest'
 import { promises as fs } from 'fs'
 import { join } from 'path'
@@ -49,7 +50,7 @@ describe('Server Basic Tests', () => {
 
   describe('/uploads caching', () => {
     it('serves uploaded files with private 30 day caching', async () => {
-      const dir = join(process.cwd(), 'data', 'uploads')
+      const dir = getUploadsDir()
       const name = `test-cache-${Date.now()}.txt`
       await fs.mkdir(dir, { recursive: true })
       await fs.writeFile(join(dir, name), 'x')

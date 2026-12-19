@@ -24,6 +24,7 @@ import { ipBlocker } from './middleware/ipBlocker'
 import { User } from './types/user'
 import passport from './config/passport'
 import { logger } from './utils/logger'
+import { getUploadsDir } from './services/imageService'
 
 // Import connect-pg-simple and create session store
 const connectPgSimple = require('connect-pg-simple')
@@ -280,7 +281,7 @@ const apiRateLimiter = rateLimit({
 
 // Serve uploaded images statically
 // Filenames are random UUIDs and never rewritten, so a URL's content never changes
-app.use('/uploads', express.static(join(process.cwd(), 'data', 'uploads'), {
+app.use('/uploads', express.static(getUploadsDir(), {
   // private: browsers may cache, shared caches (Cloudflare) must not store possibly-private recipe images
   setHeaders: (res) => res.setHeader('Cache-Control', 'private, max-age=2592000')
 }))

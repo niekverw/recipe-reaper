@@ -8,6 +8,8 @@ module.exports = {
     'src/**/*.ts',
     '!src/**/*.d.ts',
   ],
+  globalSetup: '<rootDir>/src/__tests__/globalSetup.ts',
+  globalTeardown: '<rootDir>/src/__tests__/globalTeardown.ts',
   setupFilesAfterEnv: ['<rootDir>/src/__tests__/setup.ts'],
   moduleNameMapper: {
     '@ingredient-categorizer/core': '<rootDir>/../packages/ingredient-categorizer/src/index.ts'

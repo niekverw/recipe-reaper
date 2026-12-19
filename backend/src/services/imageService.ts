@@ -19,11 +19,14 @@ interface StoredImageResult {
   }
 }
 
+// Tests point UPLOADS_DIR at a temporary folder
+export const getUploadsDir = (): string => process.env.UPLOADS_DIR || join(process.cwd(), 'data', 'uploads')
+
 class ImageService {
   private uploadsDir: string
 
   constructor() {
-    this.uploadsDir = join(process.cwd(), 'data', 'uploads')
+    this.uploadsDir = getUploadsDir()
     this.ensureUploadsDirectory()
   }
 

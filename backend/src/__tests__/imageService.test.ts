@@ -1,10 +1,10 @@
-import { imageService } from '../services/imageService'
+import { imageService, getUploadsDir } from '../services/imageService'
 import sharp from 'sharp'
 import { promises as fs } from 'fs'
 import { join } from 'path'
 
 describe('ImageService Orientation Tests', () => {
-  const testUploadsDir = join(process.cwd(), 'data', 'uploads')
+  const testUploadsDir = getUploadsDir()
 
   beforeAll(async () => {
     // Ensure test directory exists
@@ -155,18 +155,18 @@ describe('ImageService Orientation Tests', () => {
     expect(result.sizes.large.width).toBe(1200)
 
     // Verify files exist
-    const smallExists = await fs.access(result.sizes.small.url.replace('/uploads/', 'data/uploads/')).then(() => true).catch(() => false)
-    const mediumExists = await fs.access(result.sizes.medium.url.replace('/uploads/', 'data/uploads/')).then(() => true).catch(() => false)
-    const largeExists = await fs.access(result.sizes.large.url.replace('/uploads/', 'data/uploads/')).then(() => true).catch(() => false)
+    const smallExists = await fs.access(result.sizes.small.url.replace('/uploads/', getUploadsDir() + '/')).then(() => true).catch(() => false)
+    const mediumExists = await fs.access(result.sizes.medium.url.replace('/uploads/', getUploadsDir() + '/')).then(() => true).catch(() => false)
+    const largeExists = await fs.access(result.sizes.large.url.replace('/uploads/', getUploadsDir() + '/')).then(() => true).catch(() => false)
 
     expect(smallExists).toBe(true)
     expect(mediumExists).toBe(true)
     expect(largeExists).toBe(true)
 
     // Verify dimensions of generated images
-    const smallMetadata = await sharp(result.sizes.small.url.replace('/uploads/', 'data/uploads/')).metadata()
-    const mediumMetadata = await sharp(result.sizes.medium.url.replace('/uploads/', 'data/uploads/')).metadata()
-    const largeMetadata = await sharp(result.sizes.large.url.replace('/uploads/', 'data/uploads/')).metadata()
+    const smallMetadata = await sharp(result.sizes.small.url.replace('/uploads/', getUploadsDir() + '/')).metadata()
+    const mediumMetadata = await sharp(result.sizes.medium.url.replace('/uploads/', getUploadsDir() + '/')).metadata()
+    const largeMetadata = await sharp(result.sizes.large.url.replace('/uploads/', getUploadsDir() + '/')).metadata()
 
     // Small should be 400px wide (or less if aspect ratio requires)
     expect(smallMetadata.width).toBeLessThanOrEqual(400)

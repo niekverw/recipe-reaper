@@ -3,7 +3,7 @@ import { AddressInfo } from 'net'
 import sharp from 'sharp'
 import { promises as fs } from 'fs'
 import { join } from 'path'
-import { imageService } from '../services/imageService'
+import { imageService, getUploadsDir } from '../services/imageService'
 
 describe('downloadAndStoreImageFromUrl', () => {
   let server: http.Server
@@ -22,7 +22,7 @@ describe('downloadAndStoreImageFromUrl', () => {
   })
   afterAll(async () => {
     server.close()
-    for (const f of stored) await fs.rm(join(process.cwd(), 'data', 'uploads', f), { force: true })
+    for (const f of stored) await fs.rm(join(getUploadsDir(), f), { force: true })
   })
 
   it('sends a User-Agent and follows 307 redirects', async () => {

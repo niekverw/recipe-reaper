@@ -3,12 +3,12 @@ import { join } from 'path'
 import { randomUUID } from 'crypto'
 import request from 'supertest'
 import { app } from '../index'
-import { imageService, isValidImageFilename } from '../services/imageService'
+import { imageService, getUploadsDir, isValidImageFilename } from '../services/imageService'
 import { recipeModel } from '../models/recipeModel'
 import { PostgreSQLDatabase } from '../models/database-pg'
 
 describe('image deletion hardening', () => {
-  const uploads = join(process.cwd(), 'data', 'uploads')
+  const uploads = getUploadsDir()
 
   it('whitelists only generated filenames', () => {
     const id = randomUUID()
