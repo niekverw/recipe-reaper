@@ -49,6 +49,16 @@ describe('recipe detail: source and tags line', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Dinner' })).not.toBeInTheDocument())
   })
 
+  it('keeps the tag editor open while focus moves to a remove button', async () => {
+    await renderPage({ canEdit: true, tags: ['Dinner', 'Quick'] })
+    await userEvent.click(screen.getByRole('button', { name: 'Edit tags' }))
+    await userEvent.tab({ shift: true })
+    expect(screen.getByRole('button', { name: 'Remove tag: Quick' })).toHaveFocus()
+    await new Promise(r => setTimeout(r, 300))
+    expect(screen.getByPlaceholderText('Add tag...')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove tag: Quick' })).toBeInTheDocument()
+  })
+
   it('puts the source before the description', async () => {
     await renderPage({ sourceUrl: 'https://www.example.com/x' })
     const link = screen.getByRole('link', { name: 'example.com' })

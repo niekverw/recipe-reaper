@@ -1,5 +1,5 @@
 import { Request, Response } from 'express'
-import { householdModel } from '../models/householdModel'
+import { householdModel, AlreadyInHouseholdError } from '../models/householdModel'
 import { CreateHouseholdRequest, JoinHouseholdRequest } from '../types/household'
 import { User } from '../types/user'
 
@@ -36,6 +36,7 @@ export const householdController = {
         household
       })
     } catch (error) {
+      if (error instanceof AlreadyInHouseholdError) return res.status(400).json({ error: { message: error.message } })
       console.error('Create household error:', error)
       res.status(500).json({
         error: { message: 'Failed to create household' }
@@ -87,6 +88,7 @@ export const householdController = {
         household: householdWithMembers
       })
     } catch (error) {
+      if (error instanceof AlreadyInHouseholdError) return res.status(400).json({ error: { message: error.message } })
       console.error('Join household error:', error)
       res.status(500).json({
         error: { message: 'Failed to join household' }

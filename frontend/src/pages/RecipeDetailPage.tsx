@@ -242,7 +242,9 @@ function TruncatedDescription({ text, maxLength = 1000 }: TruncatedDescriptionPr
 }
 
 /** Write responses (edit, enhance) leave out the viewer fields (comments, save state): keep what the page already has. */
-const mergeUpdated = (prev: Recipe | null, updated: Recipe): Recipe => (prev ? { ...prev, ...updated } : updated)
+const mergeUpdated = (prev: Recipe | null, updated: Recipe): Recipe =>
+  // A response for a recipe that is no longer open (the user navigated meanwhile) is ignored
+  prev ? (prev.id !== updated.id ? prev : { ...prev, ...updated }) : updated
 
 function RecipeDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -298,8 +300,7 @@ function RecipeDetailPage() {
   const shareFriendCode = useQuery({
     queryKey: queryKeys.friendCode,
     queryFn: friendsApi.getCode,
-    enabled: Boolean(household && recipe?.canEdit && recipe.visibility !== 'household'),
-    staleTime: Infinity
+    enabled: Boolean(household && recipe?.canEdit && recipe.visibility !== 'household')
   })
   const scaleMenuRef = useRef<HTMLDivElement | null>(null)
 
@@ -915,7 +916,21 @@ function RecipeDetailPage() {
 
         <div className="min-w-0 space-y-5 md:col-start-1 md:row-start-2">
           {(metaItems.length > 0 || showTagInput) && (
-            <div className="text-sm leading-6 text-stone-500 dark:text-stone-400">
+            <div
+              className="text-sm leading-6 text-stone-500 dark:text-stone-400"
+              onBlur={(e) => {
+                if (!showTagInput) return
+                // Focus moving to another control of the tag line (a remove button) keeps the editor open
+                if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return
+                // Delay hiding suggestions to allow clicking on them
+                setTimeout(() => {
+                  setShowTagSuggestions(false)
+                  if (!newTag.trim()) {
+                    setShowTagInput(false)
+                  }
+                }, 200)
+              }}
+            >
               {metaItems.map((item, index) => (
                 <Fragment key={index}>
                   {index > 0 && '\u00a0· '}
@@ -929,15 +944,6 @@ function RecipeDetailPage() {
                     value={newTag}
                     onChange={(e) => setNewTag(e.target.value)}
                     onKeyDown={handleTagKeyDown}
-                    onBlur={() => {
-                      // Delay hiding suggestions to allow clicking on them
-                      setTimeout(() => {
-                        setShowTagSuggestions(false)
-                        if (!newTag.trim()) {
-                          setShowTagInput(false)
-                        }
-                      }, 200)
-                    }}
                     onFocus={() => {
                       // Show suggestions when input gains focus if there are filtered suggestions
                       if (filteredTagSuggestions.length > 0) {

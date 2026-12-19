@@ -5,6 +5,7 @@ import { join } from 'path'
 import { app } from '../index'
 import { PostgreSQLDatabase } from '../models/database-pg'
 import { recipeModel } from '../models/recipeModel'
+import { householdModel } from '../models/householdModel'
 import { friendshipModel } from '../models/friendshipModel'
 
 const db = () => PostgreSQLDatabase.getInstance()
@@ -775,6 +776,59 @@ describe('friendships', () => {
       const house = await makeHousehold(a, 'Frtest A')
       expect((await w.agent.post('/api/households/join').send({ inviteCode: house.inviteCode })).status).toBe(200)
       expect(await items(w)).toEqual(['eggs', 'onion'])
+    })
+  })
+
+  describe('leaving and creating households keep the shopping list', () => {
+    const addItems = async (u: any) => {
+      for (const name of ['eggs', 'onion']) {
+        await db().run(`INSERT INTO shopping_lists (id, user_id, ingredient) VALUES ($1, $2, $3)`, [`fr-sl-${u.key}-${name}`, u.user.id, name])
+      }
+    }
+    const items = async (u: any) => (await u.agent.get('/api/shopping-list')).body.map((i: any) => i.ingredient).sort()
+
+    it('the last member leaving an automatic household takes their items to the next one', async () => {
+      const a = await register('a')
+      const v = await register('h')
+      await addItems(v)
+      expect((await requestFriend(a, v)).status).toBe(201)
+      expect(await items(v)).toEqual(['eggs', 'onion'])
+      expect((await v.agent.post('/api/households/leave')).status).toBe(200)
+      const b = await register('b')
+      const house = await makeHousehold(b, 'Frtest B')
+      expect((await v.agent.post('/api/households/join').send({ inviteCode: house.inviteCode })).status).toBe(200)
+      expect(await items(v)).toEqual(['eggs', 'onion'])
+    })
+
+    it('items stay with a household that still has members', async () => {
+      const a = await register('a')
+      const b = await register('b')
+      await addItems(b)
+      const house = await makeHousehold(a, 'Frtest A')
+      expect((await b.agent.post('/api/households/join').send({ inviteCode: house.inviteCode })).status).toBe(200)
+      expect((await b.agent.post('/api/households/leave')).status).toBe(200)
+      expect(await items(a)).toEqual(['eggs', 'onion'])
+    })
+
+    it('two creations at the same moment: one wins, the list stays with the winner', async () => {
+      const v = await register('h')
+      await addItems(v)
+      const res = await Promise.allSettled([
+        householdModel.create({ name: 'Frtest one' }, v.user.id),
+        householdModel.create({ name: 'Frtest two' }, v.user.id)
+      ])
+      expect(res.map(r => r.status).sort()).toEqual(['fulfilled', 'rejected'])
+      expect(await items(v)).toEqual(['eggs', 'onion'])
+    })
+
+    it('a creation racing the automatic household does not lose the list', async () => {
+      const v = await register('h')
+      await addItems(v)
+      await Promise.allSettled([
+        householdModel.create({ name: 'Frtest one' }, v.user.id),
+        householdModel.ensureHousehold(v.user.id)
+      ])
+      expect(await items(v)).toEqual(['eggs', 'onion'])
     })
   })
 

@@ -1,8 +1,10 @@
+import { useEffect } from 'react'
 import { Link as RouterLink, useLocation } from 'react-router-dom'
 import { SunIcon, MoonIcon, PlusIcon, HomeIcon, UserIcon, ShoppingBagIcon, UsersIcon } from '@heroicons/react/24/outline'
 import { useTheme } from '../contexts/ThemeContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useFriends } from '../hooks/useFriends'
+import { useFriendRefresh } from '../hooks/useFriendRefresh'
 import Logo from './Logo'
 import { buttonClass, IconButton } from './ui/Button'
 
@@ -14,6 +16,13 @@ function Navigation({}: NavigationProps) {
   const { user } = useAuth()
   const { data: friends } = useFriends(!!user)
   const requestCount = friends?.incoming.length ?? 0
+  const { adoptHousehold } = useFriendRefresh()
+  // Friends or requests only exist for a user with a household; a request received while the app is open
+  // makes the server create one, so reload the user to notice
+  const hasFriendData = !!friends && friends.friends.length + friends.incoming.length + friends.outgoing.length > 0
+  useEffect(() => {
+    if (hasFriendData) void adoptHousehold()
+  }, [hasFriendData, adoptHousehold])
 
   const navItems = user
     ? []

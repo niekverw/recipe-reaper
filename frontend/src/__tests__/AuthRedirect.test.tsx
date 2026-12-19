@@ -1,5 +1,4 @@
 import { render, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { vi, beforeEach, describe, it, expect } from 'vitest'
@@ -22,8 +21,9 @@ vi.mock('../services/friendsApi', async () => {
   return { ...actual, friendsApi: { connectByLink: connectMock } }
 })
 // The forms call the auth API; here only what happens after a successful sign-in matters
+const formSuccess = vi.hoisted(() => ({ current: undefined as undefined | (() => void) }))
 vi.mock('../components/auth/LoginForm', () => ({
-  default: ({ onSuccess }: { onSuccess: () => void }) => <button onClick={onSuccess}>Sign in</button>
+  default: ({ onSuccess }: { onSuccess?: () => void }) => { formSuccess.current = onSuccess; return <button>Sign in</button> }
 }))
 vi.mock('../components/auth/RegisterForm', () => ({ default: () => null }))
 
@@ -55,15 +55,15 @@ beforeEach(() => {
   refreshUser.mockResolvedValue(undefined)
   sessionStorage.clear()
   auth.user = null
+  formSuccess.current = undefined
   auth.isLoading = false
   connectMock.mockResolvedValue({ friend: { householdId: 'h', householdName: 'The Smiths', members: [] } })
 })
 
 describe('after signing in', () => {
   it('a password sign-in goes to the recipes page at /', async () => {
-    renderAt('/login')
     auth.user = { id: 'u1', householdId: 'h1' }
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    renderAt('/login')
     await waitFor(() => expect(where()).toHaveTextContent(/^\/$/))
   })
 
@@ -80,11 +80,15 @@ describe('after signing in', () => {
   })
 
   it('a pending friend link still wins after a password sign-in', async () => {
+    // The user shows up, the connect call finishes, and only then does the form report success
     savePendingFriendLink({ code: 'abc', returnTo: '/social?tab=friends' })
-    renderAt('/login')
     auth.user = { id: 'u1', householdId: 'h1' }
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    renderAt('/login')
     await waitFor(() => expect(where()).toHaveTextContent('/social?tab=friends'))
+    // The form reports success after the page has already moved on (the real one waits for the household first)
+    formSuccess.current?.()
+    await new Promise(r => setTimeout(r, 30))
+    expect(where()).toHaveTextContent('/social?tab=friends')
     expect(connectMock).toHaveBeenCalledWith('abc')
   })
 

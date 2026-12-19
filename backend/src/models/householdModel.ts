@@ -3,6 +3,12 @@ import { PostgreSQLDatabase } from './database-pg'
 import { Household, CreateHouseholdRequest, HouseholdRow, HouseholdMember } from '../types/household'
 import { userModel } from './userModel'
 
+export class AlreadyInHouseholdError extends Error {
+  constructor() {
+    super('You are already a member of a household. Leave your current household first.')
+  }
+}
+
 function generateInviteCode(): string {
   // Generate a 6-character invite code using uppercase letters and numbers
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
@@ -17,6 +23,12 @@ function generateInviteCode(): string {
  * The shopping list is read by household once a user has one, so the items a household-less user already has
  * (household_id NULL) would become unreachable. Whoever puts a user into a household calls this in the same transaction.
  */
+/** Locks the user row; true when they already have a household (callers then refuse, so two creations can't both win). */
+async function hasHouseholdLocked(client: { query: (sql: string, params: any[]) => Promise<any> }, userId: string): Promise<boolean> {
+  const res = await client.query('SELECT household_id FROM users WHERE id = $1 FOR UPDATE', [userId])
+  return Boolean(res.rows[0]?.household_id)
+}
+
 async function attachOwnShoppingItems(client: { query: (sql: string, params: any[]) => Promise<any> }, userId: string, householdId: string) {
   await client.query('UPDATE shopping_lists SET household_id = $1 WHERE user_id = $2 AND household_id IS NULL', [householdId, userId])
 }
@@ -55,6 +67,7 @@ export const householdModel = {
     ]
 
     await db.transaction(async (client) => {
+      if (await hasHouseholdLocked(client, createdBy)) throw new AlreadyInHouseholdError()
       await client.query(sql, params)
       // Add creator to household
       await client.query('UPDATE users SET household_id = $1, updated_at = $2 WHERE id = $3', [id, now, createdBy])
@@ -95,6 +108,7 @@ export const householdModel = {
   async addMember(householdId: string, userId: string): Promise<void> {
     const db = PostgreSQLDatabase.getInstance()
     await db.transaction(async (client) => {
+      if (await hasHouseholdLocked(client, userId)) throw new AlreadyInHouseholdError()
       await client.query('UPDATE users SET household_id = $1, updated_at = $2 WHERE id = $3', [householdId, new Date().toISOString(), userId])
       await attachOwnShoppingItems(client, userId, householdId)
     })
@@ -119,6 +133,8 @@ export const householdModel = {
           'DELETE FROM household_friendships WHERE household_a = $1 OR household_b = $1',
           [householdId]
         )
+        // Nobody is left to share the list with: the leaver takes their items along to their next household
+        await client.query('UPDATE shopping_lists SET household_id = NULL WHERE household_id = $1 AND user_id = $2', [householdId, userId])
       }
     })
   },

@@ -39,10 +39,6 @@ function LoginPage() {
     }
   }, [user, isLoading, navigate])
 
-  const handleSuccess = () => {
-    navigate('/', { replace: true })
-  }
-
   if (isLoading) {
     return (
       <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center">
@@ -80,12 +76,10 @@ function LoginPage() {
 
         {mode === 'login' ? (
           <LoginForm
-            onSuccess={handleSuccess}
             onSwitchToRegister={() => setMode('register')}
           />
         ) : (
           <RegisterForm
-            onSuccess={handleSuccess}
             onSwitchToLogin={() => setMode('login')}
           />
         )}
