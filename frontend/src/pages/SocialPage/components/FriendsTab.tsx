@@ -1,16 +1,19 @@
 import { Link } from 'react-router-dom'
-import { ChevronRightIcon, PencilIcon } from '@heroicons/react/24/outline'
+import { ChevronRightIcon, PencilIcon, UserMinusIcon } from '@heroicons/react/24/outline'
 import { Button } from '../../../components/ui/Button'
+import { OneItemMenu } from '../../../components/ui/OneItemMenu'
 import AlertBanner from '../../../components/AlertBanner'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useFriends } from '../../../hooks/useFriends'
 import { formatMembers } from '../../../services/friendsApi'
 import { AddFriends, Suggestions } from './AddFriends'
+import { useRemoveFriend } from '../useRemoveFriend'
 import { IncomingRequests, OutgoingRequests } from './FriendRequests'
 
 function FriendsTab() {
   const { user } = useAuth()
   const { data, isLoading, isError, error, refetch } = useFriends()
+  const removeFriend = useRemoveFriend()
 
   return (
     <div className="space-y-6">
@@ -43,10 +46,11 @@ function FriendsTab() {
               <h2 id="friends-heading" className="mb-2 text-sm font-semibold text-stone-900 dark:text-stone-50">Friends</h2>
               <ul className="space-y-2">
                 {data.friends.map(f => (
-                  <li key={f.householdId}>
+                  <li key={f.householdId} className="relative flex items-center gap-1 rounded-xl border border-stone-200 bg-surface hover:border-stone-300 dark:border-stone-800 dark:hover:border-stone-700">
+                    {/* The link covers the row; the menu sits beside it, not inside it */}
                     <Link
                       to={`/social/friends/${f.householdId}`}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-surface px-3 py-3 hover:border-stone-300 dark:border-stone-800 dark:hover:border-stone-700"
+                      className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl py-3 pl-3"
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium text-stone-900 dark:text-stone-50">{f.householdName}</span>
@@ -54,6 +58,10 @@ function FriendsTab() {
                       </span>
                       <ChevronRightIcon className="size-4 shrink-0 text-stone-400" aria-hidden="true" />
                     </Link>
+                    <div className="pr-1">
+                      <OneItemMenu label={`Friend actions for ${f.householdName}`} itemLabel="Remove friend" itemIcon={UserMinusIcon}
+                        size="sm" onSelect={() => void removeFriend.remove(f.householdId, f.householdName)} busy={removeFriend.isBusy(f.householdId)} />
+                    </div>
                   </li>
                 ))}
               </ul>

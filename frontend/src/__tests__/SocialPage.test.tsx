@@ -8,15 +8,16 @@ import Navigation from '../components/Navigation'
 
 const api = vi.hoisted(() => ({
   list: vi.fn(), suggestions: vi.fn(), search: vi.fn(), sendRequest: vi.fn(),
-  accept: vi.fn(), decline: vi.fn(), getCode: vi.fn()
+  accept: vi.fn(), decline: vi.fn(), getCode: vi.fn(), unfriend: vi.fn()
 }))
+const auth = vi.hoisted(() => ({ household: null as null | { members: unknown[] } }))
 
 vi.mock('../services/friendsApi', async () => {
   const actual = await vi.importActual<typeof import('../services/friendsApi')>('../services/friendsApi')
   return { ...actual, friendsApi: api }
 })
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'u1', householdId: 'h1', username: 'grim-garlic-13', displayName: 'Me' }, isLoading: false })
+  useAuth: () => ({ user: { id: 'u1', householdId: 'h1', username: 'grim-garlic-13', displayName: 'Me' }, household: auth.household, isLoading: false })
 }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ isDark: false, toggleTheme: vi.fn() }) }))
 
@@ -29,6 +30,7 @@ function renderSocial(path = '/social?tab=friends') {
       <Navigation />
       <Routes>
         <Route path="/social" element={<SocialPage />} />
+        <Route path="/social/friends/:id" element={<div>friend page</div>} />
         <Route path="/settings" element={<div>settings page</div>} />
       </Routes>
     </MemoryRouter>
@@ -37,6 +39,8 @@ function renderSocial(path = '/social?tab=friends') {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  auth.household = null
+  api.unfriend.mockResolvedValue({ message: 'ok' })
   api.list.mockResolvedValue(empty)
   api.suggestions.mockResolvedValue([])
   api.search.mockResolvedValue([])
@@ -163,5 +167,73 @@ describe('Social nav item', () => {
     renderSocial()
     const nav = await screen.findByRole('link', { name: 'Social, 2 friend requests' })
     expect(within(nav).getByText('2')).toBeInTheDocument()
+  })
+})
+
+describe('SocialPage / removing a friend from the list', () => {
+  const friend = (id: string, name: string) => ({ id: `f-${id}`, householdId: id, householdName: name, members: [{ username: 'ann' }], since: 'x' })
+  let friends = [friend('h2', 'The Smiths'), friend('h3', 'The Joneses')]
+  beforeEach(() => {
+    friends = [friend('h2', 'The Smiths'), friend('h3', 'The Joneses')]
+    api.list.mockImplementation(async () => ({ friends, incoming: [], outgoing: [] }))
+    api.unfriend.mockImplementation(async (id: string) => { friends = friends.filter(f => f.householdId !== id); return { message: 'ok' } })
+  })
+
+  const openMenu = async (name: string) => {
+    await userEvent.click(await screen.findByRole('button', { name: `Friend actions for ${name}` }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove friend' }))
+  }
+
+  it('removes the friend after confirming; the row goes and you stay on the list', async () => {
+    renderSocial()
+    await openMenu('The Smiths')
+    expect(await screen.findByText('Remove The Smiths as a friend?')).toBeInTheDocument()
+    expect(screen.getByText("You won't see each other's Friends recipes anymore.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove', hidden: true }))
+    await waitFor(() => expect(api.unfriend).toHaveBeenCalledWith('h2'))
+    await waitFor(() => expect(screen.queryByRole('link', { name: /The Smiths/ })).not.toBeInTheDocument())
+    expect(screen.getByRole('link', { name: /The Joneses/ })).toBeInTheDocument()
+    expect(screen.queryByText('friend page')).not.toBeInTheDocument()
+  })
+
+  it('mentions housemates only when there are more members', async () => {
+    auth.household = { members: [{}, {}] }
+    renderSocial()
+    await openMenu('The Smiths')
+    expect(await screen.findByText(/This also applies to your housemates\./)).toBeInTheDocument()
+  })
+
+  it('does not mention housemates when you are alone or the members are unknown', async () => {
+    auth.household = { members: [{}] }
+    renderSocial()
+    await openMenu('The Smiths')
+    expect(await screen.findByText(/Friends recipes anymore\./)).not.toHaveTextContent('housemates')
+  })
+
+  it('keeps the friend when cancelled', async () => {
+    renderSocial()
+    await openMenu('The Smiths')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel', hidden: true }))
+    expect(api.unfriend).not.toHaveBeenCalled()
+    expect(screen.getByRole('link', { name: /The Smiths/ })).toBeInTheDocument()
+  })
+
+  it('keeps the row and shows the error when the request fails', async () => {
+    api.unfriend.mockRejectedValue(new Error('Server said no'))
+    renderSocial()
+    await openMenu('The Smiths')
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove', hidden: true }))
+    expect(await screen.findByText('Server said no')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /The Smiths/ })).toBeInTheDocument()
+  })
+
+  it('the menu is not inside the link and does not open the friend page', async () => {
+    renderSocial()
+    const button = await screen.findByRole('button', { name: 'Friend actions for The Smiths' })
+    expect(button.closest('a')).toBeNull()
+    await userEvent.click(button)
+    expect(screen.queryByText('friend page')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: /The Smiths/ }))
+    expect(await screen.findByText('friend page')).toBeInTheDocument()
   })
 })
