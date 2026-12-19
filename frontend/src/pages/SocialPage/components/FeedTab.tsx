@@ -4,6 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { BookOpenIcon, ChatBubbleLeftIcon } from '@heroicons/react/24/outline'
 import AlertBanner from '../../../components/AlertBanner'
 import { RecipeCard } from '../../../components/RecipeCard'
+import { CommentText } from '../../../components/recipes/commentEmoji'
 import { LoadMoreSentinel } from '../../../components/recipes/LoadMoreSentinel'
 import { Button } from '../../../components/ui/Button'
 import { useFriends } from '../../../hooks/useFriends'
@@ -43,7 +44,7 @@ function FeedItem({ recipe, onSave }: { recipe: Recipe; onSave: (recipe: Recipe)
       <div className="mt-1.5 space-y-1 px-1 text-[0.8125rem] leading-5 text-stone-700 dark:text-stone-300">
         {comments.map(c => (
           <p key={c.id} className="line-clamp-2 break-words">
-            <span className="font-medium text-stone-900 dark:text-stone-50">@{c.username}</span> {c.body}
+            <span className="font-medium text-stone-900 dark:text-stone-50">@{c.username}</span> <CommentText text={c.body} />
           </p>
         ))}
         <p className="flex gap-4">

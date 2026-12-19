@@ -212,6 +212,19 @@ describe('Feed tab', () => {
     expect(text.querySelector('img, b')).toBeNull()
   })
 
+  it('draws the custom emoji in feed comments at text size, and the two-line shortening stays', async () => {
+    api.getRecipesPage.mockResolvedValue(page([
+      item({ commentCount: 1, latestComments: [cm('c1', 'bob', '\u{1F480}\u{1F480} so good :) \u{1F9C2}')] })
+    ]))
+    renderFeed()
+    const salt = await screen.findByRole('img', { name: 'Needs salt' })
+    const text = salt.closest('p')!
+    expect(text).toHaveClass('line-clamp-2')
+    expect(screen.getAllByRole('img', { name: 'So good I died' })).toHaveLength(2)
+    expect(screen.getByRole('img', { name: 'Smile' })).toBeInTheDocument()
+    for (const img of screen.getAllByRole('img')) expect(img).not.toHaveClass('size-8')
+  })
+
   it('loads the next page and does not show a recipe twice', async () => {
     api.getRecipesPage
       .mockResolvedValueOnce(page([item({ id: 'r1', name: 'Soup' })], 2))

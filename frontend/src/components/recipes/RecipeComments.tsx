@@ -8,8 +8,7 @@ import { formatRelativeTime } from '../../offline/relativeTime'
 import { Button, IconButton, buttonClass } from '../ui/Button'
 import { OneItemMenu } from '../ui/OneItemMenu'
 import { FIELD, FIELD_AREA } from '../ui/fieldStyles'
-
-const MAX_LENGTH = 1000
+import { COMMENT_EMOJI, COMMENT_MAX_LENGTH, CommentText, EmojiIcon, insertEmoji } from './commentEmoji'
 
 /** The comment list and the text box. Mounted only while the dialog is open. */
 /**
@@ -26,6 +25,8 @@ function CommentsBody({ recipeId, audience, onCountChange }: { recipeId: string;
   const key = queryKeys.comments(recipeId)
   const query = useQuery({ queryKey: key, queryFn: () => apiService.getComments(recipeId), gcTime: 0 })
   const [text, setText] = useState('')
+  const textRef = useRef<HTMLTextAreaElement>(null)
+  const caretRef = useRef<number | null>(null)
   const [posting, setPosting] = useState(false)
   const postingRef = useRef(false)
   const [postError, setPostError] = useState<string | null>(null)
@@ -35,6 +36,26 @@ function CommentsBody({ recipeId, audience, onCountChange }: { recipeId: string;
   useEffect(() => {
     if (comments) onCountChange(comments.length)
   }, [comments, onCountChange])
+
+  // After an emoji was inserted: put the caret behind it and keep the focus in the text box
+  useEffect(() => {
+    if (caretRef.current === null) return
+    const box = textRef.current
+    if (box) {
+      box.focus()
+      box.setSelectionRange(caretRef.current, caretRef.current)
+    }
+    caretRef.current = null
+  }, [text])
+
+  const addEmoji = (char: string) => {
+    const box = textRef.current
+    const result = insertEmoji(text, box?.selectionStart ?? text.length, box?.selectionEnd ?? text.length, char)
+    box?.focus()
+    if (!result) return
+    caretRef.current = result.caret
+    setText(result.text)
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -95,7 +116,7 @@ function CommentsBody({ recipeId, audience, onCountChange }: { recipeId: string;
                     <span className="text-stone-500 dark:text-stone-400"> · {formatRelativeTime(new Date(c.createdAt).getTime())}</span>
                   </p>
                   {/* Plain text: rendered as a text node, never as HTML */}
-                  <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-stone-800 dark:text-stone-200">{c.body}</p>
+                  <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-stone-800 dark:text-stone-200"><CommentText text={c.body} allowLarge /></p>
                 </div>
                 {c.canDelete && <OneItemMenu label="Comment actions" itemLabel="Delete" itemIcon={TrashIcon} size="sm" placement="beside"
                   onSelect={() => void remove(c.id)} busy={deletingId === c.id} />}
@@ -107,13 +128,30 @@ function CommentsBody({ recipeId, audience, onCountChange }: { recipeId: string;
 
       <form onSubmit={submit} className="mt-4 shrink-0 space-y-2">
         <p className="text-sm text-stone-500 dark:text-stone-400">{audience}</p>
+        <div role="group" aria-label="Add an emoji" className="grid grid-cols-7">
+          {COMMENT_EMOJI.map(e => (
+            <button
+              key={e.kind}
+              type="button"
+              aria-label={e.name}
+              title={e.name}
+              // Keeps the cursor and focus in the text box when tapped with a mouse or finger
+              onMouseDown={(ev) => ev.preventDefault()}
+              onClick={() => addEmoji(e.char)}
+              className="flex h-10 items-center justify-center rounded-lg text-stone-600 transition-colors hover:bg-stone-900/[0.05] hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 dark:text-stone-300 dark:hover:bg-white/[0.07] dark:hover:text-stone-50 dark:focus-visible:ring-accent-400"
+            >
+              <EmojiIcon kind={e.kind} className="size-6" />
+            </button>
+          ))}
+        </div>
         <label htmlFor="comment-text" className="sr-only">Write a comment</label>
         <textarea
           id="comment-text"
+          ref={textRef}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          // The server counts code points, so the limit is applied the same way (not with maxLength)
+          onChange={(e) => setText([...e.target.value].slice(0, COMMENT_MAX_LENGTH).join(''))}
           rows={2}
-          maxLength={MAX_LENGTH}
           placeholder="Write a comment or note"
           className={`${FIELD} ${FIELD_AREA} resize-none`}
         />

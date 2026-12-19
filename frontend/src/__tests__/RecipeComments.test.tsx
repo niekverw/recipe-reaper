@@ -267,6 +267,90 @@ describe('comments modal', () => {
   })
 })
 
+describe('comment emoji', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    getComments.mockResolvedValue([])
+  })
+
+  const openModal = async () => {
+    renderAt('/recipe/r1')
+    await userEvent.click(screen.getByRole('button', { name: /^Comments/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Comments' })
+    await within(dialog).findByText('No comments or notes yet.')
+    return dialog
+  }
+  const NAMES = ['Smile', 'So good I died', 'Tasty', 'Spicy', "Chef's kiss", 'Needs salt', 'Did not survive']
+
+  it('has one row of seven named buttons, in order, above the text box', async () => {
+    const dialog = await openModal()
+    const row = within(dialog).getByRole('group', { name: 'Add an emoji' })
+    expect(within(row).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(NAMES)
+    const box = within(dialog).getByLabelText('Write a comment')
+    expect(row.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (const b of within(row).getAllByRole('button')) expect(b).toHaveClass('h-10')
+  })
+
+  it('inserts the Unicode emoji at the cursor, keeps the focus in the box and puts the cursor behind it', async () => {
+    const dialog = await openModal()
+    const box = within(dialog).getByLabelText('Write a comment') as HTMLTextAreaElement
+    await userEvent.type(box, 'hot soup')
+    box.setSelectionRange(3, 3)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Spicy' }))
+    expect(box).toHaveValue('hot \u{1F525} soup')
+    expect(box).toHaveFocus()
+    expect(box.selectionStart).toBe(6)
+    expect(box.selectionEnd).toBe(6)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Did not survive' }))
+    expect(box).toHaveValue('hot \u{1F525} \u26B0\uFE0F soup')
+  })
+
+  it('works from the keyboard', async () => {
+    const dialog = await openModal()
+    const box = within(dialog).getByLabelText('Write a comment')
+    within(dialog).getByRole('button', { name: 'Smile' }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(box).toHaveValue('\u{1F642} ')
+    expect(box).toHaveFocus()
+  })
+
+  it('does not go past 1000 characters, counted in code points', async () => {
+    const dialog = await openModal()
+    const box = within(dialog).getByLabelText('Write a comment') as HTMLTextAreaElement
+    fireEvent.change(box, { target: { value: '\u{1F525}'.repeat(1000) } })
+    expect([...box.value]).toHaveLength(1000)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Spicy' }))
+    expect([...box.value]).toHaveLength(1000)
+    fireEvent.change(box, { target: { value: 'a'.repeat(1200) } })
+    expect([...box.value]).toHaveLength(1000)
+  })
+
+  it('posts the Unicode emoji as text', async () => {
+    addComment.mockResolvedValue(comment({ id: 'n', body: '\u{1F9C2}' }))
+    const dialog = await openModal()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Needs salt' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Post' }))
+    expect(addComment).toHaveBeenCalledWith('r1', '\u{1F9C2}')
+  })
+
+  it('shows emoji in comments as drawings, larger when alone, smaller in text, and HTML stays text', async () => {
+    getComments.mockResolvedValue([
+      comment({ id: 'a', body: '\u{1F480}\u{1F480}' }),
+      comment({ id: 'b', body: 'so good :) <b>x</b> \u{1F525}' })
+    ])
+    renderAt('/recipe/r1', { count: 2 })
+    await userEvent.click(screen.getByRole('button', { name: /^Comments/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Comments' })
+    const items = await within(dialog).findAllByRole('listitem')
+    for (const img of within(items[0]).getAllByRole('img', { name: 'So good I died' })) expect(img).toHaveClass('size-8')
+    expect(within(items[1]).getByRole('img', { name: 'Smile' })).not.toHaveClass('size-8')
+    expect(within(items[1]).getByRole('img', { name: 'Spicy' })).toBeInTheDocument()
+    expect(items[1].querySelector('b')).toBeNull()
+    expect(items[1]).toHaveTextContent('<b>x</b>')
+  })
+})
+
+
 describe('opening through #comments', () => {
   beforeEach(() => {
     vi.clearAllMocks()
