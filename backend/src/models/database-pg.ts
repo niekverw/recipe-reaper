@@ -1,6 +1,18 @@
 import { Pool, Client, PoolClient } from 'pg'
 import { logger } from '../utils/logger'
 
+/**
+ * Database name for this process. NODE_ENV=test never touches the live DB:
+ * uses DB_NAME if it ends with `_test`, otherwise `recipeapp_test`.
+ */
+export function resolveDbName(): string {
+  const configured = process.env.DB_NAME || 'recipeapp'
+  if (process.env.NODE_ENV === 'test') {
+    return configured.endsWith('_test') ? configured : 'recipeapp_test'
+  }
+  return configured
+}
+
 export class PostgreSQLDatabase {
   private static instance: PostgreSQLDatabase
   private pool: Pool | null = null
@@ -18,7 +30,7 @@ export class PostgreSQLDatabase {
     const config = {
       host: process.env.DB_HOST || 'localhost',
       port: parseInt(process.env.DB_PORT || '5432'),
-      database: process.env.DB_NAME || 'recipeapp',
+      database: resolveDbName(),
       user: process.env.DB_USER || 'recipeapp_user',
       password: process.env.DB_PASSWORD || 'recipeapp123',
       max: 20, // Maximum number of clients in the pool
