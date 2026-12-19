@@ -1,0 +1,126 @@
+/**
+ * Offline persistence (IndexedDB via idb-keyval), scoped per user.
+ *
+ * Keys:
+ *   owner                          -> OwnerRecord        (who the stored data belongs to)
+ *   sl:{userId}:{householdId|none} -> ShoppingListRecord (snapshot + outbox)
+ *   recent:{userId}                -> RecentRecord       (owned by recent.ts)
+ */
+import { createStore, get, set, del, clear, keys, type UseStore } from 'idb-keyval'
+import type { ShoppingListItem } from '../services/api'
+
+export interface OwnerRecord {
+  userId: string
+  householdId: string | null
+  email?: string
+  displayName?: string
+}
+
+export type OutboxOpType = 'add' | 'toggle' | 'delete'
+
+export interface OutboxOp {
+  opId: string
+  seq: number
+  type: OutboxOpType
+  itemId: string
+  payload: Record<string, unknown>
+  createdAt: number
+  attempts: number
+  error?: string
+  /** Held ops (e.g. Clear-all awaiting Undo) are shown optimistically but not sent. */
+  held?: boolean
+}
+
+export interface ShoppingListRecord {
+  items: ShoppingListItem[] | null
+  savedAt: number | null
+  ops: OutboxOp[]
+  failed: OutboxOp[]
+}
+
+export interface RecentRecord<R = unknown> {
+  ids: string[]
+  recipes: Record<string, { recipe: R; savedAt: number }>
+}
+
+export const OWNER_KEY = 'owner'
+export const shoppingListKey = (userId: string, householdId: string | null | undefined) =>
+  `sl:${userId}:${householdId || 'none'}`
+export const recentKey = (userId: string) => `recent:${userId}`
+
+const IMAGE_CACHE = 'recipe-images'
+/** localStorage keys that hold user data and must not survive a user switch / logout. */
+const LEGACY_LOCAL_STORAGE_KEYS = ['recipe-draft:new']
+
+let store: UseStore | null = null
+function getStore(): UseStore {
+  if (!store) store = createStore('recipe-reaper', 'kv')
+  return store
+}
+
+export async function dbGet<T>(key: string): Promise<T | undefined> {
+  try { return await get<T>(key, getStore()) } catch (e) { console.warn('offline db get failed', e); return undefined }
+}
+export async function dbSet(key: string, value: unknown): Promise<void> {
+  try { await set(key, value, getStore()) } catch (e) { console.warn('offline db set failed', e) }
+}
+export async function dbDel(key: string): Promise<void> {
+  try { await del(key, getStore()) } catch (e) { console.warn('offline db delete failed', e) }
+}
+export async function dbKeys(): Promise<string[]> {
+  try { return (await keys(getStore())).map(String) } catch { return [] }
+}
+
+export const getOwner = () => dbGet<OwnerRecord>(OWNER_KEY)
+
+const wipeListeners = new Set<() => void>()
+/** In-memory caches (outbox, recents) register here to drop their state when everything is wiped. */
+export function onWipe(fn: () => void): () => void {
+  wipeListeners.add(fn)
+  return () => { wipeListeners.delete(fn) }
+}
+
+/** Remove every piece of persisted user data (IndexedDB, cached images, legacy localStorage). */
+export async function wipeAll(): Promise<void> {
+  wipeListeners.forEach(fn => { try { fn() } catch { /* ignore */ } })
+  try { await clear(getStore()) } catch (e) { console.warn('offline db clear failed', e) }
+  try { if (typeof caches !== 'undefined') await caches.delete(IMAGE_CACHE) } catch { /* ignore */ }
+  try { LEGACY_LOCAL_STORAGE_KEYS.forEach(k => localStorage.removeItem(k)) } catch { /* ignore */ }
+}
+
+export interface EnsureOwnerResult {
+  /** Stored data belonged to another user and was wiped. */
+  wiped: boolean
+  /** Same user, but the household changed. */
+  householdChanged: boolean
+  /** Previous household id (null = none); only set when householdChanged. */
+  previousHouseholdId?: string | null
+}
+
+/** Make sure persisted data belongs to `user`; wipe it if it belongs to someone else. */
+export async function ensureOwner(user: {
+  id: string
+  householdId?: string | null
+  email?: string
+  displayName?: string
+}): Promise<EnsureOwnerResult> {
+  const householdId = user.householdId ?? null
+  const existing = await getOwner()
+  let wiped = false
+  if (existing && existing.userId !== user.id) {
+    await wipeAll()
+    wiped = true
+  }
+  const householdChanged = !wiped && !!existing && (existing.householdId ?? null) !== householdId
+  await dbSet(OWNER_KEY, {
+    userId: user.id,
+    householdId,
+    email: user.email,
+    displayName: user.displayName,
+  } satisfies OwnerRecord)
+  return {
+    wiped,
+    householdChanged,
+    previousHouseholdId: householdChanged ? existing!.householdId ?? null : undefined,
+  }
+}

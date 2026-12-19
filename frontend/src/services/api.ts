@@ -1,4 +1,5 @@
 import { Household, User } from '../types/user'
+import { ApiError, NetworkError } from '../offline/errors'
 
 const translateScraperErrorMessage = (message: string | undefined | null): string | undefined => {
   if (!message) return message ?? undefined
@@ -149,11 +150,18 @@ class ApiService {
           ...options?.headers,
         }
 
-    const response = await fetch(url, {
-      headers,
-      credentials: 'include',
-      ...options,
-    })
+    let response: Response
+    try {
+      response = await fetch(url, {
+        headers,
+        credentials: 'include',
+        ...options,
+      })
+    } catch (err) {
+      // fetch() only rejects (with a TypeError) when the request never got a response
+      if (err instanceof TypeError) throw new NetworkError(err.message, { cause: err })
+      throw err
+    }
 
     // Track API call for performance monitoring
     const duration = performance.now() - startTime
@@ -213,7 +221,7 @@ class ApiService {
         }
       }
 
-      throw new Error(errorMessage)
+      throw new ApiError(errorMessage, response.status)
     }
 
     // Handle responses with no content (like DELETE operations)
