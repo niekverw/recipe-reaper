@@ -11,7 +11,7 @@ const { mockGetRecipe, mockCopyRecipe, mockNavigate, listState } = vi.hoisted(()
   mockGetRecipe: vi.fn(),
   mockCopyRecipe: vi.fn(),
   mockNavigate: vi.fn(),
-  listState: { savedRecipeId: undefined as string | undefined }
+  listState: { savedRecipeId: undefined as string | undefined, canEdit: false }
 }))
 
 vi.mock('../services/api', () => ({
@@ -37,7 +37,7 @@ vi.mock('../hooks/useRecipes', async () => {
   }
   return {
     useRecipes: () => ({
-      recipes: [{ ...summary, savedRecipeId: listState.savedRecipeId }], total: 1, isLoading: false, isFetchingNextPage: false, hasNextPage: false,
+      recipes: [{ ...summary, canEdit: listState.canEdit, savedRecipeId: listState.savedRecipeId }], total: 1, isLoading: false, isFetchingNextPage: false, hasNextPage: false,
       isFetchNextPageError: false, fetchNextPage: vi.fn(), error: null, refetch: vi.fn()
     }),
     useAvailableTags: () => []
@@ -60,17 +60,16 @@ describe('copy actions use the server endpoint', () => {
     vi.clearAllMocks()
     auth.user = { id: 'u1' }
     listState.savedRecipeId = undefined
+    listState.canEdit = false
     mockCopyRecipe.mockResolvedValue({ recipe: recipe({ id: 'new1' }), alreadySaved: false })
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   })
 
-  it('detail page: duplicating your own recipe calls the API then opens the edit page', async () => {
+  it('detail page: your own recipe has no Duplicate or Save button', async () => {
     mockGetRecipe.mockResolvedValue(recipe({ canEdit: true }))
     renderWithProviders(<MemoryRouter><RecipeDetailPage /></MemoryRouter>)
-    await userEvent.click(await screen.findByRole('button', { name: 'Duplicate recipe' }))
-    await waitFor(() => expect(mockCopyRecipe).toHaveBeenCalledWith('src1', { shareToken: undefined }))
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/recipe/new1/edit'))
-    expect(screen.queryByRole('button', { name: 'Save to my recipes' })).not.toBeInTheDocument()
+    await screen.findByRole('button', { name: 'Edit recipe' })
+    expect(screen.queryByRole('button', { name: /Duplicate|Save to my recipes|In your recipes/ })).not.toBeInTheDocument()
   })
 
   it("detail page: saving someone else's recipe stays on the page and the button becomes In your recipes", async () => {
@@ -132,6 +131,19 @@ describe('copy actions use the server endpoint', () => {
     await userEvent.click((await screen.findAllByRole('button', { name: 'In your recipes' }))[0])
     expect(mockNavigate).toHaveBeenCalledWith('/recipe/mine1')
     expect(screen.queryByRole('button', { name: 'Save to my recipes' })).not.toBeInTheDocument()
+  })
+
+  it('recipes list: Duplicate is in the card menu for your own recipe and opens the copy for editing', async () => {
+    listState.canEdit = true
+    renderWithProviders(<MemoryRouter><RecipesPage /></MemoryRouter>)
+    await screen.findByRole('link', { name: 'Source' })
+    expect(screen.queryByRole('button', { name: /Duplicate recipe/ })).not.toBeInTheDocument()
+    // the card has a desktop and a phone menu (CSS hides one)
+    const [trigger] = screen.getAllByRole('button', { name: 'Actions for Source' })
+    expect(trigger).toBeInTheDocument()
+    await userEvent.click(trigger)
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Duplicate' }))
+    await waitFor(() => expect(mockCopyRecipe).toHaveBeenCalledWith('src1', { shareToken: undefined }))
   })
 
   it('recipes list: signed-out visitors get no save buttons', async () => {

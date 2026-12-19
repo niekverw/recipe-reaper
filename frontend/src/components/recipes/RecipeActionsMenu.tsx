@@ -11,6 +11,8 @@ export interface RecipeActionsMenuProps {
   onDelete: (id: string) => void
   /** Duplicate (your own recipe) or save (someone else's); leave out when signed out */
   onCopy?: (id: string) => void
+  /** Desktop cards already show Edit and Delete as icons: the menu then holds only Duplicate */
+  only?: 'duplicate'
   className?: string
 }
 
@@ -22,7 +24,7 @@ const ITEM_HEIGHT = 44
  * card containment (content-visibility) can't clip it.
  */
 export const RecipeActionsMenu = memo(function RecipeActionsMenu({
-  recipe, onEdit, onDelete, onCopy, className = ''
+  recipe, onEdit, onDelete, onCopy, only, className = ''
 }: RecipeActionsMenuProps) {
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -34,8 +36,10 @@ export const RecipeActionsMenu = memo(function RecipeActionsMenu({
   const items: { label: string; icon: typeof PencilIcon; run: (id: string) => void }[] = recipe.canEdit
     ? [
         ...(onCopy ? [{ label: 'Duplicate', icon: DocumentDuplicateIcon, run: onCopy }] : []),
-        { label: 'Edit', icon: PencilIcon, run: onEdit },
-        { label: 'Delete', icon: TrashIcon, run: onDelete }
+        ...(only ? [] : [
+          { label: 'Edit', icon: PencilIcon, run: onEdit },
+          { label: 'Delete', icon: TrashIcon, run: onDelete }
+        ])
       ]
     : recipe.savedRecipeId
       ? [{ label: 'In your recipes', icon: BookmarkSolidIcon, run: () => navigate(`/recipe/${recipe.savedRecipeId}`) }]

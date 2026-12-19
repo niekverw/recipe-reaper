@@ -585,13 +585,14 @@ function RecipeDetailPage() {
   // Back to wherever you came from (a tab, a friend page); straight to the recipes when this page was opened directly
   const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))
 
+  // Save someone else's recipe (own recipes are duplicated from the recipe list)
   const handleCopy = async () => {
     if (!recipe) return
     setIsCopying(true)
     try {
       const copy = await save(recipe, shareToken)
-      // Someone else's recipe: stay here and point at the saved copy
-      if (copy && !recipe.canEdit) setRecipe({ ...recipe, savedRecipeId: copy.id })
+      // Stay here and point at the saved copy
+      if (copy) setRecipe({ ...recipe, savedRecipeId: copy.id })
     } finally {
       setIsCopying(false)
     }
@@ -828,15 +829,6 @@ function RecipeDetailPage() {
             onCountChange={setCommentCount}
             offline={offline}
           />
-          {recipe.canEdit && (
-            <IconButton
-              icon={DocumentDuplicateIcon}
-              label="Duplicate recipe"
-              title={offlineTitle}
-              disabled={offline || isCopying}
-              onClick={handleCopy}
-            />
-          )}
           {user && !recipe.canEdit && (recipe.savedRecipeId ? (
             <Button variant="secondary" size="sm" icon={BookmarkSolidIcon} onClick={() => navigate(`/recipe/${recipe.savedRecipeId}`)}>
               In your recipes
