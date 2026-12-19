@@ -25,6 +25,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { IngredientHelper } from '../utils/ingredientHelper'
 import { TagHelper } from '../utils/tagHelper'
 import { getRandomLoadingHumor } from '../utils/humor'
+import ChefNotes from '../components/ChefNotes'
 import TextWithHeaders from '../components/TextWithHeaders'
 import AlertBanner from '../components/AlertBanner'
 import { TextHeaderParser } from '../utils/textHeaderParser'
@@ -468,7 +469,7 @@ function RecipeDetailPage() {
     try {
       setIsEnhancing(true)
       setEnhancementError(null)
-      const response = await apiService.enhanceRecipe(recipe.id)
+      const response = await apiService.enhanceRecipe(recipe.id, Boolean(recipe.aiEnhancedNotes))
       setRecipe(response.recipe)
     } catch (err) {
       setEnhancementError(err instanceof Error ? err.message : 'Failed to enhance recipe')
@@ -1059,18 +1060,19 @@ function RecipeDetailPage() {
               <SparklesIcon className="h-5 w-5 text-accent-600 dark:text-accent-400" aria-hidden="true" />
               Chef's Notes
             </h2>
-            {!recipe.aiEnhancedNotes && (
-              <Button
-                variant="secondary"
-                icon={SparklesIcon}
-                loading={isEnhancing}
-                onClick={handleEnhanceRecipe}
-                disabled={offline}
-                title={offlineTitle}
-              >
-                {isEnhancing ? 'Enhancing...' : 'Enhance with AI'}
-              </Button>
-            )}
+            <Button
+              variant={recipe.aiEnhancedNotes ? 'ghost' : 'secondary'}
+              size={recipe.aiEnhancedNotes ? 'sm' : 'md'}
+              icon={recipe.aiEnhancedNotes ? ArrowPathIcon : SparklesIcon}
+              loading={isEnhancing}
+              onClick={handleEnhanceRecipe}
+              disabled={offline}
+              title={offlineTitle}
+            >
+              {recipe.aiEnhancedNotes
+                ? (isEnhancing ? 'Regenerating...' : 'Regenerate')
+                : (isEnhancing ? 'Enhancing...' : 'Enhance with AI')}
+            </Button>
           </div>
 
           {enhancementError && (
@@ -1084,76 +1086,7 @@ function RecipeDetailPage() {
           )}
 
           {recipe.aiEnhancedNotes ? (
-            <div className="max-w-[65ch]">
-              {(() => {
-                try {
-                  const enhancement = JSON.parse(recipe.aiEnhancedNotes)
-                  return (
-                    <div className="space-y-6">
-                      {enhancement.cookingTips && enhancement.cookingTips.length > 0 && (
-                        <div>
-                          <h3 className="mb-2 font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">🔥 Cooking Tips</h3>
-                          <ul className="list-disc list-inside space-y-1 text-stone-700 dark:text-stone-300">
-                            {enhancement.cookingTips.map((tip: string, index: number) => (
-                              <li key={index}>{tip}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {enhancement.traditionalNotes && (
-                        <div>
-                          <h3 className="mb-2 font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">📜 Traditional Notes</h3>
-                          <p className="text-stone-700 dark:text-stone-300">{enhancement.traditionalNotes}</p>
-                        </div>
-                      )}
-
-                      {enhancement.modernVariations && enhancement.modernVariations.length > 0 && (
-                        <div>
-                          <h3 className="mb-2 font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">✨ Modern Variations</h3>
-                          <ul className="list-disc list-inside space-y-1 text-stone-700 dark:text-stone-300">
-                            {enhancement.modernVariations.map((variation: string, index: number) => (
-                              <li key={index}>{variation}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {enhancement.troubleshooting && enhancement.troubleshooting.length > 0 && (
-                        <div>
-                          <h3 className="mb-2 font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">🛠️ Troubleshooting</h3>
-                          <ul className="list-disc list-inside space-y-1 text-stone-700 dark:text-stone-300">
-                            {enhancement.troubleshooting.map((tip: string, index: number) => (
-                              <li key={index}>{tip}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {enhancement.servingSuggestions && enhancement.servingSuggestions.length > 0 && (
-                        <div>
-                          <h3 className="mb-2 font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">🍽️ Serving Suggestions</h3>
-                          <ul className="list-disc list-inside space-y-1 text-stone-700 dark:text-stone-300">
-                            {enhancement.servingSuggestions.map((suggestion: string, index: number) => (
-                              <li key={index}>{suggestion}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {enhancement.storageNotes && (
-                        <div>
-                          <h3 className="mb-2 font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">🥫 Storage Notes</h3>
-                          <p className="text-stone-700 dark:text-stone-300">{enhancement.storageNotes}</p>
-                        </div>
-                      )}
-                    </div>
-                  )
-                } catch {
-                  return <p className="text-stone-600 dark:text-stone-400 ">AI-enhanced notes available but format is invalid.</p>
-                }
-              })()}
-            </div>
+            <ChefNotes raw={recipe.aiEnhancedNotes} updatedAt={recipe.updatedAt} />
           ) : (
             <div className="max-w-[65ch]">
               <p className="text-stone-700 dark:text-stone-300 mb-1">

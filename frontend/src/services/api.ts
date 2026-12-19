@@ -415,11 +415,11 @@ class ApiService {
   }
 
   // Recipe enhancement operation using AI
-  async enhanceRecipe(id: string) {
+  async enhanceRecipe(id: string, force = false) {
     const response = await this.request<{
       message: string
       recipe: Recipe
-    }>(`/recipes/${id}/enhance`, {
+    }>(`/recipes/${id}/enhance${force ? '?force=true' : ''}`, {
       method: 'POST',
     })
 
