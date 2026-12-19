@@ -1,13 +1,12 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '../../../components/ui/Button'
 import { useToast } from '../../../components/ui/Toast'
 import { friendsApi, type IncomingRequest, type OutgoingRequest, formatMembers } from '../../../services/friendsApi'
-import { queryKeys } from '../../../query/keys'
+import { useFriendRefresh } from '../../../hooks/useFriendRefresh'
 import { useBusy } from '../useBusy'
 
 /** Accept/decline and cancel actions shared by the request lists. */
 export function useRequestActions() {
-  const queryClient = useQueryClient()
+  const { afterFriendChange, adoptHousehold } = useFriendRefresh()
   const { toast } = useToast()
   const { isBusy, run } = useBusy()
 
@@ -20,7 +19,8 @@ export function useRequestActions() {
         toast({ variant: 'error', message: err instanceof Error ? err.message : 'Something went wrong' })
       } finally {
         // Also on failure: the request may have changed since the list was loaded
-        await queryClient.invalidateQueries({ queryKey: queryKeys.friends })
+        await adoptHousehold()
+        await afterFriendChange()
       }
     })
 

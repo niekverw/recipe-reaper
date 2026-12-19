@@ -14,6 +14,10 @@ export const TAG_CHIP =
 export const TAG_CHIP_TONE = 'bg-stone-100 text-stone-600 dark:bg-white/[0.07] dark:text-stone-300'
 export const TAG_CHIP_MORE = 'shrink-0 px-1 tabular-nums text-stone-400 dark:text-stone-500'
 
+/** Quiet inline link in a small grey line (source, tags, "Saved from"). */
+export const META_LINK =
+  'rounded-sm text-stone-700 underline decoration-stone-300 underline-offset-4 transition-colors hover:decoration-accent-600 dark:text-stone-300 dark:decoration-stone-600 dark:hover:decoration-accent-400'
+
 /** Round overlay button (hover actions on the image). 32px diameter. */
 export const OVERLAY_CIRCLE =
   'relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-950/60 text-white ring-1 ring-white/15'

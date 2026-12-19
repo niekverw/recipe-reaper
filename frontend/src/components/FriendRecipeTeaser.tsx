@@ -1,12 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from './ui/Button'
-import { useToast } from './ui/Toast'
 import { useAuth } from '../contexts/AuthContext'
-import { friendsApi, formatMembers } from '../services/friendsApi'
-import { isApiError } from '../offline/errors'
-import { queryKeys } from '../query/keys'
+import { useFriendLink } from '../hooks/useFriendLink'
+import { formatMembers } from '../services/friendsApi'
 import { savePendingFriendLink } from '../utils/pendingFriendLink'
 
 interface Props {
@@ -28,15 +25,7 @@ interface Props {
 export function FriendRecipeTeaser({ code, returnTo, onConnected, fallback }: Props) {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const { toast } = useToast()
-  const [isConnecting, setIsConnecting] = useState(false)
-
-  const preview = useQuery({
-    queryKey: [...queryKeys.friends, 'link', code],
-    queryFn: () => friendsApi.previewLink(code),
-    retry: false
-  })
+  const { preview, connect: connectLink, isConnecting } = useFriendLink(code)
 
   if (preview.isLoading) {
     return <p role="status" className="px-4 py-20 text-center text-stone-600 dark:text-stone-400">Loading...</p>
@@ -49,22 +38,7 @@ export function FriendRecipeTeaser({ code, returnTo, onConnected, fallback }: Pr
   const who = `${formatMembers(household.members)} · ${household.name}`
 
   const connect = async () => {
-    if (isConnecting) return
-    setIsConnecting(true)
-    try {
-      await friendsApi.connectByLink(code)
-      toast({ variant: 'success', message: `You and ${household.name} are now friends` })
-    } catch (err) {
-      // 409 = already friends: carry on as if it worked
-      if (!(isApiError(err) && err.status === 409)) {
-        toast({ variant: 'error', message: err instanceof Error ? err.message : "Couldn't add this friend" })
-        setIsConnecting(false)
-        return
-      }
-    }
-    await queryClient.invalidateQueries({ queryKey: queryKeys.friends })
-    setIsConnecting(false)
-    onConnected()
+    if (await connectLink()) onConnected()
   }
 
   const signIn = () => {

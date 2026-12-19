@@ -10,6 +10,8 @@ export interface Comment {
   userId: string
   username: string
   displayName: string
+  /** The commenter's current household, for the controller's display-name rule */
+  householdId: string | null
   body: string
   createdAt: string
 }
@@ -20,13 +22,14 @@ interface CommentRow {
   user_id: string
   username: string
   display_name: string
+  household_id: string | null
   body: string
   created_at: Date | string
 }
 
 const db = () => PostgreSQLDatabase.getInstance()
 
-const SELECT = `SELECT c.id, c.recipe_id, c.user_id, u.username, u.display_name, c.body, c.created_at
+const SELECT = `SELECT c.id, c.recipe_id, c.user_id, u.username, u.display_name, u.household_id, c.body, c.created_at
   FROM recipe_comments c JOIN users u ON u.id = c.user_id`
 
 const toComment = (row: CommentRow): Comment => ({
@@ -35,6 +38,7 @@ const toComment = (row: CommentRow): Comment => ({
   userId: row.user_id,
   username: row.username,
   displayName: row.display_name,
+  householdId: row.household_id,
   body: row.body,
   createdAt: new Date(row.created_at).toISOString()
 })
@@ -84,7 +88,7 @@ export const commentModel = {
     if (recipeIds.length === 0) return map
     const rows = await db().all<CommentRow>(
       `SELECT * FROM (
-         SELECT c.id, c.recipe_id, c.user_id, u.username, u.display_name, c.body, c.created_at,
+         SELECT c.id, c.recipe_id, c.user_id, u.username, u.display_name, u.household_id, c.body, c.created_at,
                 row_number() OVER (PARTITION BY c.recipe_id ORDER BY c.created_at DESC, c.id DESC) AS rn
          FROM recipe_comments c JOIN users u ON u.id = c.user_id
          WHERE c.recipe_id = ANY($1)

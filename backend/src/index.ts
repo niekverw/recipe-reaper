@@ -359,8 +359,7 @@ if (true) { // Always apply whitelist - was: process.env.NODE_ENV === 'productio
 
       // Extension downloads and other static bundles
       '/extensions/',
-      '/about',
-      '/dashboard'
+      '/about'
     ]
 
     // Check if path matches any allowed pattern

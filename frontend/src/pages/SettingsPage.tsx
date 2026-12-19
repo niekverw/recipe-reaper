@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { useFriends } from '../hooks/useFriends'
 import PasswordSection from '../components/settings/PasswordSection'
 import UsernameSection from '../components/settings/UsernameSection'
 import { apiService } from '../services/api'
@@ -29,6 +30,8 @@ import { FIELD, FIELD_H } from '../components/ui/fieldStyles'
 function SettingsPage() {
   const confirm = useConfirm()
   const { user, household, createHousehold, joinHousehold, leaveHousehold, logout, refreshUser } = useAuth()
+  const friendsQuery = useFriends(!!household)
+  const loseFriends = (friendsQuery.data?.friends.length ?? 0) > 0 ? " You'll also lose this household's friends." : ''
   const [householdData, setHouseholdData] = useState<Household | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -118,7 +121,7 @@ function SettingsPage() {
   const handleLeaveHousehold = async () => {
     const ok = await confirm({
       title: 'Leave this household?',
-      description: 'You will lose access to all household recipes.',
+      description: `You will lose access to all household recipes.${loseFriends}`,
       confirmLabel: 'Leave household',
       tone: 'danger'
     })
@@ -489,7 +492,7 @@ function SettingsPage() {
                 Leave Household
               </h4>
               <p className="text-sm text-red-700 dark:text-red-300 mb-3">
-                If you leave this household, you will lose access to all household recipes.
+                If you leave this household, you will lose access to all household recipes.{loseFriends}
               </p>
               <button
                 onClick={handleLeaveHousehold}

@@ -33,14 +33,14 @@ function LoginPage() {
   }, [searchParams])
 
   useEffect(() => {
-    // Redirect to dashboard if already logged in
+    // Redirect home if already logged in
     if (user && !isLoading) {
-      navigate('/dashboard')
+      navigate('/', { replace: true })
     }
   }, [user, isLoading, navigate])
 
   const handleSuccess = () => {
-    navigate('/dashboard')
+    navigate('/', { replace: true })
   }
 
   if (isLoading) {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { Fragment, useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import {
   ArrowLeftIcon,
@@ -13,7 +13,6 @@ import {
   BookmarkIcon,
   DocumentDuplicateIcon,
   SparklesIcon,
-  PlusIcon,
   XMarkIcon,
   ShoppingBagIcon,
   ChevronUpIcon
@@ -36,11 +35,13 @@ import { stripStepMarker, splitLeadIn } from '../utils/instructionNormalizer'
 import ResponsiveImage from '../components/ResponsiveImage'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { friendsApi } from '../services/friendsApi'
+import { useFriendRefresh } from '../hooks/useFriendRefresh'
 import { queryKeys } from '../query/keys'
 import { RecipeComments } from '../components/recipes/RecipeComments'
 import { FriendRecipeTeaser } from '../components/FriendRecipeTeaser'
 import { FriendLinkBanner } from '../components/FriendLinkBanner'
 import { scaleIngredient } from '../utils/scaleIngredient'
+import { META_LINK } from '../components/chipStyles'
 import { SourceAttribution } from '../components/SourceAttribution'
 import { CONTENT } from '../constants/content'
 import { useConfirm } from '../components/ui/ConfirmDialog'
@@ -240,6 +241,9 @@ function TruncatedDescription({ text, maxLength = 1000 }: TruncatedDescriptionPr
   )
 }
 
+/** Write responses (edit, enhance) leave out the viewer fields (comments, save state): keep what the page already has. */
+const mergeUpdated = (prev: Recipe | null, updated: Recipe): Recipe => (prev ? { ...prev, ...updated } : updated)
+
 function RecipeDetailPage() {
   const { id } = useParams<{ id: string }>()
   // Share token from an "anyone with the link" share URL (/recipe/:id?s=...)
@@ -257,6 +261,7 @@ function RecipeDetailPage() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const { user, household } = useAuth()
+  const { adoptHousehold } = useFriendRefresh()
   const save = useSaveRecipe()
   const userId = user?.id
   const isOnline = useOptionalOffline()?.isOnline ?? true
@@ -521,6 +526,7 @@ function RecipeDetailPage() {
     if (recipe.canEdit && recipe.visibility !== 'household') {
       try {
         const { code } = shareFriendCode.data ?? await friendsApi.getCode()
+        await adoptHousehold()
         url = `${base}?f=${encodeURIComponent(code)}`
       } catch (err) {
         console.error('Failed to get the friend link:', err)
@@ -561,7 +567,7 @@ function RecipeDetailPage() {
       setIsEnhancing(true)
       setEnhancementError(null)
       const response = await apiService.enhanceRecipe(recipe.id, Boolean(recipe.aiEnhancedNotes))
-      setRecipe(response.recipe)
+      setRecipe(prev => mergeUpdated(prev, response.recipe))
     } catch (err) {
       setEnhancementError(err instanceof Error ? err.message : 'Failed to enhance recipe')
       console.error('Failed to enhance recipe:', err)
@@ -608,7 +614,7 @@ function RecipeDetailPage() {
       const updatedRecipe = await apiService.updateRecipe(recipe.id, { tags: updatedTags })
       void queryClient.invalidateQueries({ queryKey: ['recipes'] })
       void queryClient.invalidateQueries({ queryKey: ['tags'] })
-      setRecipe(updatedRecipe)
+      setRecipe(prev => mergeUpdated(prev, updatedRecipe))
       setNewTag('')
       setShowTagInput(false)
       setShowTagSuggestions(false)
@@ -629,7 +635,7 @@ function RecipeDetailPage() {
       const updatedRecipe = await apiService.updateRecipe(recipe.id, { tags: updatedTags })
       void queryClient.invalidateQueries({ queryKey: ['recipes'] })
       void queryClient.invalidateQueries({ queryKey: ['tags'] })
-      setRecipe(updatedRecipe)
+      setRecipe(prev => mergeUpdated(prev, updatedRecipe))
       loadAvailableTags() // Refresh available tags
     } catch (err) {
       console.error('Failed to remove tag:', err)
@@ -715,12 +721,80 @@ function RecipeDetailPage() {
   const imageSizes = recipe.imageSizes ? mapRecipeImageSizes(recipe.imageSizes) : undefined
   const servings = Math.round(recipe.servings * scale)
   const facts: { label: string; value: string }[] = [
-    { label: 'Prep', value: formatMinutes(recipe.prepTimeMinutes || 0, true) },
+    ...(recipe.prepTimeMinutes ? [{ label: 'Prep', value: formatMinutes(recipe.prepTimeMinutes, true) }] : []),
     ...(recipe.cookTimeMinutes ? [{ label: 'Cook', value: formatMinutes(recipe.cookTimeMinutes, true) }] : []),
     ...(recipe.totalTimeMinutes ? [{ label: 'Total', value: formatMinutes(recipe.totalTimeMinutes, true) }] : []),
     { label: 'Serves', value: String(servings) },
   ]
   const allIngredientCount = IngredientHelper.getAllIngredients(recipe.ingredients).length
+
+  // One quiet line: author, source, where a copy came from, tags. Parts without a value are left out.
+  const tags = recipe.tags ?? []
+  const metaItems: ReactNode[] = []
+  if (recipe.authorUsername) {
+    metaItems.push(<span>by @{recipe.authorUsername}{recipe.authorHouseholdName && ` · ${recipe.authorHouseholdName}`}</span>)
+  }
+  if (recipe.sourceUrl) metaItems.push(<SourceAttribution sourceUrl={recipe.sourceUrl} />)
+  if (recipe.copiedFrom && recipe.copiedFromName) {
+    metaItems.push(
+      <span>
+        {recipe.copiedFromUsername ? 'Saved from' : 'Copied from'}{' '}
+        <Link to={`/recipe/${recipe.copiedFrom}`} className={META_LINK}>
+          {recipe.copiedFromUsername ? `@${recipe.copiedFromUsername}` : recipe.copiedFromName}
+        </Link>
+      </span>
+    )
+  }
+  if (tags.length > 0) {
+    metaItems.push(
+      <span>
+        <span className="sr-only">{CONTENT.recipeDetail.tagsLabel} </span>
+        {tags.map((tag, index) => (
+          <Fragment key={tag}>
+            {index > 0 && ', '}
+            <span className={showTagInput ? 'whitespace-nowrap' : undefined}>
+              <button
+                type="button"
+                onClick={() => navigate(`/?${tagSearch(recipe, tag)}`)}
+                className={META_LINK}
+                title={CONTENT.recipeDetail.viewRecipesWithTagTitle}
+              >
+                {tag}
+              </button>
+              {showTagInput && (
+                <button
+                  type="button"
+                  // Keep the focus in the text box, so it does not close before the click lands
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => handleRemoveTag(tag)}
+                  disabled={isUpdatingTags || offline}
+                  className="ml-0.5 inline-flex size-6 items-center justify-center rounded-sm align-middle text-stone-500 transition-colors hover:text-red-600 disabled:opacity-50 dark:text-stone-400 dark:hover:text-red-400"
+                  title={offlineTitle ?? CONTENT.recipeDetail.removeTagTitle}
+                  aria-label={`${CONTENT.recipeDetail.removeTagTitle}: ${tag}`}
+                >
+                  <XMarkIcon className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </span>
+          </Fragment>
+        ))}
+      </span>
+    )
+  }
+  if (recipe.canEdit && !showTagInput) {
+    metaItems.push(
+      <button
+        type="button"
+        onClick={() => setShowTagInput(true)}
+        disabled={isUpdatingTags || offline}
+        title={offlineTitle}
+        aria-label={tags.length > 0 ? CONTENT.recipeDetail.editTags : CONTENT.recipeDetail.addTagTitle}
+        className="relative whitespace-nowrap rounded-sm font-medium transition-colors before:absolute before:-inset-x-2 before:-inset-y-1 before:content-[''] hover:text-stone-900 disabled:opacity-50 dark:hover:text-stone-50"
+      >
+        {tags.length > 0 ? CONTENT.common.edit : `+ ${CONTENT.recipeDetail.addTagTitle}`}
+      </button>
+    )
+  }
 
   return (
     <div className="px-4 pt-4 pb-24 sm:pt-6 max-w-6xl mx-auto md:pb-12">
@@ -813,7 +887,7 @@ function RecipeDetailPage() {
       {/* Hero: title, photo, description, facts */}
       <header
         ref={descriptionRef}
-        className={`mb-10 grid gap-x-10 gap-y-5 sm:mb-14 ${recipe.image ? 'md:grid-cols-[minmax(0,1fr)_17rem] md:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_25rem]' : ''}`}
+        className={`mb-8 grid gap-x-10 gap-y-5 sm:mb-10 ${recipe.image ? 'md:grid-cols-[minmax(0,1fr)_17rem] md:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_25rem]' : ''}`}
       >
         <h1 className="font-serif text-[2rem] font-semibold leading-[1.1] tracking-[-0.02em] text-stone-900 sm:text-display dark:text-stone-50 md:col-start-1 md:row-start-1">
           {recipe.name}
@@ -824,7 +898,7 @@ function RecipeDetailPage() {
             type="button"
             onClick={openImageModal}
             aria-label="View full-size photo"
-            className="relative block aspect-[3/2] w-full overflow-hidden rounded-xl bg-stone-100 dark:bg-stone-800 md:col-start-2 md:row-span-2 md:row-start-1 md:aspect-[4/5] lg:aspect-[4/3]"
+            className="relative block aspect-[3/2] w-full overflow-hidden rounded-xl bg-stone-100 dark:bg-stone-800 md:col-start-2 md:row-span-2 md:row-start-1 md:aspect-auto md:max-h-[25rem] md:min-h-60"
           >
             <ResponsiveImage
               src={apiService.constructImageUrl(recipe.imageSizes?.small.url || recipe.image)}
@@ -840,71 +914,16 @@ function RecipeDetailPage() {
         )}
 
         <div className="min-w-0 space-y-5 md:col-start-1 md:row-start-2">
-          <TruncatedDescription text={recipe.description} />
-
-          <dl className="flex flex-wrap gap-x-8 gap-y-3 border-y border-stone-200 py-3.5 dark:border-stone-800">
-            {facts.map(({ label, value }) => (
-              <div key={label}>
-                <dt className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-stone-500 dark:text-stone-400">{label}</dt>
-                <dd className="mt-0.5 font-serif text-lg font-semibold tabular-nums text-stone-900 dark:text-stone-50">{value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <div className="space-y-2">
-            <SourceAttribution sourceUrl={recipe.sourceUrl} />
-            {recipe.authorUsername && (
-              <p className="text-sm text-stone-500 dark:text-stone-400">
-                by @{recipe.authorUsername}{recipe.authorHouseholdName && ` · ${recipe.authorHouseholdName}`}
-              </p>
-            )}
-            {recipe.copiedFrom && recipe.copiedFromName && (
-              <p className="text-sm text-stone-500 dark:text-stone-400">
-                {recipe.copiedFromUsername ? 'Saved from' : 'Copied from'}{' '}
-                <Link
-                  to={`/recipe/${recipe.copiedFrom}`}
-                  className="text-accent-600 underline decoration-accent-300 underline-offset-4 transition-colors hover:decoration-accent-600 dark:text-accent-400 dark:decoration-accent-700 dark:hover:decoration-accent-400"
-                >
-                  {recipe.copiedFromUsername ? `@${recipe.copiedFromUsername}` : recipe.copiedFromName}
-                </Link>
-              </p>
-            )}
-
-            {/* Tags */}
-            <div className="flex items-center gap-2">
-              <p className="text-sm text-stone-500 dark:text-stone-400">
-                {CONTENT.recipeDetail.folderLabel}{' '}
-                {recipe.tags && recipe.tags.length > 0 ? (
-                  recipe.tags.map((tag, index) => (
-                    <span key={tag} className="inline-flex items-center">
-                      <button
-                        onClick={() => navigate(`/?${tagSearch(recipe, tag)}`)}
-                        className="rounded-sm font-medium text-stone-800 underline decoration-stone-300 underline-offset-4 transition-colors hover:decoration-accent-600 dark:text-stone-200 dark:decoration-stone-600 dark:hover:decoration-accent-400"
-                        title={CONTENT.recipeDetail.viewRecipesWithTagTitle}
-                      >
-                        {tag}
-                      </button>
-                      {recipe.canEdit && (
-                        <button
-                          onClick={() => handleRemoveTag(tag)}
-                          disabled={isUpdatingTags || offline}
-                          className="ml-0.5 rounded-sm p-0.5 text-stone-400 transition-colors hover:text-red-600 disabled:opacity-50 dark:hover:text-red-400"
-                          title={offlineTitle ?? CONTENT.recipeDetail.removeTagTitle}
-                          aria-label={`${CONTENT.recipeDetail.removeTagTitle}: ${tag}`}
-                        >
-                          <XMarkIcon className="w-3 h-3" />
-                        </button>
-                      )}
-                      {index < (recipe.tags?.length || 0) - 1 && <span className="mr-1">,</span>}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-stone-400 dark:text-stone-500">{CONTENT.recipeDetail.noTags}</span>
-                )}
-              </p>
-
-              {showTagInput ? (
-                <div className="relative flex items-center gap-1">
+          {(metaItems.length > 0 || showTagInput) && (
+            <div className="text-sm leading-6 text-stone-500 dark:text-stone-400">
+              {metaItems.map((item, index) => (
+                <Fragment key={index}>
+                  {index > 0 && '\u00a0· '}
+                  {item}
+                </Fragment>
+              ))}
+              {showTagInput && (
+                <div className="relative mt-2 flex w-fit items-center gap-1">
                   <input
                     type="text"
                     value={newTag}
@@ -926,7 +945,8 @@ function RecipeDetailPage() {
                       }
                     }}
                     placeholder={CONTENT.recipeDetail.addTagPlaceholder}
-                    disabled={isUpdatingTags}
+                    // Not disabled while saving: that would drop the focus and close the editor
+                    readOnly={isUpdatingTags}
                     className={`${FIELD} h-7 w-28 !px-2 !text-xs`}
                     autoFocus
                   />
@@ -966,19 +986,19 @@ function RecipeDetailPage() {
                     </div>
                   )}
                 </div>
-              ) : recipe.canEdit ? (
-                <IconButton
-                  icon={PlusIcon}
-                  label={CONTENT.recipeDetail.addTagTitle}
-                  title={offlineTitle ?? CONTENT.recipeDetail.addTagTitle}
-                  size="sm"
-                  className="!size-6 [&_svg]:!size-3.5"
-                  onClick={() => setShowTagInput(true)}
-                  disabled={isUpdatingTags || offline}
-                />
-              ) : null}
+              )}
             </div>
-          </div>
+          )}
+          {recipe.description && <TruncatedDescription text={recipe.description} />}
+
+          <dl className="flex flex-wrap gap-x-8 gap-y-3 border-y border-stone-200 py-3.5 dark:border-stone-800">
+            {facts.map(({ label, value }) => (
+              <div key={label}>
+                <dt className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-stone-500 dark:text-stone-400">{label}</dt>
+                <dd className="mt-0.5 font-serif text-lg font-semibold tabular-nums text-stone-900 dark:text-stone-50">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </header>
 
@@ -1063,7 +1083,7 @@ function RecipeDetailPage() {
         <aside className="lg:order-2 lg:sticky lg:top-24 lg:h-fit" ref={ingredientsRef} aria-labelledby="ingredients-heading">
           <div className="rounded-xl border border-stone-200 bg-surface p-5 dark:border-stone-800 sm:p-6">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 id="ingredients-heading" className="font-serif text-heading text-stone-900 dark:text-stone-50">Ingredients</h3>
+              <h2 id="ingredients-heading" className="text-heading text-stone-900 dark:text-stone-50">Ingredients</h2>
               <div className="relative" ref={scaleMenuRef}>
                 <Button
                   variant="secondary"
@@ -1125,9 +1145,9 @@ function RecipeDetailPage() {
                 (recipe.ingredients as IngredientCategory[]).map((category, categoryIndex) => (
                   <div key={categoryIndex}>
                     {category.category && (
-                      <h4 className="mt-4 mb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-stone-500 first:mt-2 dark:text-stone-400">
+                      <h3 className="mt-4 mb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-stone-500 first:mt-2 dark:text-stone-400">
                         {category.category}
-                      </h4>
+                      </h3>
                     )}
                     <div>
                       {category.items.map((ingredient, itemIndex) => {

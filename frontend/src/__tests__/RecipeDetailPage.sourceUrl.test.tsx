@@ -85,7 +85,7 @@ describe('RecipeDetailPage - Source URL Display', () => {
       renderRecipeDetailPage()
 
       // Wait for the recipe to load and check for source attribution
-      expect(await screen.findByText('Recipe adapted from')).toBeInTheDocument()
+      expect(await screen.findByText('Adapted from')).toBeInTheDocument()
 
       // Check that the link is present and correctly formatted
       const sourceLink = screen.getByRole('link', { name: 'example.com' })
@@ -108,14 +108,14 @@ describe('RecipeDetailPage - Source URL Display', () => {
       expect(await screen.findByText('Test Recipe')).toBeInTheDocument()
 
       // Check that source attribution is not present
-      expect(screen.queryByText('Recipe adapted from')).not.toBeInTheDocument()
+      expect(screen.queryByText('Adapted from')).not.toBeInTheDocument()
     })
 
     it('should display correct hostname for various URL formats', async () => {
       const testCases = [
         {
           url: 'https://www.allrecipes.com/recipe/123/cake',
-          expectedHostname: 'www.allrecipes.com'
+          expectedHostname: 'allrecipes.com'
         },
         {
           url: 'https://food.com/recipe/456',
@@ -171,7 +171,7 @@ describe('RecipeDetailPage - Source URL Display', () => {
       expect(await screen.findByText('Test Recipe')).toBeInTheDocument()
 
       // The source attribution should still be present
-      expect(screen.getByText('Recipe adapted from')).toBeInTheDocument()
+      expect(screen.getByText('Adapted from')).toBeInTheDocument()
 
       // But the link might not render properly due to invalid URL
       // This tests that the component doesn't crash
@@ -210,18 +210,18 @@ describe('RecipeDetailPage - Source URL Display', () => {
       // Wait for the recipe to load
       expect(await screen.findByText('Test Recipe')).toBeInTheDocument()
 
-      const sourceText = screen.getByText('Recipe adapted from')
+      const sourceText = screen.getByText('Adapted from')
       const sourceLink = screen.getByRole('link', { name: 'example.com' })
 
       // Check basic styling classes are applied
-      expect(sourceLink).toHaveClass('text-accent-600')
+      expect(sourceLink).toHaveClass('text-stone-700')
       expect(sourceLink).toHaveClass('underline')
-      expect(sourceText.parentElement).toHaveClass('text-sm')
+      expect(sourceText.closest('.text-sm')).toBeInTheDocument()
     })
   })
 
   describe('Recipe Display Integration', () => {
-    it('should display source attribution below description and above badges', async () => {
+    it('should display source attribution with description and facts', async () => {
       const recipeWithSource = createMockRecipe({
         sourceUrl: 'https://example.com/recipe',
         image: undefined // No image so badges appear inline
@@ -235,7 +235,7 @@ describe('RecipeDetailPage - Source URL Display', () => {
       expect(await screen.findByText('Test Recipe')).toBeInTheDocument()
 
       const description = screen.getByText('A delicious test recipe')
-      const sourceAttribution = screen.getByText('Recipe adapted from')
+      const sourceAttribution = screen.getByText('Adapted from')
       const prepTimeBadge = screen.getByText('30 min')
 
       // Check order in DOM (simplified - assumes proper ordering)
@@ -258,7 +258,7 @@ describe('RecipeDetailPage - Source URL Display', () => {
       expect(await screen.findByText('Test Recipe')).toBeInTheDocument()
 
       // Source attribution should still be present
-      expect(screen.getByText('Recipe adapted from')).toBeInTheDocument()
+      expect(screen.getByText('Adapted from')).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'example.com' })).toBeInTheDocument()
     })
   })
@@ -297,7 +297,7 @@ describe('RecipeDetailPage - Source URL Display', () => {
 
       // Check that the full attribution text is present and readable
       const fullText = screen.getByText((_content, element) => {
-        return element?.textContent === 'Recipe adapted from example.com'
+        return element?.tagName === 'SPAN' && element.textContent === 'Adapted from example.com'
       })
       expect(fullText).toBeInTheDocument()
     })

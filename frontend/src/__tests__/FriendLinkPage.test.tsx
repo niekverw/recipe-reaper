@@ -7,7 +7,8 @@ import FriendLinkPage from '../pages/FriendLinkPage'
 import { ApiError } from '../offline/errors'
 import { takePendingFriendLink } from '../utils/pendingFriendLink'
 
-const { previewMock, connectMock, authState } = vi.hoisted(() => ({
+const { refreshMock, previewMock, connectMock, authState } = vi.hoisted(() => ({
+  refreshMock: vi.fn(),
   previewMock: vi.fn(), connectMock: vi.fn(), authState: { user: null as null | { id: string }, isLoading: false }
 }))
 
@@ -15,7 +16,7 @@ vi.mock('../services/friendsApi', async () => {
   const actual = await vi.importActual<typeof import('../services/friendsApi')>('../services/friendsApi')
   return { ...actual, friendsApi: { previewLink: previewMock, connectByLink: connectMock } }
 })
-vi.mock('../contexts/AuthContext', () => ({ useAuth: () => authState }))
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ ...authState, refreshUser: refreshMock }) }))
 
 const preview = (relationship: string | null) => ({
   household: { name: 'The Smiths', members: [{ username: 'ann' }, { username: 'bob' }] }, relationship

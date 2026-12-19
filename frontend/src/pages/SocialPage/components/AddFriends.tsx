@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { ShareIcon } from '@heroicons/react/24/outline'
 import { Button } from '../../../components/ui/Button'
 import { useToast } from '../../../components/ui/Toast'
 import { FIELD, FIELD_H } from '../../../components/ui/fieldStyles'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
+import { useFriendRefresh } from '../../../hooks/useFriendRefresh'
 import { friendsApi } from '../../../services/friendsApi'
 import { queryKeys } from '../../../query/keys'
 import { useBusy } from '../useBusy'
@@ -15,7 +16,7 @@ const MIN_QUERY = 2
 
 /** Send a friend request by username; shared by search results and suggestions. */
 function useAddFriend() {
-  const queryClient = useQueryClient()
+  const { afterFriendChange, adoptHousehold } = useFriendRefresh()
   const { toast } = useToast()
   const { isBusy, run } = useBusy()
 
@@ -27,7 +28,8 @@ function useAddFriend() {
       } catch (err) {
         toast({ variant: 'error', message: err instanceof Error ? err.message : "Couldn't send the request" })
       } finally {
-        await queryClient.invalidateQueries({ queryKey: queryKeys.friends })
+        await adoptHousehold()
+        await afterFriendChange()
       }
     })
 

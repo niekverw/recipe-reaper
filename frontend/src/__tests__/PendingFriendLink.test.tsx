@@ -6,7 +6,8 @@ import PendingFriendLink from '../components/PendingFriendLink'
 import { ApiError } from '../offline/errors'
 import { savePendingFriendLink, takePendingFriendLink } from '../utils/pendingFriendLink'
 
-const { connectMock, authState } = vi.hoisted(() => ({
+const { refreshMock, connectMock, authState } = vi.hoisted(() => ({
+  refreshMock: vi.fn(),
   connectMock: vi.fn(), authState: { user: null as null | { id: string } }
 }))
 
@@ -14,13 +15,13 @@ vi.mock('../services/friendsApi', async () => {
   const actual = await vi.importActual<typeof import('../services/friendsApi')>('../services/friendsApi')
   return { ...actual, friendsApi: { connectByLink: connectMock } }
 })
-vi.mock('../contexts/AuthContext', () => ({ useAuth: () => authState }))
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ ...authState, refreshUser: refreshMock }) }))
 
 function Where() {
   const l = useLocation()
   return <div data-testid="where">{l.pathname + l.search}</div>
 }
-const renderIt = () => renderWithProviders(<MemoryRouter initialEntries={['/dashboard']}><PendingFriendLink /><Where /></MemoryRouter>)
+const renderIt = () => renderWithProviders(<MemoryRouter initialEntries={['/']}><PendingFriendLink /><Where /></MemoryRouter>)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -73,7 +74,7 @@ describe('PendingFriendLink (after login, sign-up or Google)', () => {
     renderIt()
     await new Promise(r => setTimeout(r, 30))
     expect(connectMock).not.toHaveBeenCalled()
-    expect(screen.getByTestId('where')).toHaveTextContent('/dashboard')
+    expect(screen.getByTestId('where')).toHaveTextContent('/')
   })
 
   it('never follows an external returnTo', () => {

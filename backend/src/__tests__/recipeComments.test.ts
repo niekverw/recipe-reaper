@@ -183,10 +183,32 @@ describe('recipe comments', () => {
       const res = await list(r.id, 'friend')
       expect(res.body.comments.map((c: any) => c.body)).toEqual(['first', 'second', 'third'])
       expect(res.body.comments[1]).toEqual({
-        id: expect.any(String), username: 'cm-friend', displayName: 'cm-friend Display',
+        id: expect.any(String), username: 'cm-friend', displayName: 'cm-friend Display', // own comment: own household
         body: 'second', createdAt: expect.any(String), canDelete: true
       })
       expect(JSON.stringify(res.body)).not.toMatch(/@example\.com|password|userId|cm-h\d|google/i)
+    })
+
+    it('display names only for the viewer\'s own household and friends; others get the username only', async () => {
+      // cm-h5 (newmate) becomes a friend of the owner's household but not of the commenter's (cm-h2)
+      await setFriendship('cm-h5', 'cm-h1', 'accepted')
+      const r = await makeRecipe('friends')
+      await post(r.id, 'friend', 'by friend')
+      const shown = async (who: string) => (await list(r.id, who)).body.comments[0]
+      // the commenter's household and a friend of its household see it
+      expect((await shown('friend')).displayName).toBe('cm-friend Display')
+      expect((await shown('owner')).displayName).toBe('cm-friend Display')
+      // a friend of the recipe's owner who is no friend of the commenter: username only
+      const other = await shown('newmate')
+      expect(other.username).toBe('cm-friend')
+      expect(other).not.toHaveProperty('displayName')
+      expect(JSON.stringify(other)).not.toContain('Display')
+      // the response to posting follows the same rule
+      const posted = await post(r.id, 'newmate', 'by newmate')
+      expect(posted.body.comment.displayName).toBe('cm-newmate Display')
+      // once the friendship ends, the name is gone for the former friends
+      await setFriendship('cm-h2', 'cm-h1', null)
+      expect((await shown('owner'))).not.toHaveProperty('displayName')
     })
 
     it('canDelete: own comments, plus everything for the recipe household', async () => {

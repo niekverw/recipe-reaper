@@ -19,7 +19,7 @@ vi.mock('../services/friendsApi', async () => {
   return { ...actual, friendsApi: { previewLink: previewMock, connectByLink: connectMock, getCode: vi.fn() } }
 })
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: authState.user, household: null, isLoading: false })
+  useAuth: () => ({ user: authState.user, household: null, isLoading: false, refreshUser: vi.fn() })
 }))
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')

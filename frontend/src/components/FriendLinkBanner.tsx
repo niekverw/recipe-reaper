@@ -1,12 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
 import AlertBanner from './AlertBanner'
 import { Button } from './ui/Button'
-import { useToast } from './ui/Toast'
 import { useAuth } from '../contexts/AuthContext'
-import { friendsApi, formatMembers } from '../services/friendsApi'
-import { queryKeys } from '../query/keys'
+import { useFriendLink } from '../hooks/useFriendLink'
+import { formatMembers } from '../services/friendsApi'
 import { savePendingFriendLink } from '../utils/pendingFriendLink'
 
 interface Props {
@@ -24,16 +22,8 @@ interface Props {
 export function FriendLinkBanner({ code, returnTo }: Props) {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const { toast } = useToast()
   const [dismissed, setDismissed] = useState(false)
-  const [isAdding, setIsAdding] = useState(false)
-
-  const preview = useQuery({
-    queryKey: [...queryKeys.friends, 'link', code],
-    queryFn: () => friendsApi.previewLink(code),
-    retry: false
-  })
+  const { preview, connect, isConnecting: isAdding } = useFriendLink(code)
 
   if (dismissed || !preview.data) return null
   const { household, relationship } = preview.data
@@ -41,17 +31,7 @@ export function FriendLinkBanner({ code, returnTo }: Props) {
   const who = `${formatMembers(household.members)} · ${household.name}`
 
   const add = async () => {
-    if (isAdding) return
-    setIsAdding(true)
-    try {
-      await friendsApi.connectByLink(code)
-      toast({ variant: 'success', message: `You and ${household.name} are now friends` })
-      await queryClient.invalidateQueries({ queryKey: queryKeys.friends })
-      setDismissed(true)
-    } catch (err) {
-      toast({ variant: 'error', message: err instanceof Error ? err.message : "Couldn't add this friend" })
-      setIsAdding(false)
-    }
+    if (await connect()) setDismissed(true)
   }
 
   const signUp = () => {

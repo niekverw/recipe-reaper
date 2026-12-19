@@ -93,7 +93,8 @@ export interface FeedComment {
 export interface RecipeComment {
   id: string
   username: string
-  displayName: string
+  /** Only sent for people in your household or friends of it */
+  displayName?: string
   body: string
   createdAt: string
   /** The viewer wrote it, or belongs to the recipe's household */
@@ -326,7 +327,8 @@ class ApiService {
     const params = new URLSearchParams()
     if (shareToken) params.set('s', shareToken)
     if (friendCode) params.set('f', friendCode)
-    const query = params.size ? `?${params}` : ''
+    const queryString = params.toString()
+    const query = queryString ? `?${queryString}` : ''
     const response = await this.request<{recipe: Recipe}>(`/recipes/${id}${query}`)
     return response.recipe
   }

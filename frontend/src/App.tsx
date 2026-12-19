@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { Suspense, lazy, useEffect } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from './query/client'
@@ -25,7 +25,6 @@ import { logger } from './utils/logger'
 const RecipeDetailPage = lazy(() => import('./pages/RecipeDetailPage'))
 const RecipeFormPage = lazy(() => import('./pages/RecipeFormPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
-const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'))
 const ShareTargetPage = lazy(() => import('./pages/ShareTargetPage'))
 const ShoppingListPage = lazy(() => import('./pages/ShoppingListPage'))
@@ -96,7 +95,7 @@ function App() {
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                     <Route path="/reset-password" element={<ResetPasswordPage />} />
-                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/dashboard" element={<Navigate to="/" replace />} />
                     <Route path="/auth/callback" element={<AuthCallbackPage />} />
                     <Route path="/share-target" element={<ShareTargetPage />} />
                     <Route path="/recipe/:id" element={<RecipeDetailPage />} />

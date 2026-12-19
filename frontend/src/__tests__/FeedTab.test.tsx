@@ -23,7 +23,7 @@ vi.mock('../services/friendsApi', async () => {
   return { ...actual, friendsApi: friends }
 })
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'u1', username: 'me' }, household: { id: 'h1' }, isLoading: false })
+  useAuth: () => ({ user: { id: 'u1', householdId: 'h1', username: 'me' }, household: { id: 'h1' }, isLoading: false })
 }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ isDark: false, toggleTheme: vi.fn() }) }))
 
@@ -75,7 +75,7 @@ const page = (recipes: Recipe[], total = recipes.length) => ({ recipes, total })
 beforeEach(() => {
   vi.clearAllMocks()
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
-  friends.list.mockResolvedValue({ friends: [], incoming: [], outgoing: [] })
+  withFriend()
   friends.getCode.mockResolvedValue({ code: 'abc', link: 'https://x.test/f/abc' })
   api.getRecipesPage.mockResolvedValue(page([]))
   api.getComments.mockResolvedValue([])
@@ -120,6 +120,15 @@ describe('Social page tabs', () => {
 })
 
 describe('Feed tab', () => {
+  it('without friends it shows the Invite friends state even when your own recipes are in the feed', async () => {
+    friends.list.mockResolvedValue({ friends: [], incoming: [], outgoing: [] })
+    api.getRecipesPage.mockResolvedValue(page([item({ id: 'own', name: 'My own soup', canEdit: true })]))
+    renderFeed()
+    expect(await screen.findByText(/Nothing here yet/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Invite friends' })).toBeInTheDocument()
+    expect(screen.queryByText('My own soup')).not.toBeInTheDocument()
+  })
+
   it('shows a loading state, then the empty state with one Invite friends button', async () => {
     renderFeed()
     expect(screen.getByText('Loading feed...')).toBeInTheDocument()

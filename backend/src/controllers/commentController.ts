@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import { commentModel, Comment, COMMENT_MAX_LENGTH } from '../models/commentModel'
 import { recipeModel } from '../models/recipeModel'
+import { friendshipModel } from '../models/friendshipModel'
 import { authorizationService } from '../services/authorizationService'
 import { createError } from '../middleware/errorHandler'
 import { User } from '../types/user'
@@ -19,12 +20,25 @@ async function recipeForCommenter(user: User, recipeId: string) {
   return access
 }
 
+/**
+ * Households whose members' display names the viewer may see: their own and their friends'. Everyone else who can
+ * read a comment (a friend of the owner who is not a friend of the commenter) only gets the @username.
+ */
+async function nameVisibleTo(user: User, comments: Comment[]): Promise<Set<string>> {
+  const visible = new Set<string>()
+  if (!user.householdId) return visible
+  for (const id of new Set(comments.map(c => c.householdId).filter((h): h is string => Boolean(h)))) {
+    if (id === user.householdId || await friendshipModel.areFriends(user.householdId, id)) visible.add(id)
+  }
+  return visible
+}
+
 /** The public shape of a comment; `canDelete` is for the signed-in viewer. */
-function present(comment: Comment, user: User, isHouseholdMember: boolean) {
+function present(comment: Comment, user: User, isHouseholdMember: boolean, nameVisible: Set<string>) {
   return {
     id: comment.id,
     username: comment.username,
-    displayName: comment.displayName,
+    ...(comment.householdId && nameVisible.has(comment.householdId) ? { displayName: comment.displayName } : {}),
     body: comment.body,
     createdAt: comment.createdAt,
     canDelete: isHouseholdMember || comment.userId === user.id
@@ -39,7 +53,8 @@ export const commentController = {
       const access = await recipeForCommenter(user, req.params.id)
       const isMember = await authorizationService.canEditRecipe(user, access.userId, access.householdId)
       const comments = await commentModel.listForRecipe(req.params.id)
-      res.json({ comments: comments.map(c => present(c, user, isMember)) })
+      const visible = await nameVisibleTo(user, comments)
+      res.json({ comments: comments.map(c => present(c, user, isMember, visible)) })
     } catch (error) {
       next(error)
     }
@@ -58,7 +73,7 @@ export const commentController = {
       }
       const comment = await commentModel.create(req.params.id, user.id, body)
       const isMember = await authorizationService.canEditRecipe(user, access.userId, access.householdId)
-      res.status(201).json({ comment: present(comment, user, isMember) })
+      res.status(201).json({ comment: present(comment, user, isMember, await nameVisibleTo(user, [comment])) })
     } catch (error) {
       next(error)
     }

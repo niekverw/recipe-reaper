@@ -1,8 +1,12 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { vi, beforeEach, describe, it, expect } from 'vitest'
 import { renderWithProviders } from '../test/renderWithProviders'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ToastProvider } from '../components/ui/Toast'
+import { ConfirmProvider } from '../components/ui/ConfirmDialog'
+import { queryKeys } from '../query/keys'
 import FriendPage from '../pages/SocialPage/FriendPage'
 import { ApiError } from '../offline/errors'
 
@@ -94,6 +98,28 @@ describe('FriendPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove', hidden: true }))
     await waitFor(() => expect(unfriendMock).toHaveBeenCalledWith('h2'))
     expect(await screen.findByText('friends tab')).toBeInTheDocument()
+  })
+
+  it('after removing a friend the feed, tags and your (now replaced) friend code are refreshed', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
+    for (const key of [queryKeys.feed, queryKeys.friendCode, queryKeys.tags('my')]) client.setQueryData(key, 1)
+    render(
+      <QueryClientProvider client={client}><ToastProvider><ConfirmProvider>
+        <MemoryRouter initialEntries={['/social/friends/h2']}>
+          <Routes>
+            <Route path="/social/friends/:householdId" element={<FriendPage />} />
+            <Route path="/social" element={<div>friends tab</div>} />
+          </Routes>
+        </MemoryRouter>
+      </ConfirmProvider></ToastProvider></QueryClientProvider>
+    )
+    await userEvent.click(await screen.findByRole('button', { name: 'Friend actions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove friend' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove', hidden: true }))
+    expect(await screen.findByText('friends tab')).toBeInTheDocument()
+    for (const key of [queryKeys.feed, queryKeys.friendCode, queryKeys.tags('my')]) {
+      expect(client.getQueryState(key)?.isInvalidated).toBe(true)
+    }
   })
 
   it('ignores a second copy tap while a copy is in flight, and allows one after a failure', async () => {

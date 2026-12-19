@@ -16,7 +16,7 @@ vi.mock('../services/friendsApi', async () => {
   return { ...actual, friendsApi: api }
 })
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'u1', username: 'grim-garlic-13', displayName: 'Me' }, isLoading: false })
+  useAuth: () => ({ user: { id: 'u1', householdId: 'h1', username: 'grim-garlic-13', displayName: 'Me' }, isLoading: false })
 }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ isDark: false, toggleTheme: vi.fn() }) }))
 

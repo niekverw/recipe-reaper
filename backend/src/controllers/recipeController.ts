@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { recipeModel } from '../models/recipeModel'
-import { CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, IngredientCategory, isVisibility } from '../types/recipe'
+import { CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, IngredientCategory, isVisibility, Recipe } from '../types/recipe'
 import { createError } from '../middleware/errorHandler'
 import { AiRateLimitError, AiUnavailableError } from '../services/ai/errors'
 import { recipeAiService } from '../services/recipeAiService'
@@ -80,6 +80,23 @@ const SCOPES = ['my', 'friends', 'public', 'feed', 'all'] as const
 const parseScope = (raw: unknown, fallback: (typeof SCOPES)[number]) =>
   SCOPES.find(s => s === raw) ?? fallback
 
+/**
+ * Don't reveal the id, name or owner of an original the viewer can't see (it may have become Private after the copy).
+ * Every response that carries a recipe built for the viewer goes through this.
+ */
+async function hideUnviewableSource(recipe: Recipe, user: User | undefined): Promise<void> {
+  if (!recipe.copiedFrom) return
+  const source = await recipeModel.getAccessInfo(recipe.copiedFrom)
+  if (!source || !(await authorizationService.canViewRecipe(user, source))) {
+    delete recipe.copiedFrom
+    delete recipe.copiedFromName
+    delete recipe.copiedFromUsername
+  } else if (!user || await authorizationService.userHasHouseholdAccess(user, source.userId, source.householdId)) {
+    // "Saved from @username" is for someone else's recipe, shown to signed-in viewers only
+    delete recipe.copiedFromUsername
+  }
+}
+
 export const recipeController = {
   async getRecipes(req: Request, res: Response, next: NextFunction) {
     try {
@@ -146,18 +163,7 @@ export const recipeController = {
         throw createError('Recipe not found', 404)
       }
 
-      // Don't reveal the id/name of an original the viewer can't see
-      if (recipe.copiedFrom) {
-        const source = await recipeModel.getAccessInfo(recipe.copiedFrom)
-        if (!source || !(await authorizationService.canViewRecipe(user, source))) {
-          delete recipe.copiedFrom
-          delete recipe.copiedFromName
-          delete recipe.copiedFromUsername
-        } else if (!user || await authorizationService.userHasHouseholdAccess(user, source.userId, source.householdId)) {
-          // "Saved from @username" is for someone else's recipe, shown to signed-in viewers only
-          delete recipe.copiedFromUsername
-        }
-      }
+      await hideUnviewableSource(recipe, user)
 
       // Someone else's recipe: point at this household's saved copy, if there is one
       if (user && !recipe.canEdit) {
@@ -193,6 +199,8 @@ export const recipeController = {
       }
 
       recipeData.language = normalizedLanguage
+      // Only "copy" and "save" set copiedFrom; a client-supplied one could point at a recipe it may not see
+      delete recipeData.copiedFrom
 
       if (recipeData.visibility !== undefined && !isVisibility(recipeData.visibility)) {
         throw createError("visibility must be 'household', 'friends' or 'public'", 400)
@@ -307,6 +315,7 @@ export const recipeController = {
       updates.language = effectiveLanguage
 
       const updatedRecipe = await recipeModel.update(id, updates, { userId: user?.id, householdId: user?.householdId })
+      await hideUnviewableSource(updatedRecipe, user)
       res.json({ recipe: updatedRecipe })
     } catch (error) {
       next(error)
@@ -603,6 +612,7 @@ export const recipeController = {
       // Check if recipe already has AI enhanced notes
       const force = req.query.force === 'true'
       if (recipe.aiEnhancedNotes && !force) {
+        await hideUnviewableSource(recipe, user)
         return res.json({
           message: 'Recipe already has AI enhanced notes',
           recipe: recipe
@@ -635,6 +645,7 @@ export const recipeController = {
       const enhancementJson = JSON.stringify(notes ? { ...notes, generatedAt } : { ...enhancementData, generatedAt })
       const updatedRecipe = await recipeModel.updateAiEnhancedNotes(id, enhancementJson, { userId: user?.id, householdId: user?.householdId })
 
+      await hideUnviewableSource(updatedRecipe, user)
       res.json({
         message: 'Recipe enhanced successfully',
         recipe: updatedRecipe

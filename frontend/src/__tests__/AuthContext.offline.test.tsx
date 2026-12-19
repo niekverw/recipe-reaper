@@ -2,6 +2,8 @@ import 'fake-indexeddb/auto'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { AuthProvider, useAuth } from '../contexts/AuthContext'
+import { queryClient } from '../query/client'
+import { queryKeys } from '../query/keys'
 import { ensureOwner, wipeAll, getOwner, dbSet, dbKeys } from '../offline/db'
 
 function Probe() {
@@ -96,5 +98,31 @@ describe('AuthProvider offline fallback', () => {
     await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('user:new'))
     expect((await getOwner())?.userId).toBe('new')
     expect((await dbKeys()).filter(k => k.startsWith('sl:old'))).toEqual([])
+  })
+
+  it('a household change drops the cached friend code and friends data', async () => {
+    await ensureOwner({ id: 'u1', householdId: 'old' })
+    queryClient.setQueryData(queryKeys.friendCode, { code: 'oldcode', link: 'x' })
+    queryClient.setQueryData(queryKeys.friendsList, { friends: [], incoming: [], outgoing: [] })
+    fetchMock().mockImplementation((url: string) =>
+      String(url).includes('/auth/status')
+        ? jsonResponse({ authenticated: true, user: { id: 'u1', householdId: 'new', email: 'n@x.y', displayName: 'N' } })
+        : jsonResponse({ household: null }))
+    render(<AuthProvider><Probe /></AuthProvider>)
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('user:u1:new'))
+    await waitFor(() => expect(queryClient.getQueryData(queryKeys.friendCode)).toBeUndefined())
+    expect(queryClient.getQueryData(queryKeys.friendsList)).toBeUndefined()
+  })
+
+  it('keeps the cache when the household is the same', async () => {
+    await ensureOwner({ id: 'u1', householdId: 'h1' })
+    queryClient.setQueryData(queryKeys.friendCode, { code: 'c', link: 'x' })
+    fetchMock().mockImplementation((url: string) =>
+      String(url).includes('/auth/status')
+        ? jsonResponse({ authenticated: true, user: { id: 'u1', householdId: 'h1', email: 'n@x.y', displayName: 'N' } })
+        : jsonResponse({ household: null }))
+    render(<AuthProvider><Probe /></AuthProvider>)
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('user:u1:h1'))
+    expect(queryClient.getQueryData(queryKeys.friendCode)).toEqual({ code: 'c', link: 'x' })
   })
 })

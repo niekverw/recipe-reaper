@@ -200,8 +200,8 @@ export const authController = {
           logger.error('Google login error:', loginErr)
           return res.redirect(`${frontendUrl}/login?error=login_failed`)
         }
-        logger.debug('Login successful, redirecting to:', `${frontendUrl}/dashboard`)
-        res.redirect(`${frontendUrl}/dashboard`)
+        logger.debug('Login successful, redirecting to:', `${frontendUrl}/`)
+        res.redirect(`${frontendUrl}/`)
       })
     })(req, res, next)
   },

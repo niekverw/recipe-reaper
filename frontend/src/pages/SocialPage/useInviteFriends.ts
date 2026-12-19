@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { friendsApi } from '../../services/friendsApi'
 import { useToast } from '../../components/ui/Toast'
+import { useFriendRefresh } from '../../hooks/useFriendRefresh'
 
 const SHARE_TEXT = 'Add us on Recipe Reaper 💀🍲'
 
@@ -10,6 +11,7 @@ const SHARE_TEXT = 'Add us on Recipe Reaper 💀🍲'
  */
 export function useInviteFriends() {
   const { toast } = useToast()
+  const { adoptHousehold } = useFriendRefresh()
   const [isInviting, setIsInviting] = useState(false)
 
   const invite = useCallback(async () => {
@@ -17,6 +19,7 @@ export function useInviteFriends() {
     setIsInviting(true)
     try {
       const { link } = await friendsApi.getCode()
+      await adoptHousehold()
       const useShareSheet = typeof navigator.share === 'function' &&
         (window.matchMedia?.('(pointer: coarse)').matches ?? false)
       if (useShareSheet) {
@@ -36,7 +39,7 @@ export function useInviteFriends() {
     } finally {
       setIsInviting(false)
     }
-  }, [isInviting, toast])
+  }, [isInviting, toast, adoptHousehold])
 
   return { invite, isInviting }
 }

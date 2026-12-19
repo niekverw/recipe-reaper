@@ -95,16 +95,6 @@ export const friendshipModel = {
     return row?.status === 'accepted'
   },
 
-  async friendHouseholdIds(householdId: string): Promise<string[]> {
-    const rows = await db().all<{ id: string }>(
-      `SELECT CASE WHEN household_a = $1 THEN household_b ELSE household_a END AS id
-       FROM household_friendships
-       WHERE status = 'accepted' AND (household_a = $1 OR household_b = $1)`,
-      [householdId]
-    )
-    return rows.map(r => r.id)
-  },
-
   async list(householdId: string): Promise<{ friends: FriendEntry[]; incoming: IncomingRequest[]; outgoing: OutgoingRequest[] }> {
     const rows = await db().all<FriendshipRow & { other_id: string; other_name: string }>(
       `SELECT f.*, h.id AS other_id, h.name AS other_name
@@ -220,13 +210,24 @@ export const friendshipModel = {
     if (!deleted) throw new FriendshipError(404, 'Friend request not found')
   },
 
+  /**
+   * Removes an accepted friendship and, in the same transaction, gives the removing household a new friend code,
+   * so an old /f/ or ?f= link can't make the two friends again. Other friends keep access (it follows the friendship,
+   * not the code). Declining or cancelling a request leaves the code alone: nobody gained access.
+   */
   async unfriend(myHousehold: string, otherHousehold: string): Promise<void> {
     const [a, b] = orderPair(myHousehold, otherHousehold)
-    const deleted = await db().get<{ id: string }>(
-      `DELETE FROM household_friendships WHERE household_a = $1 AND household_b = $2 AND status = 'accepted' RETURNING id`,
-      [a, b]
-    )
-    if (!deleted) throw new FriendshipError(404, 'Friend not found')
+    await db().transaction(async (client) => {
+      const deleted = await client.query(
+        `DELETE FROM household_friendships WHERE household_a = $1 AND household_b = $2 AND status = 'accepted' RETURNING id`,
+        [a, b]
+      )
+      if (deleted.rowCount === 0) throw new FriendshipError(404, 'Friend not found')
+      await client.query(
+        `UPDATE households SET friend_code = substr(replace(gen_random_uuid()::text, '-', ''), 1, 20) WHERE id = $1`,
+        [myHousehold]
+      )
+    })
   },
 
   /** Friends of my friends that I have no friendship or request with, at most `limit`. */

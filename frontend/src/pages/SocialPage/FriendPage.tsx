@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftIcon, EllipsisVerticalIcon, UserMinusIcon } from '@heroicons/react/24/outline'
-import { Button, IconButton } from '../../components/ui/Button'
+import { ArrowLeftIcon, UserMinusIcon } from '@heroicons/react/24/outline'
+import { Button } from '../../components/ui/Button'
+import { OneItemMenu } from '../../components/ui/OneItemMenu'
 import AlertBanner from '../../components/AlertBanner'
 import { useConfirm } from '../../components/ui/ConfirmDialog'
 import { useToast } from '../../components/ui/Toast'
@@ -10,6 +11,7 @@ import { RecipeGrid } from '../../components/recipes/RecipeGrid'
 import { LoadMoreSentinel } from '../../components/recipes/LoadMoreSentinel'
 import { useAuth } from '../../contexts/AuthContext'
 import { getNextOffset } from '../../hooks/useRecipes'
+import { useFriendRefresh } from '../../hooks/useFriendRefresh'
 import { useSaveRecipe } from '../../hooks/useSaveRecipe'
 import { friendsApi, formatMembers } from '../../services/friendsApi'
 import { isApiError } from '../../offline/errors'
@@ -19,66 +21,13 @@ import { useBusy } from './useBusy'
 const PAGE_SIZE = 24
 const noop = () => {}
 
-/** One-item "⋯" menu. */
-function FriendMenu({ onRemove, busy }: { onRemove: () => void; busy: boolean }) {
-  const [open, setOpen] = useState(false)
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    wrapRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
-    const onPointerDown = (e: PointerEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false)
-        buttonRef.current?.focus()
-      } else if (e.key === 'Tab') setOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
-  return (
-    <div ref={wrapRef} className="relative shrink-0">
-      <IconButton
-        ref={buttonRef}
-        icon={EllipsisVerticalIcon}
-        label="Friend actions"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        disabled={busy}
-        onClick={() => setOpen(o => !o)}
-      />
-      {open && (
-        <div role="menu" aria-label="Friend actions" className="absolute right-0 top-full z-20 mt-1 w-48 rounded-xl border border-stone-200 bg-surface p-1 shadow-[0_8px_24px_-12px_rgb(28_25_23/0.25)] dark:border-stone-700 dark:shadow-none">
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => { setOpen(false); onRemove() }}
-            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-red-700 hover:bg-stone-100 focus-visible:bg-stone-100 focus-visible:outline-none dark:text-red-400 dark:hover:bg-stone-800 dark:focus-visible:bg-stone-800"
-          >
-            <UserMinusIcon className="size-[1.125rem]" aria-hidden="true" />
-            Remove friend
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
-
 /** A friend household's recipes (`/social/friends/:householdId`). */
 function FriendPage() {
   const { householdId = '' } = useParams<{ householdId: string }>()
   const { user, isLoading: authLoading } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { afterFriendChange } = useFriendRefresh()
   const confirm = useConfirm()
   const { toast } = useToast()
   const { isBusy, run } = useBusy()
@@ -147,7 +96,8 @@ function FriendPage() {
       try {
         await friendsApi.unfriend(householdId)
         queryClient.removeQueries({ queryKey: queryKeys.friendRecipes(householdId) })
-        await queryClient.invalidateQueries({ queryKey: queryKeys.friends })
+        // Also the friend code: removing a friend gives your household a new one
+        await afterFriendChange()
         toast({ variant: 'success', message: `Removed ${info.name}` })
         navigate('/social?tab=friends', { replace: true })
       } catch (err) {
@@ -169,7 +119,7 @@ function FriendPage() {
               <h1 className="truncate text-title text-stone-900 dark:text-stone-50">{info.name}</h1>
               <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">{formatMembers(info.members)}</p>
             </div>
-            <FriendMenu onRemove={handleRemove} busy={isBusy('unfriend')} />
+            <OneItemMenu label="Friend actions" itemLabel="Remove friend" itemIcon={UserMinusIcon} onSelect={handleRemove} busy={isBusy('unfriend')} />
           </div>
 
           {recipes.length === 0 ? (

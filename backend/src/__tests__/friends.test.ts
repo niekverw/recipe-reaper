@@ -15,6 +15,7 @@ async function cleanup() {
   const emails = KEYS.map(EMAIL)
   const hs = await db().all('SELECT DISTINCT household_id FROM users WHERE email = ANY($1) AND household_id IS NOT NULL', [emails])
   await db().run('DELETE FROM recipes WHERE user_id IN (SELECT id FROM users WHERE email = ANY($1))', [emails])
+  await db().run('DELETE FROM shopping_lists WHERE user_id IN (SELECT id FROM users WHERE email = ANY($1))', [emails])
   await db().run('DELETE FROM users WHERE email = ANY($1)', [emails])
   await db().run('DELETE FROM households WHERE id = ANY($1) OR name LIKE $2', [hs.map(h => h.household_id), 'Frtest %'])
 }
@@ -732,8 +733,88 @@ describe('friendships', () => {
     })
   })
 
+  describe('a household created for a user keeps their shopping list', () => {
+    const addItems = async (u: any) => {
+      for (const name of ['eggs', 'onion']) {
+        await db().run(`INSERT INTO shopping_lists (id, user_id, ingredient) VALUES ($1, $2, $3)`, [`fr-sl-${u.key}-${name}`, u.user.id, name])
+      }
+    }
+    const items = async (u: any) => (await u.agent.get('/api/shopping-list')).body.map((i: any) => i.ingredient).sort()
+
+    it('receiving a friend request', async () => {
+      const a = await register('a')
+      const v = await register('h')
+      await addItems(v)
+      expect(await items(v)).toEqual(['eggs', 'onion'])
+      expect((await requestFriend(a, v)).status).toBe(201)
+      expect(await householdOf(v)).toBeTruthy()
+      expect(await items(v)).toEqual(['eggs', 'onion'])
+    })
+
+    it('fetching the own friend code, and accepting a link', async () => {
+      const a = await register('a')
+      const v = await register('h')
+      const w = await register('i')
+      await addItems(v)
+      await addItems(w)
+      expect((await v.agent.get('/api/friends/code')).status).toBe(200)
+      expect(await items(v)).toEqual(['eggs', 'onion'])
+      const code = (await a.agent.get('/api/friends/code')).body.code
+      expect((await w.agent.post(`/api/friends/link/${code}`)).status).toBe(201)
+      expect(await items(w)).toEqual(['eggs', 'onion'])
+    })
+
+    it('creating or joining a household', async () => {
+      const a = await register('a')
+      const v = await register('h')
+      const w = await register('i')
+      await addItems(v)
+      await addItems(w)
+      await makeHousehold(v, 'Frtest V')
+      expect(await items(v)).toEqual(['eggs', 'onion'])
+      const house = await makeHousehold(a, 'Frtest A')
+      expect((await w.agent.post('/api/households/join').send({ inviteCode: house.inviteCode })).status).toBe(200)
+      expect(await items(w)).toEqual(['eggs', 'onion'])
+    })
+  })
+
+  describe('removing a friend gives the removing household a new friend code', () => {
+    const code = async (u: any) => (await u.agent.get('/api/friends/code')).body.code
+
+    it('the old link stops working, other friends stay, the other side keeps its code', async () => {
+      const a = await register('a')
+      const b = await register('b')
+      const c = await register('c')
+      await befriend(a, b)
+      await befriend(a, c)
+      const [oldA, oldB] = [await code(a), await code(b)]
+      const hb = await householdOf(b)
+      expect((await a.agent.delete(`/api/friends/${hb}`)).status).toBe(200)
+      expect(await code(a)).not.toBe(oldA)
+      expect(await code(b)).toBe(oldB)
+      // the old link is "not valid" for preview and for connecting
+      expect((await b.agent.get(`/api/friends/link/${oldA}`)).status).toBe(404)
+      expect((await b.agent.post(`/api/friends/link/${oldA}`)).status).toBe(404)
+      expect((await b.agent.get('/api/friends')).body.friends).toEqual([])
+      // the new link works, and the remaining friend is untouched
+      expect((await b.agent.post(`/api/friends/link/${await code(a)}`)).status).toBe(201)
+      expect((await c.agent.get('/api/friends')).body.friends).toHaveLength(1)
+    })
+
+    it('a failed removal changes nothing; declining and cancelling keep the code', async () => {
+      const a = await register('a')
+      const b = await register('b')
+      const before = await code(a)
+      expect((await a.agent.delete(`/api/friends/${await householdOf(b)}`)).status).toBe(404)
+      expect(await code(a)).toBe(before)
+      const sent = await requestFriend(a, b)
+      expect((await b.agent.post(`/api/friends/requests/${sent.body.request.id}/decline`)).status).toBe(200)
+      expect(await code(a)).toBe(before)
+    })
+  })
+
   describe('model helpers', () => {
-    it('areFriends and friendHouseholdIds are symmetric and only count accepted friendships', async () => {
+    it('areFriends is symmetric and only count accepted friendships', async () => {
       const a = await register('a')
       const b = await register('b')
       const c = await register('c')
@@ -745,9 +826,6 @@ describe('friendships', () => {
       expect(await friendshipModel.areFriends(ha, hc)).toBe(false)
       expect(await friendshipModel.areFriends(ha, ha)).toBe(false)
       expect(await friendshipModel.areFriends(ha, '')).toBe(false)
-      expect(await friendshipModel.friendHouseholdIds(ha)).toEqual([hb])
-      expect(await friendshipModel.friendHouseholdIds(hb)).toEqual([ha])
-      expect(await friendshipModel.friendHouseholdIds(hc)).toEqual([])
     })
   })
 

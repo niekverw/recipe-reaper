@@ -3,7 +3,6 @@ Disallow: /api/
 Disallow: /auth/
 Disallow: /login
 Disallow: /admin/
-Disallow: /dashboard
 Disallow: /add-recipe
 Disallow: /edit-recipe
 Allow: /recipes/

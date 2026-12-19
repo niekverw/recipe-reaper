@@ -6,6 +6,7 @@ import AlertBanner from '../../../components/AlertBanner'
 import { RecipeCard } from '../../../components/RecipeCard'
 import { LoadMoreSentinel } from '../../../components/recipes/LoadMoreSentinel'
 import { Button } from '../../../components/ui/Button'
+import { useFriends } from '../../../hooks/useFriends'
 import { getNextOffset } from '../../../hooks/useRecipes'
 import { useSaveRecipe } from '../../../hooks/useSaveRecipe'
 import { formatRelativeTime } from '../../../offline/relativeTime'
@@ -57,6 +58,7 @@ function FeedItem({ recipe, onSave }: { recipe: Recipe; onSave: (recipe: Recipe)
 /** The Feed tab: Friends and Public recipes of your household and your friends, newest activity first. */
 function FeedTab() {
   const save = useSaveRecipe()
+  const friends = useFriends()
   const { invite, isInviting } = useInviteFriends()
   const navigationType = useNavigationType()
 
@@ -83,7 +85,7 @@ function FeedTab() {
   }, [query.data])
   const total = query.data?.pages[query.data.pages.length - 1]?.total ?? 0
 
-  if (query.isLoading) {
+  if (query.isLoading || friends.isLoading) {
     return <p role="status" className="text-sm text-stone-500 dark:text-stone-400">Loading feed...</p>
   }
   if (query.isError && !query.data) {
@@ -95,7 +97,9 @@ function FeedTab() {
       />
     )
   }
-  if (recipes.length === 0) {
+  // Without friends there is nothing to follow, even if your own recipes are in the feed
+  const noFriends = friends.data?.friends.length === 0
+  if (recipes.length === 0 || noFriends) {
     return (
       <div className="py-10 text-center">
         <p className="mb-4 text-sm text-stone-600 dark:text-stone-400">

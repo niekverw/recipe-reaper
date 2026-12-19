@@ -7,15 +7,15 @@ describe('SourceAttribution Component', () => {
     const sourceUrl = 'https://www.example.com/recipe/123'
     render(<SourceAttribution sourceUrl={sourceUrl} />)
     
-    expect(screen.getByText(/Recipe adapted from/i)).toBeInTheDocument()
-    expect(screen.getByText('www.example.com')).toBeInTheDocument()
+    expect(screen.getByText(/Adapted from/i)).toBeInTheDocument()
+    expect(screen.getByText('example.com')).toBeInTheDocument()
   })
 
   it('should render link with correct href', () => {
     const sourceUrl = 'https://www.example.com/recipe/123'
     render(<SourceAttribution sourceUrl={sourceUrl} />)
     
-    const link = screen.getByRole('link', { name: 'www.example.com' })
+    const link = screen.getByRole('link', { name: 'example.com' })
     expect(link).toHaveAttribute('href', sourceUrl)
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
@@ -35,7 +35,7 @@ describe('SourceAttribution Component', () => {
     const sourceUrl = 'example.com/recipe'
     render(<SourceAttribution sourceUrl={sourceUrl} />)
     
-    expect(screen.getByText(/Recipe adapted from/i)).toBeInTheDocument()
+    expect(screen.getByText(/Adapted from/i)).toBeInTheDocument()
     expect(screen.getByText('example.com')).toBeInTheDocument()
   })
 
@@ -43,7 +43,6 @@ describe('SourceAttribution Component', () => {
     const sourceUrl = 'https://www.example.com'
     const { container } = render(<SourceAttribution sourceUrl={sourceUrl} className="custom-class" />)
     
-    const paragraph = container.querySelector('p')
-    expect(paragraph).toHaveClass('custom-class')
+    expect(container.firstChild).toHaveClass('custom-class')
   })
 })

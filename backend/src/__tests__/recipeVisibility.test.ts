@@ -563,3 +563,28 @@ describe('recipe visibility', () => {
 async function token(recipeId: string): Promise<string> {
   return (await db().get('SELECT share_token FROM recipes WHERE id = $1', [recipeId])).share_token
 }
+
+describe('migration 20261218_01_add_recipe_list_indexes.sql', () => {
+  const migration = readFileSync(join(__dirname, '../../migrations/20261218_01_add_recipe_list_indexes.sql'), 'utf8')
+  const run = (columns: string) => `
+    DROP SCHEMA IF EXISTS vi_scratch CASCADE;
+    CREATE SCHEMA vi_scratch;
+    SET search_path = vi_scratch;
+    CREATE TABLE recipes (id TEXT PRIMARY KEY, user_id TEXT, household_id TEXT, created_at TIMESTAMP DEFAULT now()${columns});
+    ${migration}
+    ${migration}
+    RESET search_path;
+  `
+
+  afterEach(async () => {
+    await db().run('DROP SCHEMA IF EXISTS vi_scratch CASCADE')
+  })
+
+  it('runs on a database that no longer has is_public (never recorded as applied), and twice', async () => {
+    await expect(db().query(run(''))).resolves.toBeDefined()
+  })
+
+  it('still runs on a database that has is_public', async () => {
+    await expect(db().query(run(', is_public BOOLEAN DEFAULT true'))).resolves.toBeDefined()
+  })
+})

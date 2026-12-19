@@ -1,13 +1,10 @@
-import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, buttonClass } from '../components/ui/Button'
 import AlertBanner from '../components/AlertBanner'
-import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../contexts/AuthContext'
-import { friendsApi, formatMembers } from '../services/friendsApi'
+import { useFriendLink } from '../hooks/useFriendLink'
+import { formatMembers } from '../services/friendsApi'
 import { isApiError } from '../offline/errors'
-import { queryKeys } from '../query/keys'
 import { savePendingFriendLink } from '../utils/pendingFriendLink'
 
 /** A household's friend link (`/f/:code`): works signed in or out. */
@@ -15,15 +12,7 @@ function FriendLinkPage() {
   const { code = '' } = useParams<{ code: string }>()
   const { user, isLoading: authLoading } = useAuth()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const { toast } = useToast()
-  const [isConnecting, setIsConnecting] = useState(false)
-
-  const preview = useQuery({
-    queryKey: [...queryKeys.friends, 'link', code],
-    queryFn: () => friendsApi.previewLink(code),
-    retry: false
-  })
+  const { preview, connect: connectLink, isConnecting } = useFriendLink(code)
 
   const shell = (children: React.ReactNode) => (
     <div className="mx-auto max-w-md px-4 py-10 sm:py-16">
@@ -56,21 +45,7 @@ function FriendLinkPage() {
   const who = formatMembers(household.members)
 
   const connect = async () => {
-    if (isConnecting) return
-    setIsConnecting(true)
-    try {
-      await friendsApi.connectByLink(code)
-      toast({ variant: 'success', message: `You and ${household.name} are now friends` })
-    } catch (err) {
-      // 409 = already friends: carry on as if it worked
-      if (!(isApiError(err) && err.status === 409)) {
-        toast({ variant: 'error', message: err instanceof Error ? err.message : "Couldn't add this friend" })
-        setIsConnecting(false)
-        return
-      }
-    }
-    await queryClient.invalidateQueries({ queryKey: queryKeys.friends })
-    navigate('/social?tab=friends', { replace: true })
+    if (await connectLink()) navigate('/social?tab=friends', { replace: true })
   }
 
   const signIn = () => {

@@ -51,6 +51,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     })
     if (result.wiped) queryClient.clear()
     if (result.householdChanged) {
+      // Friends, friend code, feed and lists belong to the old household: drop and reload what is on screen
+      void queryClient.resetQueries()
       const prev = result.previousHouseholdId ?? null
       const count = await outbox.getStoredOpCount(u.id, prev)
       const ok = count === 0 || await confirm({

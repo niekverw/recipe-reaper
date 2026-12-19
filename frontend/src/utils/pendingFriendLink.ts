@@ -47,7 +47,3 @@ export function takePendingFriendLink(): PendingFriendLink | null {
     return null
   }
 }
-
-export function hasPendingFriendLink() {
-  try { return sessionStorage.getItem(KEY) !== null } catch { return false }
-}

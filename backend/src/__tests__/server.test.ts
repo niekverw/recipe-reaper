@@ -34,7 +34,7 @@ describe('Server Basic Tests', () => {
       expect(response.headers['cache-control']).toBe('no-cache')
     })
 
-    it('serves SPA fallback routes with Cache-Control: no-cache', async () => {
+    it('serves SPA fallback routes, including the old /dashboard, with Cache-Control: no-cache', async () => {
       const response = await request(app).get('/dashboard').expect(200)
       expect(response.headers['cache-control']).toBe('no-cache')
     })

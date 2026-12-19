@@ -1,74 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChatBubbleLeftIcon, EllipsisVerticalIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { ChatBubbleLeftIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import { apiService, type RecipeComment } from '../../services/api'
 import { useFriends } from '../../hooks/useFriends'
 import { queryKeys } from '../../query/keys'
 import { formatRelativeTime } from '../../offline/relativeTime'
 import { Button, IconButton, buttonClass } from '../ui/Button'
+import { OneItemMenu } from '../ui/OneItemMenu'
 import { FIELD, FIELD_AREA } from '../ui/fieldStyles'
 
 const MAX_LENGTH = 1000
-
-/** The "Delete" menu of one comment. Opens beside the button so the list never clips it. */
-function CommentMenu({ onDelete, busy }: { onDelete: () => void; busy: boolean }) {
-  const [open, setOpen] = useState(false)
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    wrapRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
-    const onPointerDown = (e: PointerEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [open])
-
-  return (
-    <div
-      ref={wrapRef}
-      className="relative shrink-0"
-      // Escape closes this menu only, not the dialog around it
-      onKeyDown={(e) => {
-        if (open && (e.key === 'Escape' || e.key === 'Tab')) {
-          if (e.key === 'Escape') {
-            e.preventDefault()
-            e.stopPropagation()
-            buttonRef.current?.focus()
-          }
-          setOpen(false)
-        }
-      }}
-    >
-      <IconButton
-        ref={buttonRef}
-        icon={EllipsisVerticalIcon}
-        label="Comment actions"
-        size="sm"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        disabled={busy}
-        onClick={() => setOpen(o => !o)}
-      />
-      {open && (
-        <div role="menu" aria-label="Comment actions" className="absolute right-full top-0 z-20 mr-1 w-48 rounded-xl border border-stone-200 bg-surface p-1 shadow-[0_8px_24px_-12px_rgb(28_25_23/0.25)] dark:border-stone-700 dark:shadow-none">
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => { setOpen(false); onDelete() }}
-            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-red-700 hover:bg-stone-100 focus-visible:bg-stone-100 focus-visible:outline-none dark:text-red-400 dark:hover:bg-stone-800 dark:focus-visible:bg-stone-800"
-          >
-            <TrashIcon className="size-[1.125rem]" aria-hidden="true" />
-            Delete
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
 
 /** The comment list and the text box. Mounted only while the dialog is open. */
 function CommentsBody({ recipeId, onCountChange }: { recipeId: string; onCountChange: (count: number) => void }) {
@@ -147,7 +89,8 @@ function CommentsBody({ recipeId, onCountChange }: { recipeId: string; onCountCh
                   {/* Plain text: rendered as a text node, never as HTML */}
                   <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-stone-800 dark:text-stone-200">{c.body}</p>
                 </div>
-                {c.canDelete && <CommentMenu onDelete={() => void remove(c.id)} busy={deletingId === c.id} />}
+                {c.canDelete && <OneItemMenu label="Comment actions" itemLabel="Delete" itemIcon={TrashIcon} size="sm" placement="beside"
+                  onSelect={() => void remove(c.id)} busy={deletingId === c.id} />}
               </li>
             ))}
           </ul>

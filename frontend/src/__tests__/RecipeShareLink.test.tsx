@@ -28,7 +28,7 @@ vi.mock('../services/api', () => ({
 }))
 
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'u1' }, household: { id: 'h1' }, isLoading: false })
+  useAuth: () => ({ user: { id: 'u1', householdId: 'h1' }, household: { id: 'h1' }, isLoading: false })
 }))
 
 vi.mock('react-router-dom', async () => {

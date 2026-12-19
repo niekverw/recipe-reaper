@@ -1,4 +1,5 @@
 import { CONTENT } from '../constants/content'
+import { META_LINK } from './chipStyles'
 
 export interface SourceAttributionProps {
   sourceUrl: string | null | undefined
@@ -14,7 +15,7 @@ function getSourceHostname(sourceUrl?: string | null): string {
   }
 
   try {
-    return new URL(sourceUrl).host
+    return new URL(sourceUrl).host.replace(/^www\./, '')
   } catch {
     const sanitized = sourceUrl.replace(/^https?:\/\//, '').split('/')[0]
     return sanitized || sourceUrl
@@ -31,16 +32,16 @@ export function SourceAttribution({ sourceUrl, className = '' }: SourceAttributi
   }
 
   return (
-    <p className={`text-sm text-stone-500 dark:text-stone-400 ${className}`}>
+    <span className={className}>
       <span>{CONTENT.recipeDetail.recipeAdaptedFrom} </span>
       <a
         href={sourceUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-accent-600 underline decoration-accent-300 underline-offset-4 transition-colors hover:decoration-accent-600 dark:text-accent-400 dark:decoration-accent-700 dark:hover:decoration-accent-400"
+        className={META_LINK}
       >
         {getSourceHostname(sourceUrl)}
       </a>
-    </p>
+    </span>
   )
 }

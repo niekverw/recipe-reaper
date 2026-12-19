@@ -56,7 +56,7 @@ function AuthCallbackPage() {
   useEffect(() => {
     // Once we have the user data and processing is complete, redirect
     if (!isProcessing && !isLoading && user) {
-      navigate('/dashboard')
+      navigate('/', { replace: true })
     } else if (!isProcessing && !isLoading && !user && !error) {
       // No user and no error means auth failed silently
       navigate('/login?error=auth_failed')

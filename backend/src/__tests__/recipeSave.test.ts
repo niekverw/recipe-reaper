@@ -318,6 +318,59 @@ describe('recipe tabs and save', () => {
     })
   })
 
+  describe('the original of a copy never leaks through write responses', () => {
+    const body = (over: any = {}) => ({ name: 'SaveTest posted', description: 'd', ingredients: ['1 egg'], instructions: ['mix'], language: 'en', ...over })
+
+    it('POST /api/recipes ignores a client-supplied copiedFrom', async () => {
+      const res = await request(app).post('/api/recipes').set('x-user', 'stranger').send(body({ copiedFrom: priv.id }))
+      expect(res.status).toBe(201)
+      expect(JSON.stringify(res.body)).not.toContain(priv.name)
+      expect(res.body.recipe.copiedFrom).toBeUndefined()
+      expect(res.body.recipe.copiedFromUsername).toBeUndefined()
+      expect((await db().get('SELECT copied_from FROM recipes WHERE id = $1', [res.body.recipe.id])).copied_from).toBeNull()
+    })
+
+    it('PUT and enhance on a copy whose source became private show no copiedFrom*', async () => {
+      const src = await make('friends')
+      const copy = (await save(src.id, 'friend')).body.recipe
+      await db().run(`UPDATE recipes SET visibility = 'household', name = 'SaveTest renamed secret' WHERE id = $1`, [src.id])
+      await db().run(`UPDATE recipes SET ai_enhanced_notes = '{"x":1}' WHERE id = $1`, [copy.id])
+      const put = await request(app).put(`/api/recipes/${copy.id}`).set('x-user', 'friend').send({ tags: ['one'] })
+      const enh = await request(app).post(`/api/recipes/${copy.id}/enhance`).set('x-user', 'friend')
+      for (const res of [put, enh]) {
+        expect(res.status).toBe(200)
+        expect(JSON.stringify(res.body)).not.toMatch(/renamed secret|sv-owner/)
+        expect(res.body.recipe.copiedFrom).toBeUndefined()
+      }
+    })
+
+    it('PUT on a copy whose source is still visible shows the name but not the owner for a housemate duplicate', async () => {
+      const src = await make('friends')
+      const copy = (await save(src.id, 'friend')).body.recipe
+      const put = await request(app).put(`/api/recipes/${copy.id}`).set('x-user', 'friend').send({ tags: ['two'] })
+      expect(put.body.recipe).toMatchObject({ copiedFrom: src.id, copiedFromName: src.name, copiedFromUsername: 'sv-owner' })
+    })
+  })
+
+  describe('source deleted while saving', () => {
+    it('answers 404 like a missing recipe', async () => {
+      const src = await make('friends')
+      const real = recipeModel.findSavedCopyId.bind(recipeModel)
+      const spy = jest.spyOn(recipeModel, 'findSavedCopyId').mockImplementationOnce(async (...args) => {
+        const found = await real(...args)
+        await db().run('DELETE FROM recipes WHERE id = $1', [src.id])
+        return found
+      })
+      try {
+        const res = await save(src.id, 'friend')
+        expect(res.status).toBe(404)
+        expect(res.body.error.message).toBe('Recipe not found')
+      } finally {
+        spy.mockRestore()
+      }
+    })
+  })
+
   describe('detail and list information', () => {
     it('the detail of someone else\'s recipe carries savedRecipeId once saved; the copy says who it came from', async () => {
       const src = await make('friends')

@@ -15,9 +15,9 @@ export const CONTENT = {
   
   // RecipeDetailPage
   recipeDetail: {
-    recipeAdaptedFrom: 'Recipe adapted from',
-    folderLabel: 'Folder:',
-    noTags: 'None',
+    recipeAdaptedFrom: 'Adapted from',
+    tagsLabel: 'Tags:',
+    editTags: 'Edit tags',
     addTagPlaceholder: 'Add tag...',
     addTagTitle: 'Add tag',
     removeTagTitle: 'Remove tag',

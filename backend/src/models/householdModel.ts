@@ -13,6 +13,14 @@ function generateInviteCode(): string {
   return result
 }
 
+/**
+ * The shopping list is read by household once a user has one, so the items a household-less user already has
+ * (household_id NULL) would become unreachable. Whoever puts a user into a household calls this in the same transaction.
+ */
+async function attachOwnShoppingItems(client: { query: (sql: string, params: any[]) => Promise<any> }, userId: string, householdId: string) {
+  await client.query('UPDATE shopping_lists SET household_id = $1 WHERE user_id = $2 AND household_id IS NULL', [householdId, userId])
+}
+
 export const householdModel = {
   async findById(id: string): Promise<HouseholdRow | null> {
     const db = PostgreSQLDatabase.getInstance()
@@ -46,10 +54,12 @@ export const householdModel = {
       now
     ]
 
-    await db.run(sql, params)
-
-    // Add creator to household
-    await userModel.updateHousehold(createdBy, id)
+    await db.transaction(async (client) => {
+      await client.query(sql, params)
+      // Add creator to household
+      await client.query('UPDATE users SET household_id = $1, updated_at = $2 WHERE id = $3', [id, now, createdBy])
+      await attachOwnShoppingItems(client, createdBy, id)
+    })
 
     return {
       id,
@@ -83,7 +93,11 @@ export const householdModel = {
   },
 
   async addMember(householdId: string, userId: string): Promise<void> {
-    await userModel.updateHousehold(userId, householdId)
+    const db = PostgreSQLDatabase.getInstance()
+    await db.transaction(async (client) => {
+      await client.query('UPDATE users SET household_id = $1, updated_at = $2 WHERE id = $3', [householdId, new Date().toISOString(), userId])
+      await attachOwnShoppingItems(client, userId, householdId)
+    })
   },
 
   /**
@@ -126,6 +140,7 @@ export const householdModel = {
         [id, 'My kitchen', generateInviteCode(), userId, new Date().toISOString()]
       )
       await client.query('UPDATE users SET household_id = $1, updated_at = $2 WHERE id = $3', [id, new Date().toISOString(), userId])
+      await attachOwnShoppingItems(client, userId, id)
       return id
     })
   },

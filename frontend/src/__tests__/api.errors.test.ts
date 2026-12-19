@@ -28,4 +28,20 @@ describe('apiService error handling', () => {
     vi.stubGlobal('fetch', respond('<html>portal</html>', 200, 'text/html'))
     await expect(apiService.getRecipesPage({})).rejects.toBeInstanceOf(NetworkError)
   })
+
+  it('keeps the share token and friend code in the URL where URLSearchParams has no size (Safari < 17)', async () => {
+    const f = vi.fn().mockImplementation(async () => new Response('{"recipe":{"id":"r1"}}', { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    vi.stubGlobal('fetch', f)
+    const original = Object.getOwnPropertyDescriptor(URLSearchParams.prototype, 'size')
+    Object.defineProperty(URLSearchParams.prototype, 'size', { value: undefined, configurable: true })
+    try {
+      await apiService.getRecipe('r1', 'tok 1', 'fc1')
+      await apiService.getRecipe('r2')
+    } finally {
+      if (original) Object.defineProperty(URLSearchParams.prototype, 'size', original)
+      else delete (URLSearchParams.prototype as unknown as Record<string, unknown>).size
+    }
+    expect(String(f.mock.calls[0][0])).toMatch(/\/recipes\/r1\?s=tok\+1&f=fc1$/)
+    expect(String(f.mock.calls[1][0])).toMatch(/\/recipes\/r2$/)
+  })
 })

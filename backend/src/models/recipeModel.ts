@@ -1,3 +1,4 @@
+import { createError } from '../middleware/errorHandler'
 import { randomUUID } from 'crypto'
 import { normalizeStoredChefNotes } from '../utils/chefNotes'
 import { PostgreSQLDatabase } from './database-pg'
@@ -661,7 +662,7 @@ export const recipeModel = {
     // Built for the copier, so the raw import fields (editors only) are copied only within a household
     const sourceRecipe = await this.findById(sourceId, user.id, user.householdId)
     if (!sourceRecipe) {
-      throw new Error('Source recipe not found')
+      throw createError('Recipe not found', 404)
     }
 
     // Image files are shared with the source (same URLs); they are never deleted on recipe delete
