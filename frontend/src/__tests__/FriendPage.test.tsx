@@ -22,7 +22,7 @@ vi.mock('../contexts/AuthContext', () => ({
 
 const recipe = (id: string, name: string) => ({
   id, name, description: 'd', prepTimeMinutes: 5, servings: 2, ingredients: [], instructions: [],
-  isPublic: true, canEdit: false, createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z'
+  visibility: 'public', canEdit: false, createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z'
 })
 const page = (recipes = [recipe('r1', 'Lasagna')]) => ({
   household: { id: 'h2', name: 'The Smiths', members: [{ username: 'ann', displayName: 'Ann' }, { username: 'bob' }] },

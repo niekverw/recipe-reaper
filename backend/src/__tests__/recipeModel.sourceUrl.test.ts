@@ -170,6 +170,7 @@ describe('Recipe Model - Source URL Support', () => {
         ingredients: ['ingredient 1'],
         instructions: ['instruction 1'],
         sourceUrl: 'https://example.com/recipe1',
+        visibility: 'public',
         userId: 'test-user-id'
       }
 
@@ -178,6 +179,7 @@ describe('Recipe Model - Source URL Support', () => {
         description: 'Second recipe',
         ingredients: ['ingredient 2'],
         instructions: ['instruction 2'],
+        visibility: 'public',
         userId: 'test-user-id'
       }
 

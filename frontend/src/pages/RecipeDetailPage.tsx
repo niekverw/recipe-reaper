@@ -31,7 +31,10 @@ import AlertBanner from '../components/AlertBanner'
 import { TextHeaderParser } from '../utils/textHeaderParser'
 import { stripStepMarker, splitLeadIn } from '../utils/instructionNormalizer'
 import ResponsiveImage from '../components/ResponsiveImage'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { friendsApi } from '../services/friendsApi'
+import { queryKeys } from '../query/keys'
+import { FriendRecipeTeaser } from '../components/FriendRecipeTeaser'
 import { FriendLinkBanner } from '../components/FriendLinkBanner'
 import { scaleIngredient } from '../utils/scaleIngredient'
 import { SourceAttribution } from '../components/SourceAttribution'
@@ -237,6 +240,8 @@ function RecipeDetailPage() {
   // Read by the loader without making it refetch when we add ?s= to the address bar ourselves
   const shareTokenRef = useRef(shareToken)
   shareTokenRef.current = shareToken
+  const friendCodeRef = useRef(friendCode)
+  friendCodeRef.current = friendCode
   const navigate = useNavigate()
   const confirm = useConfirm()
   const { toast } = useToast()
@@ -251,6 +256,10 @@ function RecipeDetailPage() {
   const offlineTitle = offline ? 'Unavailable offline' : undefined
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // The server said this is a Friends recipe shared with the friend link (?f=) and the visitor is not a friend yet
+  const [friendShared, setFriendShared] = useState(false)
+  // Bumped to load the recipe again (after becoming friends from a friend link)
+  const [reloadKey, setReloadKey] = useState(0)
   const [isCopying, setIsCopying] = useState(false)
   const [scale, setScale] = useState(1)
   const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(new Set())
@@ -268,6 +277,14 @@ function RecipeDetailPage() {
   const [filteredTagSuggestions, setFilteredTagSuggestions] = useState<string[]>([])
   const [highlightedTagIndex, setHighlightedTagIndex] = useState(0)
   const shoppingListButton = useShoppingListButtonState()
+  // Fetched ahead (only when the household already exists) so the Share button can open the phone share sheet
+  // straight from the tap; otherwise handleShare fetches it on click
+  const shareFriendCode = useQuery({
+    queryKey: queryKeys.friendCode,
+    queryFn: friendsApi.getCode,
+    enabled: Boolean(household && recipe?.canEdit && recipe.visibility !== 'household'),
+    staleTime: Infinity
+  })
   const scaleMenuRef = useRef<HTMLDivElement | null>(null)
 
   // Section refs for mobile navigation
@@ -316,8 +333,9 @@ function RecipeDetailPage() {
       try {
         setLoading(true)
         setError(null)
+        setFriendShared(false)
         setCachedAt(null)
-        const fetchedRecipe = await apiService.getRecipe(id, shareTokenRef.current)
+        const fetchedRecipe = await apiService.getRecipe(id, shareTokenRef.current, friendCodeRef.current)
         setRecipe(fetchedRecipe)
         if (userId) void recent.touch(userId, fetchedRecipe)
       } catch (err) {
@@ -330,8 +348,9 @@ function RecipeDetailPage() {
           }
           setError("You're offline and this recipe hasn't been saved on this device.")
         } else {
-          if (isApiError(err) && (err.status === 403 || err.status === 404) && userId) {
-            void recent.remove(userId, id)
+          if (isApiError(err) && (err.status === 403 || err.status === 404)) {
+            setFriendShared(err.code === 'FRIEND_SHARED')
+            if (userId) void recent.remove(userId, id)
           }
           setError(err instanceof Error ? err.message : 'Failed to load recipe')
         }
@@ -343,12 +362,12 @@ function RecipeDetailPage() {
 
     loadRecipe()
     loadAvailableTags()
-  }, [id, userId])
+  }, [id, userId, reloadKey])
 
-  // Keep the address bar shareable: for a non-public recipe that the viewer can edit,
+  // Keep the address bar shareable: for a Private recipe that the viewer can edit,
   // put its share token in the URL so copying the address bar gives a working link
   useEffect(() => {
-    if (!recipe || recipe.isPublic || !recipe.shareToken || shareToken === recipe.shareToken) return
+    if (!recipe || recipe.visibility !== 'household' || !recipe.shareToken || shareToken === recipe.shareToken) return
     const token = recipe.shareToken
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)
@@ -420,7 +439,7 @@ function RecipeDetailPage() {
   }
 
   if (error || !recipe) {
-    return (
+    const notFound = (
       <div className="px-4 py-8 max-w-4xl mx-auto">
         <div className="text-center py-20">
           <div className="max-w-md mx-auto">
@@ -438,6 +457,19 @@ function RecipeDetailPage() {
         </div>
       </div>
     )
+
+    // The server only sends this for a Friends recipe opened with its owner's current friend link
+    if (friendShared && friendCode && id) {
+      return (
+        <FriendRecipeTeaser
+          code={friendCode}
+          returnTo={`/recipe/${id}?f=${encodeURIComponent(friendCode)}`}
+          onConnected={() => setReloadKey(k => k + 1)}
+          fallback={notFound}
+        />
+      )
+    }
+    return notFound
   }
 
   const toggleIngredient = (index: number) => {
@@ -465,11 +497,23 @@ function RecipeDetailPage() {
   const showShareSheet = typeof navigator.share === 'function' &&
     (window.matchMedia?.('(pointer: coarse)').matches ?? false)
 
-  const handleShare = () => {
-    // Non-public recipes are shared as "anyone with the link" URLs: editors get the recipe's
-    // share token from the API; someone who opened a share link passes on the token they used.
-    const token = recipe.isPublic ? undefined : recipe.shareToken || shareToken
-    const url = `${window.location.origin}/recipe/${recipe.id}${token ? `?s=${encodeURIComponent(token)}` : ''}`
+  const handleShare = async () => {
+    // Our own Friends and Public recipes are shared with the household's friend link (?f=), which also
+    // invites the visitor to become friends. Private recipes are shared as "anyone with the link" URLs:
+    // editors get the recipe's share token from the API; someone who opened a share link passes on the token.
+    const base = `${window.location.origin}/recipe/${recipe.id}`
+    let url = base
+    if (recipe.canEdit && recipe.visibility !== 'household') {
+      try {
+        const { code } = shareFriendCode.data ?? await friendsApi.getCode()
+        url = `${base}?f=${encodeURIComponent(code)}`
+      } catch (err) {
+        console.error('Failed to get the friend link:', err)
+      }
+    } else if (recipe.visibility === 'household') {
+      const token = recipe.shareToken || shareToken
+      if (token) url = `${base}?s=${encodeURIComponent(token)}`
+    }
     if (showShareSheet) {
       // Phone share sheet (includes "Copy"); dismissing it rejects, which is fine
       navigator.share({ title: recipe.name, text: recipe.description, url }).catch(() => {})

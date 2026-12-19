@@ -6,7 +6,7 @@ export interface MockRecipe {
   description: string
   image?: string
   tags: string[]
-  isPublic: boolean
+  visibility: 'household' | 'friends' | 'public'
   userId: string
   householdId?: string
   prepTimeMinutes: number
@@ -31,7 +31,7 @@ export function makeRecipes(count = 40): MockRecipe[] {
       description: `Description for recipe ${n}`,
       image: n % 2 === 0 ? '/uploads/mock.svg' : undefined,
       tags: [TAG_POOL[i % TAG_POOL.length]],
-      isPublic: true,
+      visibility: 'public',
       userId: 'someone',
       prepTimeMinutes: 10,
       cookTimeMinutes: 20,
@@ -81,7 +81,7 @@ export function makeRealisticRecipes(): MockRecipe[] {
       description: i % 5 === 3 ? 'Short and sweet.' : REAL_DESC,
       image: i % 4 === 1 ? undefined : '/uploads/mock.svg',
       tags: REAL_TAGS[i % REAL_TAGS.length],
-      isPublic: i % 3 === 0,
+      visibility: i % 3 === 0 ? 'public' : 'household',
       householdId: i % 3 === 1 ? 'h1' : undefined,
       userId: 'someone',
       prepTimeMinutes: Math.min(15, total),

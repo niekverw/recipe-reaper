@@ -3,16 +3,13 @@ import { ClockIcon, UsersIcon } from '@heroicons/react/24/outline'
 import type { Recipe } from '../services/api'
 import { formatMinutes } from '../utils/formatMinutes'
 import { RecipePrivacyIcon } from './RecipePrivacyIcon'
+import { visibilityLabel } from '../utils/visibility'
 import { CHIP_ICON, IMAGE_BADGE } from './chipStyles'
 
 export interface RecipeMetaProps {
   recipe: Recipe
   /** `text`: "Public · 45 min · 4 servings". `overlay`: time + servings badges for image corners. `compact`: icons + numbers for narrow tiles. */
   variant: 'text' | 'compact' | 'overlay'
-}
-
-function privacyLabel(r: Pick<Recipe, 'isPublic' | 'householdId'>) {
-  return r.isPublic ? 'Public' : r.householdId ? 'Household' : 'Private'
 }
 
 export const RecipeMeta = memo(function RecipeMeta({ recipe, variant }: RecipeMetaProps) {
@@ -57,7 +54,7 @@ export const RecipeMeta = memo(function RecipeMeta({ recipe, variant }: RecipeMe
     <div className={`${row} gap-1.5 whitespace-nowrap`}>
       <span className={item}>
         <RecipePrivacyIcon recipe={recipe} className={CHIP_ICON} />
-        {privacyLabel(recipe)}
+        {visibilityLabel(recipe.visibility)}
       </span>
       {dot}
       <span>{formatMinutes(total, true)}</span>

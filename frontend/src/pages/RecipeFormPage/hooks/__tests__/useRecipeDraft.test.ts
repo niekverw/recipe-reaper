@@ -3,7 +3,7 @@ import { renderHook, act } from '@testing-library/react'
 import { useRecipeDraft, DRAFT_KEY, readDraft } from '../useRecipeDraft'
 import type { RecipeFormData } from '../../types'
 
-const blank: RecipeFormData = { name: '', description: '', ingredients: '', instructions: '', tags: [], language: 'en' }
+const blank: RecipeFormData = { name: '', description: '', ingredients: '', instructions: '', tags: [], language: 'en', visibility: 'friends' }
 const filled: RecipeFormData = { ...blank, name: 'Soup' }
 
 describe('useRecipeDraft', () => {

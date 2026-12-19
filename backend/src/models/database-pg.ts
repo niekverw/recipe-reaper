@@ -104,7 +104,7 @@ export class PostgreSQLDatabase {
           image TEXT,
           image_sizes TEXT,
           source_url TEXT,
-          is_public BOOLEAN DEFAULT true,
+          visibility TEXT NOT NULL DEFAULT 'friends' CHECK (visibility IN ('household', 'friends', 'public')),
           user_id TEXT,
           household_id TEXT,
           copied_from TEXT,
@@ -137,7 +137,7 @@ export class PostgreSQLDatabase {
           updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
           FOREIGN KEY (user_id) REFERENCES users(id),
           FOREIGN KEY (household_id) REFERENCES households(id),
-          FOREIGN KEY (recipe_id) REFERENCES recipes(id)
+          FOREIGN KEY (recipe_id) REFERENCES recipes(id) ON DELETE SET NULL
         )
       `
 
@@ -182,7 +182,6 @@ export class PostgreSQLDatabase {
         'CREATE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id)',
         'CREATE INDEX IF NOT EXISTS idx_recipes_user_id ON recipes(user_id)',
         'CREATE INDEX IF NOT EXISTS idx_recipes_household_id ON recipes(household_id)',
-        'CREATE INDEX IF NOT EXISTS idx_recipes_is_public ON recipes(is_public)',
         'CREATE INDEX IF NOT EXISTS idx_shopping_lists_user_id ON shopping_lists(user_id)',
         'CREATE INDEX IF NOT EXISTS idx_shopping_lists_household_id ON shopping_lists(household_id)',
         'CREATE INDEX IF NOT EXISTS idx_shopping_lists_is_completed ON shopping_lists(is_completed)',
@@ -290,6 +289,58 @@ export class PostgreSQLDatabase {
             EXECUTE format('ALTER TABLE recipes DROP CONSTRAINT %I', fk.conname);
             ALTER TABLE recipes ADD CONSTRAINT recipes_copied_from_fkey
               FOREIGN KEY (copied_from) REFERENCES recipes(id) ON DELETE SET NULL;
+          END IF;
+        END $$;
+      `)
+
+      // Recipe visibility replaces is_public (also in migrations/20261219_06_recipe_visibility.sql).
+      // One statement, so it is atomic and repeatable. Order matters: the column is added WITHOUT a default
+      // (a default would label every existing row 'friends'), rows are converted from is_public only while that
+      // column still exists and only where visibility is still NULL, then the default, NOT NULL and CHECK are
+      // set, and only then is is_public dropped. A second run (or a restart) finds nothing left to convert.
+      await client.query(`
+        DO $$
+        BEGIN
+          ALTER TABLE recipes ADD COLUMN IF NOT EXISTS visibility TEXT;
+          IF EXISTS (SELECT 1 FROM information_schema.columns
+                     WHERE table_schema = current_schema() AND table_name = 'recipes' AND column_name = 'is_public') THEN
+            UPDATE recipes SET visibility = CASE WHEN is_public IS TRUE THEN 'public' ELSE 'household' END
+              WHERE visibility IS NULL;
+          END IF;
+          ALTER TABLE recipes ALTER COLUMN visibility SET DEFAULT 'friends';
+          ALTER TABLE recipes ALTER COLUMN visibility SET NOT NULL;
+          IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                         WHERE conrelid = 'recipes'::regclass AND conname = 'recipes_visibility_check') THEN
+            ALTER TABLE recipes ADD CONSTRAINT recipes_visibility_check
+              CHECK (visibility IN ('household', 'friends', 'public'));
+          END IF;
+          DROP INDEX IF EXISTS idx_recipes_is_public;
+          DROP INDEX IF EXISTS idx_recipes_public_created;
+          ALTER TABLE recipes DROP COLUMN IF EXISTS is_public;
+        END $$;
+      `)
+      await client.query('CREATE INDEX IF NOT EXISTS idx_recipes_visibility_created ON recipes (visibility, created_at DESC, id)')
+
+      // Deleting a recipe must not be blocked by shopping list items that mention it: the item stays, minus the link
+      // (recipe_name stays on the item). Also in migrations/20261219_06_recipe_visibility.sql.
+      await client.query(`
+        DO $$
+        DECLARE fk RECORD;
+        BEGIN
+          SELECT c.conname, c.confdeltype INTO fk
+          FROM pg_constraint c
+          WHERE c.conrelid = 'shopping_lists'::regclass
+            AND c.contype = 'f'
+            AND c.confrelid = 'recipes'::regclass
+            AND c.conkey = ARRAY[(SELECT attnum FROM pg_attribute
+                                  WHERE attrelid = 'shopping_lists'::regclass AND attname = 'recipe_id')];
+          IF fk.conname IS NULL THEN
+            ALTER TABLE shopping_lists ADD CONSTRAINT shopping_lists_recipe_id_fkey
+              FOREIGN KEY (recipe_id) REFERENCES recipes(id) ON DELETE SET NULL;
+          ELSIF fk.confdeltype <> 'n' THEN
+            EXECUTE format('ALTER TABLE shopping_lists DROP CONSTRAINT %I', fk.conname);
+            ALTER TABLE shopping_lists ADD CONSTRAINT shopping_lists_recipe_id_fkey
+              FOREIGN KEY (recipe_id) REFERENCES recipes(id) ON DELETE SET NULL;
           END IF;
         END $$;
       `)

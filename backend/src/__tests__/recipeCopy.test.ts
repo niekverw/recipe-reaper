@@ -56,7 +56,7 @@ async function makeSource(over: any = {}) {
     originalScrapedData: '{"a":1}',
     originalTextInput: 'orig text',
     importAdditionalContext: 'ctx',
-    isPublic: false,
+    visibility: 'household',
     userId: 'cp-owner',
     householdId: 'cp-house',
     ...over
@@ -89,14 +89,14 @@ describe('recipe copy / enhance permissions', () => {
     const src = await makeSource()
     await recipeModel.updateAiEnhancedNotes(src.id, JSON.stringify({ v: 2, keyTips: ['x'], generatedAt: '2026-01-01T00:00:00.000Z' }))
     const res = await request(app).post(`/api/recipes/${src.id}/copy`).set('x-user', 'owner').send({ householdId: 'cp-house' }).expect(201)
-    const copy = await recipeModel.findById(res.body.recipe.id)
+    const copy = await recipeModel.findById(res.body.recipe.id, 'cp-owner', 'cp-house') // as its owner: raw import fields are editors-only
     created.push(copy.id)
     expect(copy.name).toBe(`${src.name} (Copy)`)
     expect(copy).toMatchObject({
       description: 'desc', language: 'nl', sourceUrl: 'https://example.com/r', tags: ['dinner'],
       image: '/uploads/abc.jpg', blurDataUrl: 'data:image/jpeg;base64,AAA',
       originalScrapedData: '{"a":1}', originalTextInput: 'orig text', importAdditionalContext: 'ctx',
-      isPublic: false, userId: 'cp-owner', householdId: 'cp-house', copiedFrom: src.id, copiedFromName: src.name
+      visibility: 'household', userId: 'cp-owner', householdId: 'cp-house', copiedFrom: src.id, copiedFromName: src.name
     })
     expect(copy.imageSizes).toEqual(src.imageSizes)
     expect(JSON.parse(copy.aiEnhancedNotes).keyTips).toEqual(['x'])
@@ -111,11 +111,11 @@ describe('recipe copy / enhance permissions', () => {
   })
 
   it("keeps the original name when copying someone else's public recipe", async () => {
-    const src = await makeSource({ isPublic: true, householdId: undefined })
+    const src = await makeSource({ visibility: 'public', householdId: undefined })
     const res = await request(app).post(`/api/recipes/${src.id}/copy`).set('x-user', 'stranger').send({}).expect(201)
     created.push(res.body.recipe.id)
     expect(res.body.recipe.name).toBe(src.name)
-    expect(res.body.recipe.isPublic).toBe(false)
+    expect(res.body.recipe.visibility).toBe('household')
   })
 
   it('refuses to copy a private recipe of someone else (even when neither has a household)', async () => {
@@ -124,18 +124,18 @@ describe('recipe copy / enhance permissions', () => {
   })
 
   it('deleting an original with copies works and nulls copied_from', async () => {
-    const src = await makeSource({ isPublic: true })
+    const src = await makeSource({ visibility: 'public' })
     const res = await request(app).post(`/api/recipes/${src.id}/copy`).set('x-user', 'stranger').send({}).expect(201)
     created.push(res.body.recipe.id)
     await request(app).delete(`/api/recipes/${src.id}`).set('x-user', 'owner').expect(204)
-    const copy = await recipeModel.findById(res.body.recipe.id)
+    const copy = await recipeModel.findById(res.body.recipe.id, 'cp-owner', 'cp-house') // as its owner: raw import fields are editors-only
     expect(copy).toBeTruthy()
     expect(copy.copiedFrom).toBeUndefined()
     expect(copy.copiedFromName).toBeUndefined()
   })
 
   it('enhance: 403 for a non-editor, works for editor and stores generatedAt', async () => {
-    const src = await makeSource({ isPublic: true })
+    const src = await makeSource({ visibility: 'public' })
     recipeEnhancementService.enhanceRecipe.mockClear()
     await request(app).post(`/api/recipes/${src.id}/enhance`).set('x-user', 'stranger').expect(403)
     expect(recipeEnhancementService.enhanceRecipe).not.toHaveBeenCalled()

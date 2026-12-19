@@ -46,13 +46,31 @@ describe('AuthorizationService', () => {
         updatedAt: '2024-01-01'
       }
 
+      // Ownerless recipe: recipes.household_id is the only link (it is never trusted when there is an owner)
       const result = await authorizationService.userHasHouseholdAccess(
         user,
-        'owner1',
+        undefined,
         'household1'
       )
 
       expect(result).toBe(true)
+    })
+
+    it('ignores a stale recipes.household_id when the owner is in another household', async () => {
+      const user: User = {
+        id: 'user1',
+        email: 'test@example.com',
+        displayName: 'Test User',
+        username: 'test-user',
+        householdId: 'household1',
+        createdAt: '2024-01-01',
+        updatedAt: '2024-01-01'
+      }
+      const owner = { id: 'owner1', household_id: 'household2' } as any
+      ;(userModel.findById as jest.Mock).mockResolvedValueOnce(owner).mockResolvedValueOnce(owner)
+
+      expect(await authorizationService.userHasHouseholdAccess(user, 'owner1', 'household1')).toBe(false)
+      expect(await authorizationService.canEditRecipe(user, 'owner1', 'household1')).toBe(false)
     })
 
     it('should return true when recipe owner is in user household', async () => {
@@ -151,7 +169,7 @@ describe('AuthorizationService', () => {
 
       const result = await authorizationService.canEditRecipe(
         user,
-        'owner1',
+        undefined,
         'household1'
       )
 

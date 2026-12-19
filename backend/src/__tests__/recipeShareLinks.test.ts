@@ -33,7 +33,7 @@ async function makeRecipe(over: any = {}) {
     ingredients: ['1 cup flour'],
     instructions: ['mix'],
     language: 'en',
-    isPublic: false,
+    visibility: 'household',
     userId: 'sl-owner',
     householdId: 'sl-house',
     ...over
@@ -108,7 +108,7 @@ describe('recipe visibility and share links', () => {
   })
 
   it('public recipes are visible to everyone; the share token is only sent to editors', async () => {
-    const r = await makeRecipe({ isPublic: true, householdId: undefined })
+    const r = await makeRecipe({ visibility: 'public', householdId: undefined })
     const anon = await get(r.id).expect(200)
     expect(anon.body.recipe.shareToken).toBeUndefined()
     const stranger = await get(r.id, 'stranger').expect(200)
@@ -118,7 +118,7 @@ describe('recipe visibility and share links', () => {
   it('hides "copied from" when the viewer cannot see the original', async () => {
     const original = await makeRecipe()
     const copy = await makeRecipe({ copiedFrom: original.id })
-    await db().run('UPDATE recipes SET is_public = true WHERE id = $1', [copy.id])
+    await db().run("UPDATE recipes SET visibility = 'public' WHERE id = $1", [copy.id])
 
     const stranger = await get(copy.id, 'stranger').expect(200)
     expect(stranger.body.recipe.copiedFrom).toBeUndefined()
@@ -137,7 +137,7 @@ describe('recipe visibility and share links', () => {
     const res = await request(app).post(`/api/recipes/${r.id}/copy`).set('x-user', 'stranger').send({ shareToken }).expect(201)
     created.push(res.body.recipe.id)
     expect(res.body.recipe.userId).toBe('sl-stranger')
-    expect(res.body.recipe.isPublic).toBe(false)
+    expect(res.body.recipe.visibility).toBe('household')
   })
 
   it('a copy gets its own share token', async () => {

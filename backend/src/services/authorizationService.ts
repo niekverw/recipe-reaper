@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'crypto'
 import { userModel } from '../models/userModel'
+import { friendshipModel } from '../models/friendshipModel'
 import type { RecipeAccessInfo } from '../models/recipeModel'
 import { User } from '../types/user'
 
@@ -15,11 +16,9 @@ function tokensMatch(presented: string, expected: string): boolean {
  */
 export class AuthorizationService {
   /**
-   * Check if a user has access to a recipe through household membership
-   * @param user - Current user
-   * @param recipeOwnerId - ID of recipe owner
-   * @param recipeHouseholdId - ID of recipe's household
-   * @returns True if user has household access
+   * Check if a user has access to a recipe through household membership: the recipe's OWNER is a current
+   * member of the user's household. recipes.household_id is ignored (it goes stale when the owner leaves a
+   * household); it is only used for a recipe that has no owner at all.
    */
   async userHasHouseholdAccess(
     user: User,
@@ -29,21 +28,8 @@ export class AuthorizationService {
     if (!user.householdId) {
       return false
     }
-
-    // Check if recipe is in user's household
-    if (recipeHouseholdId && recipeHouseholdId === user.householdId) {
-      return true
-    }
-
-    // Check if recipe owner is in user's household
-    if (recipeOwnerId && recipeOwnerId !== user.id) {
-      const owner = await userModel.findById(recipeOwnerId)
-      if (owner && owner.household_id === user.householdId) {
-        return true
-      }
-    }
-
-    return false
+    const ownerHousehold = await this.recipeHouseholdId({ userId: recipeOwnerId, householdId: recipeHouseholdId })
+    return ownerHousehold === user.householdId
   }
 
   /**
@@ -72,7 +58,7 @@ export class AuthorizationService {
    * (which is often null, and stale once the owner has left a household).
    * Falls back to recipes.household_id only when the recipe has no owner.
    */
-  private async recipeHouseholdId(recipe: RecipeAccessInfo): Promise<string | undefined> {
+  async recipeHouseholdId(recipe: { userId?: string; householdId?: string }): Promise<string | undefined> {
     if (recipe.userId) {
       const owner = await userModel.findById(recipe.userId)
       return owner?.household_id || undefined
@@ -82,24 +68,34 @@ export class AuthorizationService {
 
   /**
    * Check if a (possibly anonymous) user can view a recipe.
-   * Order: owner, same household, public, then the share token ("anyone with the link").
-   * Friend households (phases 3/4) get added between the household check and the public check.
-   * Callers answer 404 (not 403) when this is false, so private recipe ids aren't confirmed.
+   * Order: owner, same household, friend household (accepted friendship, visibility friends or public),
+   * public, then the share token ("anyone with the link"; view and copy only).
+   * Friendship is checked against the owner's CURRENT household, so unfriending or moving household takes
+   * effect immediately. Callers answer 404 (not 403) when this is false, so private recipe ids aren't confirmed.
    */
   async canViewRecipe(
     user: User | undefined,
     recipe: RecipeAccessInfo,
     shareToken?: unknown
   ): Promise<boolean> {
+    if (recipe.visibility === 'public') {
+      return true
+    }
     if (user && recipe.userId && recipe.userId === user.id) {
       return true
     }
-    if (user?.householdId && (await this.recipeHouseholdId(recipe)) === user.householdId) {
-      return true
-    }
-    // TODO(phase 3/4): friend household AND visibility in ('friends','public') -> true
-    if (recipe.isPublic) {
-      return true
+    if (user?.householdId) {
+      const ownerHouseholdId = await this.recipeHouseholdId(recipe)
+      if (ownerHouseholdId === user.householdId) {
+        return true
+      }
+      if (
+        recipe.visibility === 'friends' &&
+        ownerHouseholdId &&
+        (await friendshipModel.areFriends(user.householdId, ownerHouseholdId))
+      ) {
+        return true
+      }
     }
     return Boolean(
       recipe.shareToken && typeof shareToken === 'string' && tokensMatch(shareToken, recipe.shareToken)

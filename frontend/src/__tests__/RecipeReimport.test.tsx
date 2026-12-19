@@ -33,7 +33,7 @@ vi.mock('../contexts/AuthContext', () => ({
 
 const recipe = (over: Partial<Recipe> = {}): Recipe => ({
   id: 'r1', name: 'Old name', description: 'old desc', prepTimeMinutes: 5, servings: 2,
-  ingredients: ['1 cup flour'], instructions: ['mix'], isPublic: false, tags: ['dinner'],
+  ingredients: ['1 cup flour'], instructions: ['mix'], visibility: 'household', tags: ['dinner'],
   sourceUrl: 'https://www.example.com/pasta', language: 'nl', image: '/uploads/keep.jpg',
   canEdit: true, createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z', ...over
 })
@@ -130,7 +130,7 @@ describe('re-import from source: edit page', () => {
     const [id, payload] = m.update.mock.calls[0]
     expect(id).toBe('r1')
     expect(payload).toMatchObject({
-      name: 'New name', description: 'new desc with article text', tags: ['dinner'], isPublic: false,
+      name: 'New name', description: 'new desc with article text', tags: ['dinner'], visibility: 'household',
       image: '/uploads/keep.jpg', sourceUrl: 'https://www.example.com/pasta', language: 'nl',
       originalScrapedData: '{"v":2}'
     })

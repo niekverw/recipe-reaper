@@ -47,11 +47,12 @@ const recipeListAuth = process.env.NODE_ENV === 'production' && !allowPublicApi
   : optionalAuth
 recipeRoutes.get('/', recipeListAuth, recipeController.getRecipes)
 
-// GET /api/recipes/tags - Get all unique tags
+// GET /api/recipes/tags?scope= - Unique tags of the recipes the viewer can list (default: own recipes, or public when signed out)
 // In production, require auth unless ALLOW_PUBLIC_API=true
+// optionalAuth so the tags are limited to what the signed-in (or anonymous) viewer can see
 const tagsAuth = process.env.NODE_ENV === 'production' && !allowPublicApi
   ? requireAuth
-  : (req: Request, res: Response, next: NextFunction) => next() // no auth required
+  : optionalAuth
 recipeRoutes.get('/tags', tagsAuth, recipeController.getAllTags)
 
 // GET /api/recipes/check-name - Check if recipe name exists in public recipes

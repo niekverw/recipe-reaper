@@ -4,7 +4,7 @@ import type { RecipeFormData } from '../types'
 
 const base: RecipeFormData = {
   name: 'Soup', description: 'Tasty soup', ingredients: '1 cup water', instructions: 'boil',
-  prepTimeMinutes: 5, servings: 2, tags: ['dinner'], isPublic: false, language: 'en', image: '/a.jpg'
+  prepTimeMinutes: 5, servings: 2, tags: ['dinner'], visibility: 'household', language: 'en', image: '/a.jpg'
 }
 
 describe('getFormChanges', () => {
@@ -13,8 +13,8 @@ describe('getFormChanges', () => {
   })
 
   it('returns only the changed fields', () => {
-    const r = getFormChanges(base, { ...base, name: 'Stew', servings: 4, tags: ['dinner', 'quick'], isPublic: true, image: '/b.jpg' })
-    expect(r.map(c => c.key)).toEqual(['name', 'servings', 'tags', 'isPublic', 'image'])
+    const r = getFormChanges(base, { ...base, name: 'Stew', servings: 4, tags: ['dinner', 'quick'], visibility: 'public', image: '/b.jpg' })
+    expect(r.map(c => c.key)).toEqual(['name', 'servings', 'tags', 'visibility', 'image'])
     expect(r.find(c => c.key === 'servings')).toMatchObject({ before: '2', after: '4' })
   })
 

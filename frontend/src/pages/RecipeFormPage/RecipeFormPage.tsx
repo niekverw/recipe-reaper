@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, ChangeEvent, FormEvent } from 'react'
 import { markFirstRecipeSaved } from '../../pwa/installPrompt'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
-import { apiService, Recipe, CreateRecipeData } from '../../services/api'
+import { apiService, Recipe, CreateRecipeData, Visibility } from '../../services/api'
 import { ApiError } from '../../offline/errors'
 import { useAuth } from '../../contexts/AuthContext'
 import { IngredientHelper } from '../../utils/ingredientHelper'
@@ -67,7 +67,7 @@ function RecipeFormPage() {
     imageSizes: undefined,
     sourceUrl: undefined,
     tags: [],
-    isPublic: true,
+    visibility: 'friends',
     language: user?.defaultTranslationLanguage || 'en'
   })
 
@@ -336,7 +336,7 @@ function RecipeFormPage() {
         imageSizes: recipe.imageSizes,
         sourceUrl: recipe.sourceUrl,
         tags: recipe.tags || [],
-        isPublic: recipe.isPublic,
+        visibility: recipe.visibility,
         language: recipe.language || user?.defaultTranslationLanguage || 'en'
       })
       setPreviousImageUrl(recipe.image || '')
@@ -555,7 +555,7 @@ function RecipeFormPage() {
       language: recipeData.language || importLanguage || prev.language,
       originalScrapedData: recipeData.originalScrapedData,
       importAdditionalContext: recipeData.importAdditionalContext ?? '',
-      // tags, isPublic and sourceUrl are intentionally left unchanged
+      // tags, visibility and sourceUrl are intentionally left unchanged
     }))
     setImportError(null)
   }
@@ -620,7 +620,7 @@ function RecipeFormPage() {
         imageSizes: undefined,
         sourceUrl: recipeData.sourceUrl ?? targetUrl,
         tags: prev.tags,
-        isPublic: prev.isPublic,
+        visibility: prev.visibility,
         originalScrapedData: recipeData.originalScrapedData,
         importAdditionalContext: recipeData.importAdditionalContext,
         language: recipeData.language || prev.language
@@ -673,7 +673,7 @@ function RecipeFormPage() {
         imageSizes: undefined,
         sourceUrl: recipeData.sourceUrl,
         tags: prev.tags,
-        isPublic: prev.isPublic,
+        visibility: prev.visibility,
         originalTextInput: recipeData.originalTextInput,
         importAdditionalContext: recipeData.importAdditionalContext,
         language: recipeData.language || prev.language
@@ -720,7 +720,7 @@ function RecipeFormPage() {
         imageSizes: undefined,
         sourceUrl: recipeData.sourceUrl,
         tags: prev.tags,
-        isPublic: prev.isPublic,
+        visibility: prev.visibility,
         language: recipeData.language || prev.language
       }))
 
@@ -810,7 +810,7 @@ function RecipeFormPage() {
       return
     }
 
-    if (formData.isPublic && formData.name.trim()) {
+    if (formData.visibility === 'public' && formData.name.trim()) {
       try {
         const result = await apiService.checkRecipeName(formData.name.trim(), isEdit ? id : undefined)
         if (result.exists) {
@@ -845,7 +845,7 @@ function RecipeFormPage() {
         imageSizes: formData.imageSizes,
         sourceUrl: formData.sourceUrl?.trim() || '',
         tags: formData.tags,
-        isPublic: formData.isPublic,
+        visibility: formData.visibility,
         householdId: household?.id,
         originalScrapedData: formData.originalScrapedData,
         originalTextInput: formData.originalTextInput,
@@ -881,8 +881,8 @@ function RecipeFormPage() {
     }
   }
 
-  const handlePrivacyChange = async (isPublic: boolean) => {
-    if (isPublic && formData.name.trim()) {
+  const handlePrivacyChange = async (visibility: Visibility) => {
+    if (visibility === 'public' && formData.name.trim()) {
       try {
         const result = await apiService.checkRecipeName(formData.name.trim(), isEdit ? id : undefined)
         if (result.exists) {
@@ -894,7 +894,7 @@ function RecipeFormPage() {
       }
     }
 
-    setFormData(prev => ({ ...prev, isPublic }))
+    setFormData(prev => ({ ...prev, visibility }))
     setPrivacyError(null)
   }
 
@@ -909,13 +909,13 @@ function RecipeFormPage() {
         const result = await apiService.checkRecipeName(name, isEdit ? id : undefined)
         setNameExists(result.exists)
 
-        if (result.exists && formData.isPublic) {
-          setFormData(prev => ({ ...prev, isPublic: false }))
+        if (result.exists && formData.visibility === 'public') {
+          setFormData(prev => ({ ...prev, visibility: 'friends' }))
           setPrivacyMessage(
             `A public recipe with the name "${name}" already exists. ` +
-            'This recipe has been automatically set to private to avoid duplicates.'
+            'This recipe has been set to Friends instead, to avoid duplicates.'
           )
-        } else if (!result.exists && !formData.isPublic) {
+        } else if (!result.exists && formData.visibility === 'household') {
           setPrivacyMessage(
             `The name "${name}" is unique! Consider making this recipe public to share with the community.`
           )

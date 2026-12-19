@@ -585,14 +585,14 @@ describe('friendships', () => {
   })
 
   describe("a friend's recipes", () => {
-    async function recipe(user: any, name: string, isPublic: boolean) {
+    async function recipe(user: any, name: string, visibility: 'household' | 'friends' | 'public') {
       return recipeModel.create({
         name, description: 'd', ingredients: ['1 cup flour'], instructions: ['mix'], language: 'en',
-        isPublic, userId: user.user.id, householdId: isPublic ? undefined : await householdOf(user)
+        visibility, userId: user.user.id, householdId: visibility === 'public' ? undefined : await householdOf(user)
       })
     }
 
-    it('friends see the household and only its public recipes, strangers get 404', async () => {
+    it('friends see the household and its friends/public recipes but not private ones, strangers get 404', async () => {
       const a = await register('a')
       const b = await register('b', 'Bob Real')
       const c = await register('c')
@@ -602,11 +602,12 @@ describe('friendships', () => {
       await befriend(a, b)
       const hb = await householdOf(b)
 
-      await recipe(b, 'Frtest B public', true)
-      await recipe(b, 'Frtest B private', false)
-      await recipe(mate, 'Frtest mate private', false)
-      await recipe(mate, 'Frtest mate public', true)
-      await recipe(c, 'Frtest C public', true)
+      await recipe(b, 'Frtest B public', 'public')
+      await recipe(b, 'Frtest B private', 'household')
+      await recipe(mate, 'Frtest mate private', 'household')
+      await recipe(mate, 'Frtest mate public', 'public')
+      await recipe(mate, 'Frtest mate friends', 'friends')
+      await recipe(c, 'Frtest C public', 'public')
 
       const res = await a.agent.get(`/api/friends/${hb}/recipes`)
       expect(res.status).toBe(200)
@@ -614,15 +615,15 @@ describe('friendships', () => {
         id: hb, name: 'Frtest B Kitchen',
         members: expect.arrayContaining([{ username: b.user.username, displayName: 'Bob Real' }, { username: mate.user.username, displayName: expect.any(String) }])
       })
-      expect(res.body.recipes.map(r => r.name).sort()).toEqual(['Frtest B public', 'Frtest mate public'])
-      expect(res.body.total).toBe(2)
+      expect(res.body.recipes.map(r => r.name).sort()).toEqual(['Frtest B public', 'Frtest mate friends', 'Frtest mate public'])
+      expect(res.body.total).toBe(3)
       expect(res.body.recipes.every(r => r.canEdit === false)).toBe(true)
       noPrivateFields(res.body)
 
       // pagination
       const page = await a.agent.get(`/api/friends/${hb}/recipes`).query({ limit: 1, offset: 1 })
       expect(page.body.recipes).toHaveLength(1)
-      expect(page.body.total).toBe(2)
+      expect(page.body.total).toBe(3)
 
       // non-friend, own household and unknown ids all look the same
       expect((await c.agent.get(`/api/friends/${hb}/recipes`)).status).toBe(404)
@@ -635,7 +636,7 @@ describe('friendships', () => {
     it('a pending request does not open the friend page, and unfriending closes it', async () => {
       const a = await register('a')
       const b = await register('b')
-      await recipe(b, 'Frtest B public', true)
+      await recipe(b, 'Frtest B public', 'public')
       await requestFriend(a, b)
       const hb = await householdOf(b)
       expect((await a.agent.get(`/api/friends/${hb}/recipes`)).status).toBe(404)
@@ -650,7 +651,7 @@ describe('friendships', () => {
       const a = await register('a')
       const b = await register('b')
       await befriend(a, b)
-      const priv = await recipe(b, 'Frtest B private', false)
+      const priv = await recipe(b, 'Frtest B private', 'household')
       for (const scope of ['all', 'my']) {
         const list = await a.agent.get('/api/recipes').query({ scope })
         expect(list.body.recipes.map(r => r.name)).not.toContain('Frtest B private')

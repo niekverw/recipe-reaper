@@ -1,3 +1,5 @@
+import type { Visibility } from '../../services/api'
+
 export interface RecipeFormData {
   name: string
   description: string
@@ -15,7 +17,7 @@ export interface RecipeFormData {
   }
   sourceUrl?: string
   tags: string[]
-  isPublic?: boolean
+  visibility: Visibility
   originalScrapedData?: string
   originalTextInput?: string
   importAdditionalContext?: string

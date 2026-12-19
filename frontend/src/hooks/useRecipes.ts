@@ -83,7 +83,7 @@ export function useRecipes(params: UseRecipesParams): UseRecipesResult {
 export function useAvailableTags(scope: RecipeScope): string[] {
   const { data } = useQuery({
     queryKey: queryKeys.tags(scope),
-    queryFn: () => apiService.getAllTags()
+    queryFn: () => apiService.getAllTags(scope)
   })
   return data ?? []
 }

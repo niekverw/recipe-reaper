@@ -9,6 +9,7 @@ import { RecipeMeta } from './RecipeMeta'
 import { RecipePrivacyIcon } from './RecipePrivacyIcon'
 import { IMAGE_BADGE } from './chipStyles'
 import { RecipeActionsMenu } from './recipes/RecipeActionsMenu'
+import { visibilityLabel } from '../utils/visibility'
 
 export interface RecipeCardProps {
   recipe: Recipe
@@ -51,7 +52,7 @@ export const RecipeCard = memo(function RecipeCard({
   onCopy,
 }: RecipeCardProps) {
   const { src, imageSizes } = useMemo(() => buildRecipeImageSources(recipe), [recipe])
-  const privacy = recipe.isPublic ? 'Public recipe' : recipe.householdId ? 'Household recipe' : 'Private recipe'
+  const privacy = `${visibilityLabel(recipe.visibility)} recipe`
   const { ref: titleRef, lines: titleLines } = useTitleLines(layout === 'grid')
   const fetchPriority = prioritize ? 'high' : 'auto'
 

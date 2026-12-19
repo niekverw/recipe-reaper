@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { recipeModel } from '../models/recipeModel'
-import { CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, IngredientCategory } from '../types/recipe'
+import { CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, IngredientCategory, isVisibility } from '../types/recipe'
 import { createError } from '../middleware/errorHandler'
 import { AiRateLimitError, AiUnavailableError } from '../services/ai/errors'
 import { recipeAiService } from '../services/recipeAiService'
@@ -8,6 +8,7 @@ import { recipeEnhancementService } from '../services/recipeEnhancementService'
 import { imageService, isValidImageFilename } from '../services/imageService'
 import { scraperService } from '../services/scraperService'
 import { authorizationService } from '../services/authorizationService'
+import { friendshipModel } from '../models/friendshipModel'
 import { User } from '../types/user'
 import { isSupportedLanguage, SUPPORTED_LANGUAGE_CODES } from '../utils/languageHelper'
 import { logger } from '../utils/logger'
@@ -24,6 +25,9 @@ import { cleanTitle, cleanDescription, cleanSourceUrl } from '../utils/recipeCle
 
 const isAiRateLimit = (error: Error): boolean =>
   error instanceof AiRateLimitError || /rate limit|quota/i.test(error.message)
+
+/** Error code of the 404 that tells the page to show the friend teaser (see getRecipeById) */
+const FRIEND_SHARED_CODE = 'FRIEND_SHARED'
 
 const MIN_FORMATTED_PAGE_TEXT = 100
 
@@ -88,7 +92,7 @@ export const recipeController = {
       const filters: RecipeFilters = {
         search: req.query.search as string,
         sortBy: req.query.sortBy as 'name' | 'time' | 'servings' | 'recent',
-        isPublic: req.query.isPublic === 'true' ? true : req.query.isPublic === 'false' ? false : undefined,
+        visibility: isVisibility(req.query.visibility) ? req.query.visibility : undefined,
         tags: parseTagsParam(req.query.tags),
         limit: limit !== undefined ? Math.min(Math.max(limit, 1), 100) : undefined,
         offset: offset !== undefined ? Math.max(offset, 0) : undefined,
@@ -115,6 +119,15 @@ export const recipeController = {
       // Respond 404 (not 403) when not allowed, so private recipe ids aren't confirmed.
       const access = await recipeModel.getAccessInfo(id)
       if (!access || !(await authorizationService.canViewRecipe(user, access, req.query.s))) {
+        // Teaser signal: only a Friends recipe opened with its owner's CURRENT household friend code (?f=).
+        // It carries no recipe content and never grants access; everything else is the plain 404.
+        const code = typeof req.query.f === 'string' ? req.query.f : ''
+        if (access?.visibility === 'friends' && code) {
+          const shared = await friendshipModel.previewByCode(code)
+          if (shared && shared.householdId === (await authorizationService.recipeHouseholdId(access))) {
+            throw createError('Recipe not found', 404, FRIEND_SHARED_CODE)
+          }
+        }
         throw createError('Recipe not found', 404)
       }
 
@@ -154,6 +167,10 @@ export const recipeController = {
       }
 
       recipeData.language = normalizedLanguage
+
+      if (recipeData.visibility !== undefined && !isVisibility(recipeData.visibility)) {
+        throw createError("visibility must be 'household', 'friends' or 'public'", 400)
+      }
 
       // Validation
       if (!recipeData.name?.trim()) {
@@ -197,6 +214,10 @@ export const recipeController = {
 
       const { id } = req.params
       const updates: UpdateRecipeRequest = req.body
+
+      if (updates.visibility !== undefined && !isVisibility(updates.visibility)) {
+        throw createError("visibility must be 'household', 'friends' or 'public'", 400)
+      }
 
       const existingRecipe = await recipeModel.findById(id)
       if (!existingRecipe) {
@@ -259,7 +280,7 @@ export const recipeController = {
 
       updates.language = effectiveLanguage
 
-      const updatedRecipe = await recipeModel.update(id, updates)
+      const updatedRecipe = await recipeModel.update(id, updates, { userId: user?.id, householdId: user?.householdId })
       res.json({ recipe: updatedRecipe })
     } catch (error) {
       next(error)
@@ -538,8 +559,8 @@ export const recipeController = {
       const { id } = req.params
       const user = req.user as User | undefined
 
-      // Get the existing recipe
-      const recipe = await recipeModel.findById(id)
+      // Get the existing recipe (built for the caller, so canEdit is right in the responses)
+      const recipe = await recipeModel.findById(id, user?.id, user?.householdId)
       if (!recipe) {
         throw createError('Recipe not found', 404)
       }
@@ -586,7 +607,7 @@ export const recipeController = {
       const generatedAt = new Date().toISOString()
       const notes = normalizeChefNotes(enhancementData)
       const enhancementJson = JSON.stringify(notes ? { ...notes, generatedAt } : { ...enhancementData, generatedAt })
-      const updatedRecipe = await recipeModel.updateAiEnhancedNotes(id, enhancementJson)
+      const updatedRecipe = await recipeModel.updateAiEnhancedNotes(id, enhancementJson, { userId: user?.id, householdId: user?.householdId })
 
       res.json({
         message: 'Recipe enhanced successfully',
@@ -611,7 +632,12 @@ export const recipeController = {
 
   async getAllTags(req: Request, res: Response, next: NextFunction) {
     try {
-      const tags = await recipeModel.getAllTags()
+      const user = req.user as User | undefined
+      const rawScope = req.query.scope
+      const scope: 'my' | 'public' | 'all' =
+        rawScope === 'my' || rawScope === 'public' || rawScope === 'all' ? rawScope : user ? 'my' : 'public'
+      // Only tags of recipes this viewer could list in that scope
+      const tags = await recipeModel.getAllTags({ userId: user?.id, householdId: user?.householdId, scope })
       res.json({ tags })
     } catch (error) {
       next(error)
@@ -779,7 +805,7 @@ export const recipeController = {
       }
 
       const isOwn = sourceRecipe.userId === user.id
-      const isHousehold = Boolean(user.householdId) && sourceRecipe.householdId === user.householdId
+      const isHousehold = await authorizationService.userHasHouseholdAccess(user, sourceRecipe.userId, sourceRecipe.householdId)
 
       // If copying to household, verify user is in that household
       if (householdId && user.householdId !== householdId) {
@@ -791,7 +817,8 @@ export const recipeController = {
         user.id,
         householdId || undefined,
         // Own/household copies get a suffix so they are distinguishable; someone else's keeps its name
-        (isOwn || isHousehold) ? `${sourceRecipe.name} (Copy)` : sourceRecipe.name
+        (isOwn || isHousehold) ? `${sourceRecipe.name} (Copy)` : sourceRecipe.name,
+        user.householdId
       )
 
       res.status(201).json({

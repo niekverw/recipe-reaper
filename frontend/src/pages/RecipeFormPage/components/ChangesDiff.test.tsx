@@ -4,7 +4,7 @@ import ChangesDiff from './ChangesDiff'
 import type { RecipeFormData } from '../types'
 
 const base: RecipeFormData = {
-  name: 'Soup', description: 'Tasty soup', ingredients: '1 cup water\n2 eggs', instructions: 'boil', tags: [], language: 'en'
+  name: 'Soup', description: 'Tasty soup', ingredients: '1 cup water\n2 eggs', instructions: 'boil', tags: [], language: 'en', visibility: 'friends'
 }
 
 describe('ChangesDiff', () => {

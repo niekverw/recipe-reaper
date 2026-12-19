@@ -55,7 +55,7 @@ describe('image deletion hardening', () => {
     await fs.writeFile(file, 'img')
     const recipe = await recipeModel.create({
       name: 'Has image', description: 'd', ingredients: ['1 cup flour'], instructions: ['mix'],
-      isPublic: true, userId: 'img-owner', image: `/uploads/${base}.jpg`
+      visibility: 'public', userId: 'img-owner', image: `/uploads/${base}.jpg`
     } as any)
     try {
       // test env has no signed-in user -> canEdit false

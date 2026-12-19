@@ -6,7 +6,7 @@ import type { Recipe } from '../services/api'
 
 const mk = (n: number, extra: Partial<Recipe> = {}): Recipe => ({
   id: `r${n}`, name: `Recipe ${n}`, description: '', prepTimeMinutes: 1, servings: 1,
-  ingredients: [], instructions: [], isPublic: false, createdAt: '', updatedAt: '',
+  ingredients: [], instructions: [], visibility: 'household', createdAt: '', updatedAt: '',
   image: `/uploads/${n}.jpg`, ...extra,
 })
 

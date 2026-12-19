@@ -1,13 +1,14 @@
-import { GlobeAltIcon, HomeIcon, LockClosedIcon } from '@heroicons/react/24/outline'
-import { ReactNode } from 'react'
+import { GlobeAltIcon, LockClosedIcon, UserGroupIcon } from '@heroicons/react/24/outline'
 import TagInput from '../../../components/TagInput'
 import AlertBanner from '../../../components/AlertBanner'
 import { Household, User } from '../../../types/user'
 import { RecipeFormData } from '../types'
+import { Visibility } from '../../../services/api'
+import { VISIBILITY_LABEL } from '../../../utils/visibility'
 
 interface PrivacyAndTagsSectionProps {
   formData: RecipeFormData
-  onPrivacyChange: (isPublic: boolean) => void
+  onPrivacyChange: (visibility: Visibility) => void
   privacyError: string | null
   setPrivacyError: (value: string | null) => void
   privacyMessage: string
@@ -18,11 +19,19 @@ interface PrivacyAndTagsSectionProps {
   household: Household | null
 }
 
-const OptionWrapper = ({ children }: { children: ReactNode }) => (
-  <div className="flex items-start gap-3">
-    {children}
-  </div>
-)
+const OPTIONS: { value: Visibility; Icon: typeof GlobeAltIcon }[] = [
+  { value: 'household', Icon: LockClosedIcon },
+  { value: 'friends', Icon: UserGroupIcon },
+  { value: 'public', Icon: GlobeAltIcon }
+]
+
+const hint = (visibility: Visibility, household: Household | null) => {
+  if (visibility === 'public') return 'Anyone can view and copy this recipe.'
+  if (visibility === 'friends') return 'You, your household and your friends can see this recipe. Only your household can edit it.'
+  return household
+    ? `Only you and your household (${household.name}) can view and edit this recipe.`
+    : 'Only you can view and edit this recipe.'
+}
 
 const PrivacyAndTagsSection = ({
   formData,
@@ -43,47 +52,27 @@ const PrivacyAndTagsSection = ({
             Recipe Privacy
           </label>
           <div className="space-y-3">
-            <OptionWrapper>
-              <input
-                type="radio"
-                id="privacy-public"
-                name="privacy"
-                checked={formData.isPublic === true}
-                onChange={() => onPrivacyChange(true)}
-                className="mt-0.5 w-4 h-4 accent-accent-600 dark:accent-accent-400"
-              />
-              <label htmlFor="privacy-public" className="flex-1 cursor-pointer">
-                <div className="flex items-center gap-2 text-sm font-medium text-stone-900 dark:text-stone-50">
-                  <GlobeAltIcon className="w-4 h-4" />
-                  Public Recipe
-                </div>
-                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                  Anyone can view and copy this recipe. Great for sharing with the community.
-                </p>
-              </label>
-            </OptionWrapper>
-
-            <OptionWrapper>
-              <input
-                type="radio"
-                id="privacy-private"
-                name="privacy"
-                checked={formData.isPublic === false}
-                onChange={() => onPrivacyChange(false)}
-                className="mt-0.5 w-4 h-4 accent-accent-600 dark:accent-accent-400"
-              />
-              <label htmlFor="privacy-private" className="flex-1 cursor-pointer">
-                <div className="flex items-center gap-2 text-sm font-medium text-stone-900 dark:text-stone-50">
-                  {household ? <HomeIcon className="w-4 h-4" /> : <LockClosedIcon className="w-4 h-4" />}
-                  {household ? 'Household Recipe' : 'Private Recipe'}
-                </div>
-                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                  {household
-                    ? `Only you and your household (${household.name}) can view and edit this recipe.`
-                    : 'Only you can view and edit this recipe.'}
-                </p>
-              </label>
-            </OptionWrapper>
+            <div role="group" aria-label="Recipe privacy" className="flex gap-0.5 rounded-lg bg-stone-900/[0.04] p-0.5 dark:bg-white/[0.05]">
+              {OPTIONS.map(({ value, Icon }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => onPrivacyChange(value)}
+                  aria-pressed={formData.visibility === value}
+                  className={`flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors pointer-coarse:h-9 ${
+                    formData.visibility === value
+                      ? 'bg-surface text-stone-900 shadow-[0_1px_2px_rgb(28_25_23/0.08)] ring-1 ring-stone-200 dark:text-stone-50 dark:ring-stone-700'
+                      : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                  {VISIBILITY_LABEL[value]}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-stone-500 dark:text-stone-400">
+              {hint(formData.visibility, household)}
+            </p>
 
             {privacyError && (
               <AlertBanner

@@ -29,7 +29,7 @@ describe('Recipe Model Tests', () => {
         ingredients: ['2 cups flour', '1 tsp salt', '1 cup water'],
         instructions: ['Mix dry ingredients', 'Add water slowly', 'Knead dough'],
         image: 'https://example.com/image.jpg',
-        isPublic: true
+        visibility: 'public'
       }
 
       const recipe = await recipeModel.create(recipeData)
@@ -42,7 +42,7 @@ describe('Recipe Model Tests', () => {
         ingredients: [{ items: recipeData.ingredients }],
         instructions: recipeData.instructions,
         image: recipeData.image,
-        isPublic: recipeData.isPublic
+        visibility: recipeData.visibility
       })
       expect(recipe.id).toBeDefined()
       expect(recipe.createdAt).toBeDefined()
@@ -61,7 +61,7 @@ describe('Recipe Model Tests', () => {
 
       expect(recipe.prepTimeMinutes).toBeGreaterThanOrEqual(10) // Minimum 10 minutes
       expect(recipe.servings).toBeGreaterThanOrEqual(2) // Minimum 2 servings
-      expect(recipe.isPublic).toBe(true) // Default to public
+      expect(recipe.visibility).toBe('friends') // Default to friends
     })
 
     it('should find all recipes', async () => {
@@ -70,7 +70,8 @@ describe('Recipe Model Tests', () => {
         name: 'Recipe 1',
         description: 'First recipe',
         ingredients: ['ingredient1'],
-        instructions: ['step1']
+        instructions: ['step1'],
+        visibility: 'public'
       })
 
       // Small delay to ensure different timestamps
@@ -80,7 +81,8 @@ describe('Recipe Model Tests', () => {
         name: 'Recipe 2',
         description: 'Second recipe',
         ingredients: ['ingredient2'],
-        instructions: ['step2']
+        instructions: ['step2'],
+        visibility: 'public'
       })
 
       const recipes = await recipeModel.findAll()
@@ -180,7 +182,7 @@ describe('Recipe Model Tests', () => {
         servings: 8,
         ingredients: ['chocolate', 'flour'],
         instructions: ['mix', 'bake'],
-        isPublic: true,
+        visibility: 'public',
         userId: 'test-user-id'
       })
 
@@ -191,7 +193,7 @@ describe('Recipe Model Tests', () => {
         servings: 12,
         ingredients: ['vanilla', 'flour'],
         instructions: ['mix', 'bake', 'cool'],
-        isPublic: false,
+        visibility: 'household',
         userId: 'test-user-id'
       })
 
@@ -202,7 +204,7 @@ describe('Recipe Model Tests', () => {
         servings: 6,
         ingredients: ['apples', 'flour', 'sugar'],
         instructions: ['prepare', 'fill', 'bake', 'cool'],
-        isPublic: true,
+        visibility: 'public',
         userId: 'test-user-id'
       })
     })
@@ -220,8 +222,8 @@ describe('Recipe Model Tests', () => {
     })
 
     it('should filter by public status', async () => {
-      const publicRecipes = await recipeModel.findAll({ isPublic: true })
-      const privateRecipes = await recipeModel.findAll({ isPublic: false, userId: 'test-user-id' })
+      const publicRecipes = await recipeModel.findAll({ visibility: 'public' })
+      const privateRecipes = await recipeModel.findAll({ visibility: 'household', userId: 'test-user-id' })
 
       expect(publicRecipes).toHaveLength(2)
       expect(privateRecipes).toHaveLength(1)
@@ -271,7 +273,7 @@ describe('Recipe Model Tests', () => {
         ingredients: ['pasta', 'tomato'],
         instructions: ['cook pasta', 'add sauce'],
         tags: ['italian', 'pasta'],
-        isPublic: true
+        visibility: 'public'
       })
 
       const mexicanRecipe = await recipeModel.create({
@@ -280,7 +282,7 @@ describe('Recipe Model Tests', () => {
         ingredients: ['tortilla', 'beef'],
         instructions: ['cook beef', 'assemble taco'],
         tags: ['mexican', 'beef'],
-        isPublic: true
+        visibility: 'public'
       })
 
       const vegetarianRecipe = await recipeModel.create({
@@ -289,7 +291,7 @@ describe('Recipe Model Tests', () => {
         ingredients: ['vegetables'],
         instructions: ['stir fry'],
         tags: ['vegetarian', 'healthy'],
-        isPublic: true
+        visibility: 'public'
       })
 
       // Check that recipes were created with tags

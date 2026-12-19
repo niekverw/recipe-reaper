@@ -29,6 +29,9 @@ export interface IngredientCategory {
   items: string[]
 }
 
+/** Who can see a recipe. 'household' is shown as "Private" in the UI. */
+export type Visibility = 'household' | 'friends' | 'public'
+
 export interface Recipe {
   id: string
   name: string
@@ -50,13 +53,13 @@ export interface Recipe {
   aiEnhancedNotes?: string
   aiNotesStale?: boolean
   tags?: string[]
-  isPublic: boolean
+  visibility: Visibility
   userId?: string
   householdId?: string
   language?: string
   copiedFrom?: string
   copiedFromName?: string
-  /** Secret for "anyone with the link" share URLs of non-public recipes; only sent to editors */
+  /** Secret for "anyone with the link" share URLs of Private recipes; only sent to editors */
   shareToken?: string
   createdAt: string
   updatedAt: string
@@ -81,7 +84,7 @@ export interface CreateRecipeData {
   blurDataUrl?: string
   sourceUrl?: string
   tags?: string[]
-  isPublic?: boolean
+  visibility?: Visibility
   householdId?: string
   // Original input tracking
   originalScrapedData?: string
@@ -282,8 +285,11 @@ class ApiService {
     return (await this.getRecipesPage(filters)).recipes
   }
 
-  async getRecipe(id: string, shareToken?: string): Promise<Recipe> {
-    const query = shareToken ? `?s=${encodeURIComponent(shareToken)}` : ''
+  async getRecipe(id: string, shareToken?: string, friendCode?: string): Promise<Recipe> {
+    const params = new URLSearchParams()
+    if (shareToken) params.set('s', shareToken)
+    if (friendCode) params.set('f', friendCode)
+    const query = params.size ? `?${params}` : ''
     const response = await this.request<{recipe: Recipe}>(`/recipes/${id}${query}`)
     return response.recipe
   }
@@ -500,9 +506,9 @@ class ApiService {
     return imagePath
   }
 
-  // Get all unique tags
-  async getAllTags(): Promise<string[]> {
-    const response = await this.request<{ tags: string[] }>('/recipes/tags')
+  // Unique tags of the recipes the viewer can see in the given scope (default: their own recipes)
+  async getAllTags(scope?: 'my' | 'public' | 'all'): Promise<string[]> {
+    const response = await this.request<{ tags: string[] }>(`/recipes/tags${scope ? `?scope=${scope}` : ''}`)
     return response.tags
   }
 

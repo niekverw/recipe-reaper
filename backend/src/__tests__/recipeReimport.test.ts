@@ -7,13 +7,23 @@ async function make(withNotes: boolean) {
   const r = await recipeModel.create({
     name: 'Reimport ' + Math.random().toString(36).slice(2),
     description: 'old', ingredients: ['1 cup flour'], instructions: ['mix'],
-    sourceUrl: 'https://example.com/r', language: 'en', originalScrapedData: '{"v":1}'
+    sourceUrl: 'https://example.com/r', language: 'en', originalScrapedData: '{"v":1}', userId: OWNER
   } as any)
-  if (withNotes) return recipeModel.updateAiEnhancedNotes(r.id, NOTES)
+  if (withNotes) return recipeModel.updateAiEnhancedNotes(r.id, NOTES, asOwner)
   return r
 }
 
+const OWNER = 'reimport-owner'
+const asOwner = { userId: OWNER }
+
 describe('re-import provenance + stale chef notes', () => {
+  beforeAll(async () => {
+    await PostgreSQLDatabase.getInstance().run(
+      `INSERT INTO users (id, email, password_hash, display_name, google_id, username)
+       VALUES ($1, 'reimport-owner@example.com', 'x', 'Reimport Owner', 'reimport-owner-g', 'reimport-owner')
+       ON CONFLICT (id) DO NOTHING`, [OWNER])
+  })
+
   afterEach(async () => {
     await PostgreSQLDatabase.getInstance().run("DELETE FROM recipes WHERE name LIKE 'Reimport %'")
   })
@@ -22,9 +32,9 @@ describe('re-import provenance + stale chef notes', () => {
     const r = await make(false)
     const u = await recipeModel.update(r.id, {
       description: 'new', originalScrapedData: '{"v":2}', importAdditionalContext: 'ctx', originalTextInput: 'txt'
-    })
+    }, asOwner)
     expect(u).toMatchObject({ originalScrapedData: '{"v":2}', importAdditionalContext: 'ctx', originalTextInput: 'txt' })
-    const u2 = await recipeModel.update(r.id, { name: r.name + ' b' })
+    const u2 = await recipeModel.update(r.id, { name: r.name + ' b' }, asOwner)
     expect(u2.originalScrapedData).toBe('{"v":2}')
     expect(u2.importAdditionalContext).toBe('ctx')
   })
@@ -32,9 +42,9 @@ describe('re-import provenance + stale chef notes', () => {
   it('marks notes stale when a re-import is saved and notes exist; enhance clears it', async () => {
     const r = await make(true)
     expect(r.aiNotesStale).toBe(false)
-    const u = await recipeModel.update(r.id, { originalScrapedData: '{"v":2}' })
+    const u = await recipeModel.update(r.id, { originalScrapedData: '{"v":2}' }, asOwner)
     expect(u.aiNotesStale).toBe(true)
-    const cleared = await recipeModel.updateAiEnhancedNotes(r.id, NOTES)
+    const cleared = await recipeModel.updateAiEnhancedNotes(r.id, NOTES, asOwner)
     expect(cleared.aiNotesStale).toBe(false)
   })
 

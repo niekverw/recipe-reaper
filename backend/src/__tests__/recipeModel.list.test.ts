@@ -11,7 +11,7 @@ describe('recipeModel.findPage (paged/filtered list)', () => {
       description: `${name} description`,
       ingredients: ['1 cup flour'],
       instructions: ['mix'],
-      isPublic: true,
+      visibility: 'public',
       ...extra
     })
 
@@ -97,7 +97,7 @@ describe('recipeModel.findPage (paged/filtered list)', () => {
 describe('recipeModel._buildWhere hardening', () => {
   it('unknown scope fails closed to public only', () => {
     const { where } = recipeModel._buildWhere({ userId: 'u1', scope: 'bogus' as any })
-    expect(where).toContain('is_public = true')
+    expect(where).toContain("visibility = 'public'")
     expect(where).not.toContain('user_id =')
   })
 

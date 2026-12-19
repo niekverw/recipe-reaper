@@ -6,10 +6,16 @@ import { renderWithProviders } from '../test/renderWithProviders'
 import RecipeDetailPage from '../pages/RecipeDetailPage'
 import type { Recipe } from '../services/api'
 
-const { mockGetRecipe, mockCopyRecipe, mockWriteText } = vi.hoisted(() => ({
+const { mockGetRecipe, mockCopyRecipe, mockWriteText, mockGetCode } = vi.hoisted(() => ({
   mockGetRecipe: vi.fn(),
   mockCopyRecipe: vi.fn(),
-  mockWriteText: vi.fn()
+  mockWriteText: vi.fn(),
+  mockGetCode: vi.fn()
+}))
+
+vi.mock('../services/friendsApi', () => ({
+  friendsApi: { getCode: mockGetCode, previewLink: vi.fn() },
+  formatMembers: () => ''
 }))
 
 vi.mock('../services/api', () => ({
@@ -32,7 +38,7 @@ vi.mock('react-router-dom', async () => {
 
 const recipe = (over: Partial<Recipe> = {}): Recipe => ({
   id: 'r1', name: 'Lasagna', description: 'd', prepTimeMinutes: 5, servings: 2,
-  ingredients: ['1 cup flour'], instructions: ['mix'], isPublic: false,
+  ingredients: ['1 cup flour'], instructions: ['mix'], visibility: 'household',
   createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z', ...over
 })
 
@@ -64,25 +70,40 @@ describe('recipe share links', () => {
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: mockWriteText }, configurable: true })
     mockWriteText.mockResolvedValue(undefined)
+    mockGetCode.mockResolvedValue({ code: 'fc1', link: 'http://x/f/fc1' })
   })
 
   it("an editor shares a private recipe with the recipe's share token", async () => {
     mockGetRecipe.mockResolvedValue(recipe({ canEdit: true, shareToken: 'tok123' }))
     renderAt('/recipe/r1')
     expect(await share()).toBe(`${window.location.origin}/recipe/r1?s=tok123`)
-    expect(mockGetRecipe).toHaveBeenCalledWith('r1', undefined)
+    expect(mockGetRecipe).toHaveBeenCalledWith('r1', undefined, undefined)
   })
 
-  it('a public recipe is shared as a plain link', async () => {
-    mockGetRecipe.mockResolvedValue(recipe({ isPublic: true, canEdit: true, shareToken: 'tok123' }))
+  it.each(['friends', 'public'] as const)('an editor shares a %s recipe with the household friend link, never the share token', async (visibility) => {
+    mockGetRecipe.mockResolvedValue(recipe({ visibility, canEdit: true, shareToken: 'tok123' }))
+    renderAt('/recipe/r1')
+    expect(await share()).toBe(`${window.location.origin}/recipe/r1?f=fc1`)
+  })
+
+  it('shares a plain link when the friend link cannot be fetched (public recipes still open)', async () => {
+    mockGetCode.mockRejectedValue(new Error('offline'))
+    mockGetRecipe.mockResolvedValue(recipe({ visibility: 'public', canEdit: true, shareToken: 'tok123' }))
     renderAt('/recipe/r1')
     expect(await share()).toBe(`${window.location.origin}/recipe/r1`)
+  })
+
+  it("someone else's Friends or Public recipe is re-shared as a plain link", async () => {
+    mockGetRecipe.mockResolvedValue(recipe({ visibility: 'friends', canEdit: false }))
+    renderAt('/recipe/r1')
+    expect(await share()).toBe(`${window.location.origin}/recipe/r1`)
+    expect(mockGetCode).not.toHaveBeenCalled()
   })
 
   it('someone who opened a share link loads and re-shares with the same token', async () => {
     mockGetRecipe.mockResolvedValue(recipe({ canEdit: false }))
     renderAt('/recipe/r1?s=fromlink')
-    await waitFor(() => expect(mockGetRecipe).toHaveBeenCalledWith('r1', 'fromlink'))
+    await waitFor(() => expect(mockGetRecipe).toHaveBeenCalledWith('r1', 'fromlink', undefined))
     expect(await share()).toBe(`${window.location.origin}/recipe/r1?s=fromlink`)
   })
 
@@ -93,8 +114,8 @@ describe('recipe share links', () => {
     expect(mockGetRecipe).toHaveBeenCalledTimes(1)
   })
 
-  it('leaves the address bar alone for public recipes', async () => {
-    mockGetRecipe.mockResolvedValue(recipe({ isPublic: true, canEdit: true, shareToken: 'tok123' }))
+  it.each(['friends', 'public'] as const)('leaves the address bar alone for %s recipes', async (visibility) => {
+    mockGetRecipe.mockResolvedValue(recipe({ visibility, canEdit: true, shareToken: 'tok123' }))
     renderAt('/recipe/r1')
     await screen.findByRole('button', { name: 'Share recipe' })
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/recipe\/r1$/)
@@ -118,6 +139,21 @@ describe('recipe share links', () => {
       await userEvent.click(await screen.findByRole('button', { name: 'Share recipe' }))
       expect(mockShare).toHaveBeenCalledWith(expect.objectContaining({ url: `${window.location.origin}/recipe/r1?s=tok123` }))
       expect(mockWriteText).not.toHaveBeenCalled()
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
+  it('on a phone an editor of a Friends recipe gets the share sheet with the friend link', async () => {
+    const mockShare = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'share', { value: mockShare, configurable: true })
+    const original = window.matchMedia
+    window.matchMedia = ((q: string) => ({ ...original(q), matches: q === '(pointer: coarse)' })) as typeof window.matchMedia
+    try {
+      mockGetRecipe.mockResolvedValue(recipe({ visibility: 'friends', canEdit: true, shareToken: 'tok123' }))
+      renderAt('/recipe/r1')
+      await userEvent.click(await screen.findByRole('button', { name: 'Share recipe' }))
+      await waitFor(() => expect(mockShare).toHaveBeenCalledWith(expect.objectContaining({ url: `${window.location.origin}/recipe/r1?f=fc1` })))
     } finally {
       window.matchMedia = original
     }

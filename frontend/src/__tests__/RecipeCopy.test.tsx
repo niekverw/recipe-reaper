@@ -28,7 +28,7 @@ vi.mock('../contexts/AuthContext', () => ({
 
 vi.mock('../hooks/useRecipes', async () => {
   const summary = {
-    id: 'src1', name: 'Source', description: 'd', isPublic: true, userId: 'other', tags: [],
+    id: 'src1', name: 'Source', description: 'd', visibility: 'public', userId: 'other', tags: [],
     prepTimeMinutes: 5, servings: 2, createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z', canEdit: false
   }
   return {
@@ -47,7 +47,7 @@ vi.mock('react-router-dom', async () => {
 
 const recipe = (over: Partial<Recipe> = {}): Recipe => ({
   id: 'src1', name: 'Source', description: 'd', prepTimeMinutes: 5, servings: 2,
-  ingredients: ['1 cup flour'], instructions: ['mix'], isPublic: false,
+  ingredients: ['1 cup flour'], instructions: ['mix'], visibility: 'household',
   createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z', ...over
 })
 

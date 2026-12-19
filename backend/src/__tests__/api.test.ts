@@ -39,7 +39,7 @@ describe('Recipe API Tests', () => {
         prepTimeMinutes: 30,
         servings: 4,
         image: 'https://example.com/image.jpg',
-        isPublic: true
+        visibility: 'public'
       }
 
       const response = await agent
@@ -55,7 +55,7 @@ describe('Recipe API Tests', () => {
         prepTimeMinutes: recipeData.prepTimeMinutes,
         servings: recipeData.servings,
         image: recipeData.image,
-        isPublic: recipeData.isPublic
+        visibility: recipeData.visibility
       })
       expect(response.body.recipe.id).toBeDefined()
       expect(response.body.recipe.createdAt).toBeDefined()
@@ -78,7 +78,7 @@ describe('Recipe API Tests', () => {
 
       expect(response.body.recipe.prepTimeMinutes).toBeGreaterThanOrEqual(10)
       expect(response.body.recipe.servings).toBeGreaterThanOrEqual(2)
-      expect(response.body.recipe.isPublic).toBe(true)
+      expect(response.body.recipe.visibility).toBe('friends') // the default
     })
 
     it('should return 400 for missing required fields', async () => {
@@ -145,7 +145,7 @@ describe('Recipe API Tests', () => {
           language: 'en',
           prepTimeMinutes: 60,
           servings: 8,
-          isPublic: true
+          visibility: 'public'
         })
 
       // Small delay for different timestamps
@@ -161,7 +161,7 @@ describe('Recipe API Tests', () => {
           language: 'en',
           prepTimeMinutes: 30,
           servings: 12,
-          isPublic: false
+          visibility: 'household'
         })
     })
 
@@ -195,11 +195,11 @@ describe('Recipe API Tests', () => {
 
     it('should filter by public status', async () => {
       const publicResponse = await agent
-        .get('/api/recipes?isPublic=true')
+        .get('/api/recipes?visibility=public')
         .expect(200)
 
       const privateResponse = await agent
-        .get('/api/recipes?isPublic=false')
+        .get('/api/recipes?visibility=household')
         .expect(200)
 
       expect(publicResponse.body.recipes).toHaveLength(1)
@@ -365,7 +365,7 @@ describe('Recipe API Tests', () => {
           ingredients: ['ingredient1'],
           instructions: ['step1'],
           language: 'en',
-          isPublic: false
+          visibility: 'household'
         })
 
       const recipeId = privateRecipeResponse.body.recipe.id
@@ -457,7 +457,7 @@ describe('GET /api/recipes query validation', () => {
     const { recipeModel } = await import('../models/recipeModel')
     const r = await recipeModel.create({
       name: 'Secret scope recipe', description: 'd', ingredients: ['1 cup flour'], instructions: ['mix'],
-      isPublic: false, userId: 'scope-owner'
+      visibility: 'household', userId: 'scope-owner'
     } as any)
     try {
       const res = await request(app).get('/api/recipes?scope=bogus&search=Secret%20scope').expect(200)

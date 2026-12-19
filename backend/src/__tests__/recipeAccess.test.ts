@@ -36,7 +36,7 @@ async function makeRecipe(over: any = {}) {
     ingredients: ['1 cup flour'],
     instructions: ['mix'],
     language: 'en',
-    isPublic: false,
+    visibility: 'household',
     userId: 'ra-owner',
     householdId: 'ra-house',
     ...over
@@ -82,7 +82,7 @@ describe('recipe access (canViewRecipe / getRecipeById / copy)', () => {
       ['owner', 'owner', 200, 200]
     ])('%s', async (_name, viewer, privateStatus, publicStatus) => {
       const priv = await makeRecipe()
-      const pub = await makeRecipe({ isPublic: true, householdId: undefined })
+      const pub = await makeRecipe({ visibility: 'public', householdId: undefined })
       await get(priv.id, viewer).expect(privateStatus)
       await get(pub.id, viewer).expect(publicStatus)
     })
@@ -119,7 +119,7 @@ describe('recipe access (canViewRecipe / getRecipeById / copy)', () => {
       expect(await authorizationService.canViewRecipe(undefined, access)).toBe(false)
       expect(await authorizationService.canViewRecipe(USERS.mate as any, access)).toBe(true)
       expect(await authorizationService.canViewRecipe(USERS.stranger as any, access)).toBe(false)
-      expect(await authorizationService.canViewRecipe(undefined, { ...access, isPublic: true })).toBe(true)
+      expect(await authorizationService.canViewRecipe(undefined, { ...access, visibility: 'public' })).toBe(true)
     })
   })
 
@@ -151,12 +151,12 @@ describe('recipe access (canViewRecipe / getRecipeById / copy)', () => {
     })
 
     it('public recipe: any signed-in user can copy', async () => {
-      const r = await makeRecipe({ isPublic: true, householdId: undefined })
+      const r = await makeRecipe({ visibility: 'public', householdId: undefined })
       await copy(r.id, 'stranger').expect(201)
     })
 
     it('anonymous copy is rejected', async () => {
-      const r = await makeRecipe({ isPublic: true, householdId: undefined })
+      const r = await makeRecipe({ visibility: 'public', householdId: undefined })
       await request(app).post(`/api/recipes/${r.id}/copy`).send({}).expect(401)
     })
 

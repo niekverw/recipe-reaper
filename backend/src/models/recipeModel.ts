@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto'
 import { normalizeStoredChefNotes } from '../utils/chefNotes'
 import { PostgreSQLDatabase } from './database-pg'
-import { Recipe, CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, IngredientCategory } from '../types/recipe'
+import { Recipe, CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, IngredientCategory, Visibility } from '../types/recipe'
 import { ingredientParser } from '../utils/ingredientParser'
 import { IngredientCategoryParser } from '../utils/ingredientCategoryParser'
 import { TagHelper } from '../utils/tagHelper'
@@ -22,7 +22,7 @@ interface RecipeRow {
   image_sizes: string | null
   blur_data_url?: string | null
   source_url: string | null
-  is_public: boolean
+  visibility: Visibility
   ai_enhanced_notes: string | null
   ai_notes_stale?: boolean | null
   tags: string | null
@@ -40,27 +40,17 @@ interface RecipeRow {
   is_household_member?: boolean  // Computed field to check if creator is in user's household
 }
 
+// SQL: true when the recipe belongs to the household in `param`, i.e. its OWNER is a current member.
+// recipes.household_id is never used (it goes stale when the owner leaves); only an ownerless recipe falls back to it.
+const memberOfHouseholdSql = (param: string) =>
+  `(recipes.user_id IN (SELECT id FROM users WHERE household_id = ${param}) OR (recipes.user_id IS NULL AND recipes.household_id = ${param}))`
+
 function rowToRecipe(row: RecipeRow, currentUserId?: string, currentHouseholdId?: string): Recipe {
   const parsedIngredients = JSON.parse(row.ingredients)
   const parsedTags = row.tags ? JSON.parse(row.tags) : []
   const parsedImageSizes = row.image_sizes ? JSON.parse(row.image_sizes) : undefined
 
-  // Compute canEdit permission
-  let canEdit = false
-  if (currentUserId) {
-    // User owns the recipe
-    if (row.user_id === currentUserId) {
-      canEdit = true
-    }
-    // Recipe is assigned to user's household
-    else if (currentHouseholdId && row.household_id === currentHouseholdId) {
-      canEdit = true
-    }
-    // Recipe creator is a household member
-    else if (row.is_household_member) {
-      canEdit = true
-    }
-  }
+  const canEdit = computeCanEdit(row, currentUserId, currentHouseholdId)
 
   return {
     id: row.id,
@@ -76,15 +66,16 @@ function rowToRecipe(row: RecipeRow, currentUserId?: string, currentHouseholdId?
     imageSizes: parsedImageSizes,
     blurDataUrl: row.blur_data_url || undefined,
     sourceUrl: row.source_url || undefined,
-    isPublic: row.is_public === true,
+    visibility: row.visibility,
     aiEnhancedNotes: row.ai_enhanced_notes ? normalizeStoredChefNotes(row.ai_enhanced_notes) : undefined,
     aiNotesStale: row.ai_notes_stale === true,
     tags: parsedTags,
     userId: row.user_id || undefined,
     householdId: row.household_id || undefined,
-    originalScrapedData: row.original_scraped_data || undefined,
-    originalTextInput: row.original_text_input || undefined,
-    importAdditionalContext: row.import_additional_context || undefined,
+    // Raw import data may hold personal notes: editors only
+    originalScrapedData: canEdit && row.original_scraped_data ? row.original_scraped_data : undefined,
+    originalTextInput: canEdit && row.original_text_input ? row.original_text_input : undefined,
+    importAdditionalContext: canEdit && row.import_additional_context ? row.import_additional_context : undefined,
     language: row.language || undefined,
     copiedFrom: row.copied_from || undefined,
     copiedFromName: row.copied_from_name || undefined,
@@ -106,15 +97,14 @@ const SORT_ORDER: Record<string, string> = {
 
 // Columns needed for the lightweight tile ("summary") payload
 const SUMMARY_COLUMNS = [
-  'id', 'name', 'description', 'image', 'image_sizes', 'blur_data_url', 'tags', 'is_public', 'user_id', 'household_id',
+  'id', 'name', 'description', 'image', 'image_sizes', 'blur_data_url', 'tags', 'visibility', 'user_id', 'household_id',
   'prep_time_minutes', 'cook_time_minutes', 'total_time_minutes', 'servings', 'created_at', 'updated_at'
 ].map(c => `recipes.${c}`).join(', ')
 
 function computeCanEdit(row: RecipeRow, currentUserId?: string, currentHouseholdId?: string): boolean {
   if (!currentUserId) return false
   if (row.user_id === currentUserId) return true
-  if (currentHouseholdId && row.household_id === currentHouseholdId) return true
-  return row.is_household_member === true
+  return Boolean(currentHouseholdId) && row.is_household_member === true
 }
 
 function rowToSummary(row: RecipeRow, currentUserId?: string, currentHouseholdId?: string): Recipe {
@@ -126,7 +116,7 @@ function rowToSummary(row: RecipeRow, currentUserId?: string, currentHouseholdId
     imageSizes: row.image_sizes ? JSON.parse(row.image_sizes) : undefined,
     blurDataUrl: row.blur_data_url || undefined,
     tags: row.tags ? JSON.parse(row.tags) : [],
-    isPublic: row.is_public === true,
+    visibility: row.visibility,
     userId: row.user_id || undefined,
     householdId: row.household_id || undefined,
     prepTimeMinutes: row.prep_time_minutes,
@@ -141,7 +131,7 @@ function rowToSummary(row: RecipeRow, currentUserId?: string, currentHouseholdId
 
 /** The fields needed to decide whether someone may view a recipe (see authorizationService.canViewRecipe). */
 export interface RecipeAccessInfo {
-  isPublic: boolean
+  visibility: Visibility
   userId?: string
   householdId?: string
   shareToken?: string
@@ -150,13 +140,13 @@ export interface RecipeAccessInfo {
 export const recipeModel = {
   async getAccessInfo(id: string): Promise<RecipeAccessInfo | null> {
     const db = PostgreSQLDatabase.getInstance()
-    const row = await db.get<Pick<RecipeRow, 'is_public' | 'user_id' | 'household_id' | 'share_token'>>(
-      'SELECT is_public, user_id, household_id, share_token FROM recipes WHERE id = $1',
+    const row = await db.get<Pick<RecipeRow, 'visibility' | 'user_id' | 'household_id' | 'share_token'>>(
+      'SELECT visibility, user_id, household_id, share_token FROM recipes WHERE id = $1',
       [id]
     )
     if (!row) return null
     return {
-      isPublic: row.is_public === true,
+      visibility: row.visibility,
       userId: row.user_id || undefined,
       householdId: row.household_id || undefined,
       shareToken: row.share_token || undefined
@@ -173,51 +163,34 @@ export const recipeModel = {
     }
 
     const scope = filters.scope ?? 'all' // unknown values hit the fail-closed branch below
-    // Simplified 2-level privacy: private (personal + household) vs public
     if (filters.friendHouseholdId) {
-      // A friend's page: recipes of the household's members that are shareable. Today only public ones are;
-      // private recipes must never match here.
-      sql += ` AND recipes.is_public = true AND recipes.user_id IN (SELECT id FROM users WHERE household_id = $${params.length + 1})`
+      // A friend's page: recipes of the household's members that are shared with friends. Private ones never match.
+      sql += ` AND recipes.visibility IN ('friends', 'public') AND recipes.user_id IN (SELECT id FROM users WHERE household_id = $${params.length + 1})`
       params.push(filters.friendHouseholdId)
     } else if (scope === 'my' && filters.userId) {
       if (filters.householdId) {
         const userParamIndex = params.length + 1
         // householdId is already params[0], so reference $1
-        sql += ` AND (
-          recipes.user_id = $${userParamIndex}
-          OR recipes.household_id = $1
-          OR recipes.user_id IN (
-            SELECT id FROM users WHERE household_id = $1
-          )
-        )`
+        sql += ` AND (recipes.user_id = $${userParamIndex} OR ${memberOfHouseholdSql('$1')})`
         params.push(filters.userId)
       } else {
         sql += ` AND user_id = $${params.length + 1}`
         params.push(filters.userId)
       }
     } else if (scope === 'public') {
-      // Only public recipes
-      sql += ' AND is_public = true'
+      sql += " AND recipes.visibility = 'public'"
     } else if (scope === 'all' && filters.userId) {
       if (filters.householdId) {
         const userParamIndex = params.length + 1
-        // householdId is already params[0], so reference $1
-        sql += ` AND (
-          recipes.user_id = $${userParamIndex}
-          OR recipes.household_id = $1
-          OR recipes.user_id IN (
-            SELECT id FROM users WHERE household_id = $1
-          )
-          OR recipes.is_public = true
-        )`
+        sql += ` AND (recipes.user_id = $${userParamIndex} OR ${memberOfHouseholdSql('$1')} OR recipes.visibility = 'public')`
         params.push(filters.userId)
       } else {
-        sql += ` AND (user_id = $${params.length + 1} OR is_public = true)`
+        sql += ` AND (recipes.user_id = $${params.length + 1} OR recipes.visibility = 'public')`
         params.push(filters.userId)
       }
     } else {
       // Unauthenticated users, or any unknown/unmatched scope: fail closed to public only
-      sql += ' AND is_public = true'
+      sql += " AND recipes.visibility = 'public'"
     }
 
     // Add search filter
@@ -227,10 +200,10 @@ export const recipeModel = {
       params.push(searchTerm, searchTerm)
     }
 
-    // Add explicit public filter (overrides scope if set)
-    if (filters.isPublic !== undefined) {
-      sql += ` AND is_public = $${params.length + 1}`
-      params.push(filters.isPublic)
+    // Explicit visibility filter (narrows the scope further, never widens it)
+    if (filters.visibility !== undefined) {
+      sql += ` AND recipes.visibility = $${params.length + 1}`
+      params.push(filters.visibility)
     }
 
     // Only recipes created by the current user
@@ -268,10 +241,7 @@ export const recipeModel = {
     const columns = summary ? SUMMARY_COLUMNS : 'recipes.*'
     let selectClause = `SELECT ${columns}`
     if (filters.householdId) {
-      selectClause += `,
-        (recipes.user_id IN (
-          SELECT id FROM users WHERE household_id = $1
-        )) as is_household_member`
+      selectClause += `, ${memberOfHouseholdSql('$1')} as is_household_member`
     }
 
     const sortKey = filters.sortBy && Object.prototype.hasOwnProperty.call(SORT_ORDER, filters.sortBy) ? filters.sortBy : 'recent'
@@ -308,10 +278,7 @@ export const recipeModel = {
     const params: any[] = []
 
     if (householdId) {
-      sql += `,
-        (recipes.user_id IN (
-          SELECT id FROM users WHERE household_id = $1
-        )) as is_household_member`
+      sql += `, ${memberOfHouseholdSql('$1')} as is_household_member`
       params.push(householdId)
     }
 
@@ -328,7 +295,7 @@ export const recipeModel = {
     const params: any[] = []
     let sql = 'SELECT recipes.*'
     if (householdId) {
-      sql += `, (recipes.user_id IN (SELECT id FROM users WHERE household_id = $1)) as is_household_member`
+      sql += `, ${memberOfHouseholdSql('$1')} as is_household_member`
       params.push(householdId)
     }
     sql += ` FROM recipes WHERE recipes.image LIKE $${params.length + 1} OR recipes.image_sizes LIKE $${params.length + 1}`
@@ -339,7 +306,7 @@ export const recipeModel = {
 
   async checkPublicNameExists(name: string, excludeId?: string): Promise<boolean> {
     const db = PostgreSQLDatabase.getInstance()
-    let sql = 'SELECT COUNT(*) as count FROM recipes WHERE name = $1 AND is_public = true'
+    let sql = 'SELECT COUNT(*) as count FROM recipes WHERE name = $1 AND visibility = \'public\''
     const params: any[] = [name.trim()]
 
     if (excludeId) {
@@ -376,27 +343,22 @@ export const recipeModel = {
     const prepTimeMinutes = data.prepTimeMinutes || this.inferPrepTime(data.instructions, flatIngredients)
     const servings = data.servings || this.inferServings(flatIngredients)
 
-    // Simplified 2-level privacy logic
-    let isPublic = data.isPublic !== false // Default to true unless explicitly false
-    let householdId = null
+    let visibility: Visibility = data.visibility ?? 'friends'
 
-    if (!isPublic && data.userId) {
-      // Private recipe: use household if user has one, otherwise personal
-      householdId = data.householdId || null
+    // A public recipe whose name is already taken publicly falls back to friends, so it still reaches friends
+    if (visibility === 'public' && await this.checkPublicNameExists(data.name)) {
+      visibility = 'friends'
     }
 
-    // Auto-switch to private if name exists publicly (only for public recipes)
-    if (isPublic && await this.checkPublicNameExists(data.name)) {
-      isPublic = false
-      householdId = data.householdId || null
-    }
+    // Public recipes carry no household; everything else records the creator's household
+    const householdId = visibility !== 'public' && data.userId ? data.householdId || null : null
 
     const normalizedLanguage = data.language ? data.language.trim().toLowerCase() : null
 
     const sql = `
       INSERT INTO recipes (
         id, name, description, prep_time_minutes, cook_time_minutes, total_time_minutes, servings,
-        ingredients, instructions, image, image_sizes, blur_data_url, source_url, is_public, user_id, household_id, copied_from, tags,
+        ingredients, instructions, image, image_sizes, blur_data_url, source_url, visibility, user_id, household_id, copied_from, tags,
         original_scraped_data, original_text_input, import_additional_context, language,
         created_at, updated_at
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
@@ -416,7 +378,7 @@ export const recipeModel = {
       data.imageSizes ? JSON.stringify(data.imageSizes) : null,
       data.blurDataUrl || null,
       data.sourceUrl ? cleanSourceUrl(data.sourceUrl) : null,
-      isPublic,
+      visibility,
       data.userId || null,
       householdId,
       data.copiedFrom || null,
@@ -430,10 +392,12 @@ export const recipeModel = {
     ]
 
     await db.run(sql, params)
-    return this.findById(id) as Promise<Recipe>
+    // Built for the creator, so the response has canEdit, the share token and the raw import fields
+    return this.findById(id, data.userId) as Promise<Recipe>
   },
 
-  async update(id: string, data: UpdateRecipeRequest): Promise<Recipe> {
+  /** viewer: whose canEdit/shareToken the returned recipe is built for (the editor who made the change). */
+  async update(id: string, data: UpdateRecipeRequest, viewer?: { userId?: string; householdId?: string }): Promise<Recipe> {
     const db = PostgreSQLDatabase.getInstance()
     const now = new Date().toISOString()
 
@@ -491,9 +455,9 @@ export const recipeModel = {
       updates.push(`source_url = $${params.length + 1}`)
       params.push(data.sourceUrl ? cleanSourceUrl(data.sourceUrl) : null)
     }
-    if (data.isPublic !== undefined) {
-      updates.push(`is_public = $${params.length + 1}`)
-      params.push(data.isPublic)
+    if (data.visibility !== undefined) {
+      updates.push(`visibility = $${params.length + 1}`)
+      params.push(data.visibility)
     }
     if (data.tags !== undefined) {
       updates.push(`tags = $${params.length + 1}`)
@@ -527,7 +491,7 @@ export const recipeModel = {
     const sql = `UPDATE recipes SET ${updates.join(', ')} WHERE id = $${params.length}`
     await db.run(sql, params)
 
-    return this.findById(id) as Promise<Recipe>
+    return this.findById(id, viewer?.userId, viewer?.householdId) as Promise<Recipe>
   },
 
   async delete(id: string): Promise<void> {
@@ -535,7 +499,7 @@ export const recipeModel = {
     await db.run('DELETE FROM recipes WHERE id = $1', [id])
   },
 
-  async updateAiEnhancedNotes(id: string, enhancedNotes: string): Promise<Recipe> {
+  async updateAiEnhancedNotes(id: string, enhancedNotes: string, viewer?: { userId?: string; householdId?: string }): Promise<Recipe> {
     const db = PostgreSQLDatabase.getInstance()
     const now = new Date().toISOString()
 
@@ -544,12 +508,22 @@ export const recipeModel = {
       [enhancedNotes, now, id]
     )
 
-    return this.findById(id) as Promise<Recipe>
+    return this.findById(id, viewer?.userId, viewer?.householdId) as Promise<Recipe>
   },
 
-  async getAllTags(): Promise<string[]> {
+  /**
+   * Distinct tags of the recipes the viewer could list with these filters (same scope rules as findPage),
+   * so tags of recipes the viewer cannot see never leak.
+   */
+  async getAllTags(filters: RecipeFilters = {}): Promise<string[]> {
     const db = PostgreSQLDatabase.getInstance()
-    const rows = await db.all<{ tags: string }>('SELECT DISTINCT tags FROM recipes WHERE tags IS NOT NULL AND tags != $1', ['[]'])
+    const { where, params } = this._buildWhere(filters)
+    // $1 (householdId) may be unreferenced for some scopes; pin its type so Postgres accepts it.
+    const pinned = filters.householdId ? `${where} AND $1::text IS NOT NULL` : where
+    const rows = await db.all<{ tags: string }>(
+      `SELECT DISTINCT recipes.tags FROM recipes${pinned} AND recipes.tags IS NOT NULL AND recipes.tags != '[]'`,
+      params
+    )
 
     const allTags = new Set<string>()
 
@@ -594,8 +568,9 @@ export const recipeModel = {
     return ingredientParser.estimateServingsFromIngredients(ingredients)
   },
 
-  async copyRecipe(sourceId: string, userId: string, householdId?: string, name?: string): Promise<Recipe> {
-    const sourceRecipe = await this.findById(sourceId)
+  async copyRecipe(sourceId: string, userId: string, householdId?: string, name?: string, userHouseholdId?: string): Promise<Recipe> {
+    // Built for the copier, so the raw import fields (editors only) are copied only within a household
+    const sourceRecipe = await this.findById(sourceId, userId, userHouseholdId ?? householdId)
     if (!sourceRecipe) {
       throw new Error('Source recipe not found')
     }
@@ -619,7 +594,7 @@ export const recipeModel = {
       originalScrapedData: sourceRecipe.originalScrapedData,
       originalTextInput: sourceRecipe.originalTextInput,
       importAdditionalContext: sourceRecipe.importAdditionalContext,
-      isPublic: false, // Copies are always private initially
+      visibility: 'household', // Copies are always private initially
       userId: userId,
       householdId: householdId,
       copiedFrom: sourceId

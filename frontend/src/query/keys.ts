@@ -15,6 +15,7 @@ export const queryKeys = {
   recipeList: (params: RecipeListKeyParams) => ['recipes', 'list', params] as const,
   friends: ['friends'] as const,
   friendsList: ['friends', 'list'] as const,
+  friendCode: ['friends', 'code'] as const,
   friendSearch: (q: string) => ['friends', 'search', q] as const,
   friendSuggestions: ['friends', 'suggestions'] as const,
   friendRecipes: (householdId: string) => ['friends', 'recipes', householdId] as const,

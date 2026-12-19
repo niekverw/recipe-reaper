@@ -23,7 +23,7 @@ vi.mock('react-router-dom', async () => {
 
 const recipe = {
   id: 'r1', name: 'Lasagna', description: 'd', prepTimeMinutes: 5, servings: 2,
-  ingredients: ['1 cup flour'], instructions: ['mix'], isPublic: true,
+  ingredients: ['1 cup flour'], instructions: ['mix'], visibility: 'public',
   createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z'
 }
 

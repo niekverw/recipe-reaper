@@ -3,6 +3,11 @@ export interface IngredientCategory {
   items: string[]
 }
 
+/** Who can see a recipe: 'household' is shown as "Private" in the UI. */
+export type Visibility = 'household' | 'friends' | 'public'
+export const VISIBILITIES: readonly Visibility[] = ['household', 'friends', 'public']
+export const isVisibility = (v: unknown): v is Visibility => typeof v === 'string' && (VISIBILITIES as readonly string[]).includes(v)
+
 export interface Recipe {
   id: string
   name: string
@@ -21,11 +26,10 @@ export interface Recipe {
   }
   blurDataUrl?: string
   sourceUrl?: string
-  isPublic: boolean
+  visibility: Visibility
   aiEnhancedNotes?: string | null
   aiNotesStale?: boolean // true when the recipe was re-imported after the notes were generated
   tags?: string[]
-  // Simplified 2-level privacy: private (personal/household) vs public
   userId?: string
   householdId?: string
   // Original input tracking (stores pre-AI processing data)
@@ -59,7 +63,7 @@ export interface CreateRecipeRequest {
   }
   blurDataUrl?: string
   sourceUrl?: string
-  isPublic?: boolean
+  visibility?: Visibility // defaults to 'friends'
   tags?: string[]
   // User context (set by controller)
   userId?: string
@@ -89,7 +93,7 @@ export interface UpdateRecipeRequest {
   }
   blurDataUrl?: string
   sourceUrl?: string
-  isPublic?: boolean
+  visibility?: Visibility
   tags?: string[]
   language?: string
   // Provenance (only written when present, e.g. on re-import from source)
@@ -101,7 +105,7 @@ export interface UpdateRecipeRequest {
 export interface RecipeFilters {
   search?: string
   sortBy?: 'name' | 'time' | 'servings' | 'recent'
-  isPublic?: boolean
+  visibility?: Visibility
   tags?: string[]
   limit?: number
   offset?: number
@@ -109,7 +113,7 @@ export interface RecipeFilters {
   // User context for access control
   userId?: string
   householdId?: string
-  // Only the shareable recipes of this (friend) household; replaces scope. Phase 4: visibility IN ('friends','public')
+  // Only the shareable recipes (visibility 'friends' or 'public') of this (friend) household; replaces scope
   friendHouseholdId?: string
   // Recipe context
   scope?: 'my' | 'public' | 'all'  // 'my' = user's accessible recipes, 'public' = only public, 'all' = everything user can see

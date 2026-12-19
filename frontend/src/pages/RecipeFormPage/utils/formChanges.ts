@@ -1,4 +1,5 @@
 import type { RecipeFormData } from '../types'
+import { visibilityLabel } from '../../../utils/visibility'
 
 export type ChangeKind = 'text' | 'lines' | 'scalar' | 'list' | 'flag' | 'image'
 
@@ -30,7 +31,7 @@ export function getFormChanges(saved: RecipeFormData, current: RecipeFormData): 
   add('servings', 'Servings', 'scalar', num(saved.servings), num(current.servings))
   add('tags', 'Tags', 'list', (saved.tags ?? []).join(', '), (current.tags ?? []).join(', '))
   add('language', 'Language', 'scalar', saved.language ?? '', current.language ?? '')
-  add('isPublic', 'Public', 'flag', saved.isPublic ? 'Yes' : 'No', current.isPublic ? 'Yes' : 'No')
+  add('visibility', 'Visibility', 'scalar', visibilityLabel(saved.visibility), visibilityLabel(current.visibility))
   add('image', 'Image', 'image', saved.image ?? '', current.image ?? '')
   return out
 }
