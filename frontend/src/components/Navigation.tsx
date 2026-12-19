@@ -41,7 +41,7 @@ function Navigation({}: NavigationProps) {
 
           <div className="flex items-center gap-1 sm:gap-1.5">
             {navItems.map((item) => {
-              const active = location.pathname === item.path && !location.search
+              const active = location.pathname === item.path
               return (
                 <RouterLink key={item.path} to={item.path} aria-current={active ? 'page' : undefined} className={navLink(active, false)}>
                   {item.name}
@@ -55,8 +55,8 @@ function Navigation({}: NavigationProps) {
                   to="/"
                   aria-label="Recipes"
                   title="Recipes"
-                  aria-current={location.pathname === '/' && !location.search ? 'page' : undefined}
-                  className={navLink(location.pathname === '/' && !location.search)}
+                  aria-current={location.pathname === '/' ? 'page' : undefined}
+                  className={navLink(location.pathname === '/')}
                 >
                   <HomeIcon aria-hidden="true" />
                   <span className="hidden sm:inline">Recipes</span>

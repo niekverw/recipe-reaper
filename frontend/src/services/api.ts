@@ -59,6 +59,12 @@ export interface Recipe {
   language?: string
   copiedFrom?: string
   copiedFromName?: string
+  /** Detail view of a copy of someone else's recipe: @username of the original's owner */
+  copiedFromUsername?: string
+  /** Someone else's recipe: this household's saved copy, if any */
+  savedRecipeId?: string
+  /** Friends tab tiles: @username of the owner */
+  ownerUsername?: string
   /** Secret for "anyone with the link" share URLs of Private recipes; only sent to editors */
   shareToken?: string
   createdAt: string
@@ -97,13 +103,16 @@ export interface UpdateRecipeData extends Partial<CreateRecipeData> {}
 
 export type RecipeSortBy = 'name' | 'time' | 'servings' | 'recent'
 
+/** Recipes page tabs: my = own household, friends = friends' shared recipes, public = public recipes of others; all = both own and public */
+export type RecipeScope = 'my' | 'friends' | 'public' | 'all'
+
 export interface RecipeFilters {
   search?: string
   sortBy?: RecipeSortBy
   tags?: string[]
   limit?: number
   offset?: number
-  scope?: 'my' | 'public' | 'all'
+  scope?: RecipeScope
 }
 
 export interface IngredientParsingOptions {
@@ -507,19 +516,17 @@ class ApiService {
   }
 
   // Unique tags of the recipes the viewer can see in the given scope (default: their own recipes)
-  async getAllTags(scope?: 'my' | 'public' | 'all'): Promise<string[]> {
+  async getAllTags(scope?: RecipeScope): Promise<string[]> {
     const response = await this.request<{ tags: string[] }>(`/recipes/tags${scope ? `?scope=${scope}` : ''}`)
     return response.tags
   }
 
-  // Copy recipe to user's collection
-  async copyRecipe(id: string, data: { householdId?: string; shareToken?: string } = {}): Promise<Recipe> {
-    const response = await this.request<{ recipe: Recipe }>(`/recipes/${id}/copy`, {
+  // Duplicate your own recipe, or save someone else's as a private copy (an existing copy is returned, alreadySaved)
+  async copyRecipe(id: string, data: { shareToken?: string } = {}): Promise<{ recipe: Recipe; alreadySaved: boolean }> {
+    return this.request<{ recipe: Recipe; alreadySaved: boolean }>(`/recipes/${id}/copy`, {
       method: 'POST',
       body: JSON.stringify(data),
     })
-
-    return response.recipe
   }
 
   // Check if recipe name exists in public recipes

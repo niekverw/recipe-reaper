@@ -1,6 +1,6 @@
-import type { RecipeSortBy } from '../services/api'
+import type { RecipeScope, RecipeSortBy } from '../services/api'
 
-export type RecipeScope = 'my' | 'public' | 'all'
+export type { RecipeScope }
 
 export interface RecipeListKeyParams {
   scope: RecipeScope

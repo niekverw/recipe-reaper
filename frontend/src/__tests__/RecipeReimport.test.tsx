@@ -81,7 +81,7 @@ describe('re-import from source: detail page action', () => {
   it('is hidden without canEdit or without sourceUrl', async () => {
     m.getRecipe.mockResolvedValue(recipe({ canEdit: false }))
     const { unmount } = renderDetail()
-    await screen.findByRole('button', { name: 'Copy recipe' })
+    await screen.findByRole('button', { name: 'Save to my recipes' })
     expect(screen.queryByRole('button', { name: 'Re-import from source' })).not.toBeInTheDocument()
     unmount()
 

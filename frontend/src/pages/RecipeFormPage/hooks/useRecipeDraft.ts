@@ -9,7 +9,8 @@ export function readDraft(): RecipeFormData | null {
     const raw = localStorage.getItem(DRAFT_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw)
-    return parsed && typeof parsed === 'object' ? (parsed as RecipeFormData) : null
+    // A draft saved before visibility existed has none: the form's default is Friends
+    return parsed && typeof parsed === 'object' ? ({ ...parsed, visibility: parsed.visibility ?? 'friends' } as RecipeFormData) : null
   } catch {
     return null
   }

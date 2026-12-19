@@ -18,7 +18,8 @@ export interface RecipeCardProps {
   onTagClick?: (tag: string) => void
   onEdit: (id: string) => void
   onDelete: (id: string) => void
-  onCopy: (id: string) => void
+  /** Duplicate (your own recipe) or save (someone else's); leave out when signed out */
+  onCopy?: (recipe: Recipe) => void
 }
 
 const hideBrokenImage = (e: React.SyntheticEvent<HTMLImageElement>) => {
@@ -55,6 +56,10 @@ export const RecipeCard = memo(function RecipeCard({
   const privacy = `${visibilityLabel(recipe.visibility)} recipe`
   const { ref: titleRef, lines: titleLines } = useTitleLines(layout === 'grid')
   const fetchPriority = prioritize ? 'high' : 'auto'
+  const copy = onCopy ? () => onCopy(recipe) : undefined
+  const owner = recipe.ownerUsername && (
+    <p className="mt-1.5 truncate text-xs leading-4 text-stone-500 dark:text-stone-400">@{recipe.ownerUsername}</p>
+  )
 
   const titleLink = (
     <Link
@@ -96,10 +101,10 @@ export const RecipeCard = memo(function RecipeCard({
               <RecipeMeta recipe={recipe} variant="overlay" />
             </div>
             <div className="absolute top-2 right-2 z-10 hidden sm:block transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 group-focus-within:!opacity-100">
-              <RecipeActions recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={onCopy} />
+              <RecipeActions recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={copy} />
             </div>
             <div className="absolute top-1.5 right-1.5 z-10 sm:hidden">
-              <RecipeActionsMenu recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={onCopy} className="!bg-stone-950/60 !text-white ring-1 ring-white/15" />
+              <RecipeActionsMenu recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={copy} className="!bg-stone-950/60 !text-white ring-1 ring-white/15" />
             </div>
           </div>
           <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5 sm:px-4 sm:pb-3.5 sm:pt-3">
@@ -112,6 +117,7 @@ export const RecipeCard = memo(function RecipeCard({
                 {recipe.description}
               </p>
             )}
+            {owner}
             <TagList tags={recipe.tags || []} maxDisplay={2} maxDisplayMobile={1} onTagClick={onTagClick} className="mt-auto pt-2.5" />
           </div>
         </div>
@@ -146,13 +152,14 @@ export const RecipeCard = memo(function RecipeCard({
             </p>
             <div className="sm:hidden"><RecipeMeta recipe={recipe} variant="compact" /></div>
             <div className="hidden sm:block"><RecipeMeta recipe={recipe} variant="text" /></div>
+            {owner}
             <TagList tags={recipe.tags || []} maxDisplay={4} maxDisplayMobile={1} onTagClick={onTagClick} className="mt-1.5" />
           </div>
           <div className="relative z-10 hidden sm:block">
-            <RecipeActions recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={onCopy} />
+            <RecipeActions recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={copy} />
           </div>
           <div className="sm:hidden">
-            <RecipeActionsMenu recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={onCopy} />
+            <RecipeActionsMenu recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={copy} />
           </div>
         </div>
       </div>

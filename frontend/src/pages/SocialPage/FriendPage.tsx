@@ -10,7 +10,7 @@ import { RecipeGrid } from '../../components/recipes/RecipeGrid'
 import { LoadMoreSentinel } from '../../components/recipes/LoadMoreSentinel'
 import { useAuth } from '../../contexts/AuthContext'
 import { getNextOffset } from '../../hooks/useRecipes'
-import { apiService } from '../../services/api'
+import { useSaveRecipe } from '../../hooks/useSaveRecipe'
 import { friendsApi, formatMembers } from '../../services/friendsApi'
 import { isApiError } from '../../offline/errors'
 import { queryKeys } from '../../query/keys'
@@ -76,13 +76,13 @@ function FriendMenu({ onRemove, busy }: { onRemove: () => void; busy: boolean })
 /** A friend household's recipes (`/social/friends/:householdId`). */
 function FriendPage() {
   const { householdId = '' } = useParams<{ householdId: string }>()
-  const { user, household, isLoading: authLoading } = useAuth()
+  const { user, isLoading: authLoading } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const confirm = useConfirm()
   const { toast } = useToast()
   const { isBusy, run } = useBusy()
-  const copying = useRef(new Set<string>())
+  const save = useSaveRecipe()
 
   const query = useInfiniteQuery({
     queryKey: queryKeys.friendRecipes(householdId),
@@ -156,20 +156,6 @@ function FriendPage() {
     })
   }
 
-  const handleCopy = async (id: string) => {
-    if (copying.current.has(id)) return
-    copying.current.add(id)
-    try {
-      const copied = await apiService.copyRecipe(id, { householdId: household?.id })
-      await queryClient.invalidateQueries({ queryKey: queryKeys.recipes })
-      navigate(`/recipe/${copied.id}/edit`)
-    } catch (err) {
-      toast({ variant: 'error', message: err instanceof Error ? err.message : 'Failed to copy recipe' })
-    } finally {
-      copying.current.delete(id)
-    }
-  }
-
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:py-8">
       {backLink}
@@ -197,7 +183,7 @@ function FriendPage() {
                 viewMode="grid"
                 onEdit={noop}
                 onDelete={noop}
-                onCopy={handleCopy}
+                onCopy={save}
               />
               <LoadMoreSentinel
                 hasNextPage={!!query.hasNextPage}

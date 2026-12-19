@@ -39,6 +39,9 @@ export interface Recipe {
   language?: string // ISO 639-1 language code (2 letters) detected by AI
   copiedFrom?: string // id of the recipe this was copied from (null once the original is deleted)
   copiedFromName?: string // name of the original, when it still exists (detail view only)
+  copiedFromUsername?: string // @username of the original's owner, only when it is someone else's recipe (detail view)
+  savedRecipeId?: string // detail view of someone else's recipe: the caller's household's saved copy, if any
+  ownerUsername?: string // friends-scope list tiles only
   shareToken?: string // secret for share links of non-public recipes; only sent to editors
   createdAt: string
   updatedAt: string
@@ -116,5 +119,5 @@ export interface RecipeFilters {
   // Only the shareable recipes (visibility 'friends' or 'public') of this (friend) household; replaces scope
   friendHouseholdId?: string
   // Recipe context
-  scope?: 'my' | 'public' | 'all'  // 'my' = user's accessible recipes, 'public' = only public, 'all' = everything user can see
+  scope?: 'my' | 'friends' | 'public' | 'all'  // 'my' = user's accessible recipes, 'friends' = friends' shared recipes, 'public' = public from others, 'all' = everything user can see
 }

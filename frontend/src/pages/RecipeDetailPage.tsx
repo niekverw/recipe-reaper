@@ -10,6 +10,7 @@ import {
   ScaleIcon,
   ChevronDownIcon,
   ArrowPathIcon,
+  BookmarkIcon,
   DocumentDuplicateIcon,
   SparklesIcon,
   PlusIcon,
@@ -17,7 +18,9 @@ import {
   ShoppingBagIcon,
   ChevronUpIcon
 } from '@heroicons/react/24/outline'
+import { BookmarkIcon as BookmarkSolidIcon } from '@heroicons/react/24/solid'
 import { apiService, Recipe, IngredientCategory } from '../services/api'
+import { useSaveRecipe } from '../hooks/useSaveRecipe'
 import { isNetworkError, isApiError } from '../offline/errors'
 import { recent } from '../offline/recent'
 import { useOptionalOffline } from '../contexts/OfflineContext'
@@ -50,6 +53,12 @@ import { formatMinutes } from '../utils/formatMinutes'
 interface ShoppingListButtonState {
   isLoading: boolean
   justAdded: boolean
+}
+
+/** Tapping a tag searches the tab the recipe belongs to: yours, your friends' or the public one. */
+function tagSearch(recipe: Recipe, tag: string) {
+  const scope = recipe.canEdit ? '' : recipe.visibility === 'friends' ? 'scope=friends&' : 'scope=public&'
+  return `${scope}tag=${encodeURIComponent(tag)}`
 }
 
 function useShoppingListButtonState() {
@@ -247,6 +256,7 @@ function RecipeDetailPage() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const { user, household } = useAuth()
+  const save = useSaveRecipe()
   const userId = user?.id
   const isOnline = useOptionalOffline()?.isOnline ?? true
   const [recipe, setRecipe] = useState<Recipe | null>(null)
@@ -555,15 +565,16 @@ function RecipeDetailPage() {
     }
   }
 
+  // Back to wherever you came from (a tab, a friend page); straight to the recipes when this page was opened directly
+  const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))
+
   const handleCopy = async () => {
-    if (!recipe || isCopying) return
+    if (!recipe) return
     setIsCopying(true)
     try {
-      const copied = await apiService.copyRecipe(recipe.id, { householdId: household?.id, shareToken })
-      await queryClient.invalidateQueries({ queryKey: ['recipes'] })
-      navigate(`/recipe/${copied.id}/edit`)
-    } catch (err) {
-      toast({ variant: 'error', message: 'Failed to copy recipe: ' + (err instanceof Error ? err.message : 'Unknown error') })
+      const copy = await save(recipe, shareToken)
+      // Someone else's recipe: stay here and point at the saved copy
+      if (copy && !recipe.canEdit) setRecipe({ ...recipe, savedRecipeId: copy.id })
     } finally {
       setIsCopying(false)
     }
@@ -717,19 +728,30 @@ function RecipeDetailPage() {
       {friendCode && <FriendLinkBanner code={friendCode} returnTo={`/recipe/${recipe.id}?f=${encodeURIComponent(friendCode)}`} />}
       {/* Toolbar */}
       <div className="-mx-2 mb-4 flex items-center justify-between sm:mb-6">
-        <Button variant="ghost" size="sm" icon={ArrowLeftIcon} onClick={() => navigate('/')} aria-label="Back to recipes">
+        <Button variant="ghost" size="sm" icon={ArrowLeftIcon} onClick={goBack} aria-label="Back to recipes">
           <span className="hidden sm:inline">Recipes</span>
         </Button>
 
         <div className="flex items-center gap-0.5">
           <IconButton icon={ShareIcon} label="Share recipe" onClick={handleShare} />
-          <IconButton
-            icon={DocumentDuplicateIcon}
-            label="Copy recipe"
-            title={offlineTitle}
-            disabled={offline || isCopying}
-            onClick={handleCopy}
-          />
+          {recipe.canEdit && (
+            <IconButton
+              icon={DocumentDuplicateIcon}
+              label="Duplicate recipe"
+              title={offlineTitle}
+              disabled={offline || isCopying}
+              onClick={handleCopy}
+            />
+          )}
+          {user && !recipe.canEdit && (recipe.savedRecipeId ? (
+            <Button variant="secondary" size="sm" icon={BookmarkSolidIcon} onClick={() => navigate(`/recipe/${recipe.savedRecipeId}`)}>
+              In your recipes
+            </Button>
+          ) : (
+            <Button variant="secondary" size="sm" icon={BookmarkIcon} title={offlineTitle} disabled={offline || isCopying} onClick={handleCopy}>
+              Save to my recipes
+            </Button>
+          ))}
           {recipe.canEdit && (
             <>
               <IconButton
@@ -821,12 +843,12 @@ function RecipeDetailPage() {
             <SourceAttribution sourceUrl={recipe.sourceUrl} />
             {recipe.copiedFrom && recipe.copiedFromName && (
               <p className="text-sm text-stone-500 dark:text-stone-400">
-                Copied from{' '}
+                {recipe.copiedFromUsername ? 'Saved from' : 'Copied from'}{' '}
                 <Link
                   to={`/recipe/${recipe.copiedFrom}`}
                   className="text-accent-600 underline decoration-accent-300 underline-offset-4 transition-colors hover:decoration-accent-600 dark:text-accent-400 dark:decoration-accent-700 dark:hover:decoration-accent-400"
                 >
-                  {recipe.copiedFromName}
+                  {recipe.copiedFromUsername ? `@${recipe.copiedFromUsername}` : recipe.copiedFromName}
                 </Link>
               </p>
             )}
@@ -839,7 +861,7 @@ function RecipeDetailPage() {
                   recipe.tags.map((tag, index) => (
                     <span key={tag} className="inline-flex items-center">
                       <button
-                        onClick={() => navigate(`/?tag=${encodeURIComponent(tag)}`)}
+                        onClick={() => navigate(`/?${tagSearch(recipe, tag)}`)}
                         className="rounded-sm font-medium text-stone-800 underline decoration-stone-300 underline-offset-4 transition-colors hover:decoration-accent-600 dark:text-stone-200 dark:decoration-stone-600 dark:hover:decoration-accent-400"
                         title={CONTENT.recipeDetail.viewRecipesWithTagTitle}
                       >

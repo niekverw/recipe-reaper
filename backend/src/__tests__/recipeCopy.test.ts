@@ -88,7 +88,7 @@ describe('recipe copy / enhance permissions', () => {
   it('copies all fields, appends " (Copy)" for own recipes and sets copiedFrom', async () => {
     const src = await makeSource()
     await recipeModel.updateAiEnhancedNotes(src.id, JSON.stringify({ v: 2, keyTips: ['x'], generatedAt: '2026-01-01T00:00:00.000Z' }))
-    const res = await request(app).post(`/api/recipes/${src.id}/copy`).set('x-user', 'owner').send({ householdId: 'cp-house' }).expect(201)
+    const res = await request(app).post(`/api/recipes/${src.id}/copy`).set('x-user', 'owner').send({}).expect(201)
     const copy = await recipeModel.findById(res.body.recipe.id, 'cp-owner', 'cp-house') // as its owner: raw import fields are editors-only
     created.push(copy.id)
     expect(copy.name).toBe(`${src.name} (Copy)`)

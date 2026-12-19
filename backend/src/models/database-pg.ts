@@ -320,6 +320,8 @@ export class PostgreSQLDatabase {
         END $$;
       `)
       await client.query('CREATE INDEX IF NOT EXISTS idx_recipes_visibility_created ON recipes (visibility, created_at DESC, id)')
+      // "Save to my recipes" looks up existing copies by copied_from (also in migrations/20261219_07_recipe_copied_from_index.sql)
+      await client.query('CREATE INDEX IF NOT EXISTS idx_recipes_copied_from ON recipes (copied_from)')
 
       // Deleting a recipe must not be blocked by shopping list items that mention it: the item stays, minus the link
       // (recipe_name stays on the item). Also in migrations/20261219_06_recipe_visibility.sql.

@@ -75,14 +75,17 @@ export function classifyScrapeFailure(message: string): ScrapeFailureCode | unde
   return undefined
 }
 
+const SCOPES = ['my', 'friends', 'public', 'all'] as const
+const parseScope = (raw: unknown, fallback: (typeof SCOPES)[number]) =>
+  SCOPES.find(s => s === raw) ?? fallback
+
 export const recipeController = {
   async getRecipes(req: Request, res: Response, next: NextFunction) {
     try {
       const user = req.user as User | undefined
 
       const rawScope = req.query.scope
-      const scope: 'my' | 'public' | 'all' =
-        rawScope === 'my' || rawScope === 'public' || rawScope === 'all' ? rawScope : 'all'
+      const scope = parseScope(rawScope, 'all')
 
       const parsedLimit = parseInt(req.query.limit as string, 10)
       const parsedOffset = parseInt(req.query.offset as string, 10)
@@ -142,7 +145,16 @@ export const recipeController = {
         if (!source || !(await authorizationService.canViewRecipe(user, source))) {
           delete recipe.copiedFrom
           delete recipe.copiedFromName
+          delete recipe.copiedFromUsername
+        } else if (!user || await authorizationService.userHasHouseholdAccess(user, source.userId, source.householdId)) {
+          // "Saved from @username" is for someone else's recipe, shown to signed-in viewers only
+          delete recipe.copiedFromUsername
         }
+      }
+
+      // Someone else's recipe: point at this household's saved copy, if there is one
+      if (user && !recipe.canEdit) {
+        recipe.savedRecipeId = await recipeModel.findSavedCopyId(id, user)
       }
 
       res.json({ recipe })
@@ -634,8 +646,7 @@ export const recipeController = {
     try {
       const user = req.user as User | undefined
       const rawScope = req.query.scope
-      const scope: 'my' | 'public' | 'all' =
-        rawScope === 'my' || rawScope === 'public' || rawScope === 'all' ? rawScope : user ? 'my' : 'public'
+      const scope = parseScope(rawScope, user ? 'my' : 'public')
       // Only tags of recipes this viewer could list in that scope
       const tags = await recipeModel.getAllTags({ userId: user?.id, householdId: user?.householdId, scope })
       res.json({ tags })
@@ -789,7 +800,7 @@ export const recipeController = {
       }
 
       const { id } = req.params
-      const { householdId, shareToken } = req.body
+      const { shareToken } = req.body
 
       // Verify the source recipe exists and is accessible (shareToken: copying from a share link)
       const sourceAccess = await recipeModel.getAccessInfo(id)
@@ -799,32 +810,20 @@ export const recipeController = {
       if (!(await authorizationService.canViewRecipe(user, sourceAccess, shareToken))) {
         throw createError('You cannot copy this recipe', 403)
       }
-      const sourceRecipe = await recipeModel.findById(id)
-      if (!sourceRecipe) {
-        throw createError('Recipe not found', 404)
+
+      // Your own or a housemate's recipe: a plain duplicate, as many as you like
+      if (sourceAccess.userId === user.id || await authorizationService.userHasHouseholdAccess(user, sourceAccess.userId, sourceAccess.householdId)) {
+        const source = await recipeModel.findById(id)
+        if (!source) {
+          throw createError('Recipe not found', 404)
+        }
+        const recipe = await recipeModel.copyRecipe(id, user, `${source.name} (Copy)`)
+        return void res.status(201).json({ recipe, alreadySaved: false })
       }
 
-      const isOwn = sourceRecipe.userId === user.id
-      const isHousehold = await authorizationService.userHasHouseholdAccess(user, sourceRecipe.userId, sourceRecipe.householdId)
-
-      // If copying to household, verify user is in that household
-      if (householdId && user.householdId !== householdId) {
-        throw createError('You can only copy recipes to your own household', 403)
-      }
-
-      const copiedRecipe = await recipeModel.copyRecipe(
-        id,
-        user.id,
-        householdId || undefined,
-        // Own/household copies get a suffix so they are distinguishable; someone else's keeps its name
-        (isOwn || isHousehold) ? `${sourceRecipe.name} (Copy)` : sourceRecipe.name,
-        user.householdId
-      )
-
-      res.status(201).json({
-        recipe: copiedRecipe,
-        message: 'Recipe copied successfully'
-      })
+      // Someone else's recipe: one private copy per household
+      const { recipe, alreadySaved } = await recipeModel.saveRecipe(id, user)
+      res.status(alreadySaved ? 200 : 201).json({ recipe, alreadySaved })
     } catch (error) {
       next(error)
     }

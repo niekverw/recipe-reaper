@@ -1,13 +1,16 @@
 import { memo, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { DocumentDuplicateIcon, EllipsisVerticalIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline'
+import { useNavigate } from 'react-router-dom'
+import { BookmarkIcon, DocumentDuplicateIcon, EllipsisVerticalIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline'
+import { BookmarkIcon as BookmarkSolidIcon } from '@heroicons/react/24/solid'
 import type { Recipe } from '../../services/api'
 
 export interface RecipeActionsMenuProps {
-  recipe: Pick<Recipe, 'id' | 'name' | 'canEdit'>
+  recipe: Pick<Recipe, 'id' | 'name' | 'canEdit' | 'savedRecipeId'>
   onEdit: (id: string) => void
   onDelete: (id: string) => void
-  onCopy: (id: string) => void
+  /** Duplicate (your own recipe) or save (someone else's); leave out when signed out */
+  onCopy?: (id: string) => void
   className?: string
 }
 
@@ -27,13 +30,16 @@ export const RecipeActionsMenu = memo(function RecipeActionsMenu({
   const menuId = useId()
   const open = pos !== null
 
-  const items = recipe.canEdit
+  const navigate = useNavigate()
+  const items: { label: string; icon: typeof PencilIcon; run: (id: string) => void }[] = recipe.canEdit
     ? [
-        { label: 'Duplicate', icon: DocumentDuplicateIcon, run: onCopy },
+        ...(onCopy ? [{ label: 'Duplicate', icon: DocumentDuplicateIcon, run: onCopy }] : []),
         { label: 'Edit', icon: PencilIcon, run: onEdit },
         { label: 'Delete', icon: TrashIcon, run: onDelete }
       ]
-    : [{ label: 'Copy to my recipes', icon: DocumentDuplicateIcon, run: onCopy }]
+    : recipe.savedRecipeId
+      ? [{ label: 'In your recipes', icon: BookmarkSolidIcon, run: () => navigate(`/recipe/${recipe.savedRecipeId}`) }]
+      : onCopy ? [{ label: 'Save to my recipes', icon: BookmarkIcon, run: onCopy }] : []
 
   const close = useCallback((restoreFocus = false) => {
     setPos(null)
@@ -90,6 +96,8 @@ export const RecipeActionsMenu = memo(function RecipeActionsMenu({
       els[next].focus()
     }
   }
+
+  if (items.length === 0) return null
 
   return (
     <>

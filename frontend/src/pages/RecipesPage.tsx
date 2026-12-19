@@ -5,11 +5,13 @@ import { apiService } from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
 import type { User } from '../types/user'
 import { getRandomLoadingHumor, getRandomGeneralHumor } from '../utils/humor'
-import { useRecipes, useAvailableTags, RecipeScope } from '../hooks/useRecipes'
+import { useRecipes, useAvailableTags } from '../hooks/useRecipes'
+import { useSaveRecipe } from '../hooks/useSaveRecipe'
+import { useFriends } from '../hooks/useFriends'
 import { useRecipeFilters } from '../hooks/useRecipeFilters'
 import AlertBanner from '../components/AlertBanner'
 import { Button } from '../components/ui/Button'
-import { ScopeTabs } from '../components/recipes/ScopeTabs'
+import { ScopeTabs, type RecipeTab } from '../components/recipes/ScopeTabs'
 import { RecipeCountBadge } from '../components/recipes/RecipeCountBadge'
 import { RecipeFilterBar, TAG_PANEL_ID } from '../components/recipes/RecipeFilterBar'
 import { ActiveTagChips } from '../components/recipes/ActiveTagChips'
@@ -24,14 +26,14 @@ import { useToast } from '../components/ui/Toast'
 import { RecentlyViewed } from '../components/recipes/RecentlyViewed'
 import { useOptionalOffline } from '../contexts/OfflineContext'
 
-function getPageTitle(scope: RecipeScope, user: User | null) {
+function getPageTitle(scope: RecipeTab, user: User | null) {
   if (!user) return 'Public Recipes'
 
   switch (scope) {
     case 'public':
       return 'Browse Public Recipes'
-    case 'all':
-      return 'All Recipes'
+    case 'friends':
+      return "Friends' Recipes"
     default:
       return 'Recipes'
   }
@@ -40,8 +42,12 @@ function getPageTitle(scope: RecipeScope, user: User | null) {
 function RecipesPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { user, household } = useAuth()
-  const scope = (searchParams.get('scope') as RecipeScope | null) || (user ? 'my' : 'public')
+  const { user } = useAuth()
+  const { data: friendData } = useFriends(!!user)
+  const hasFriends = (friendData?.friends.length ?? 0) > 0
+  // The household is always the starting tab; anything unknown (including the old `all`) falls back to it
+  const rawScope = searchParams.get('scope')
+  const scope: RecipeTab = !user ? 'public' : rawScope === 'friends' || rawScope === 'public' ? rawScope : 'my'
 
   // Picked once per mount so re-renders don't reshuffle the copy
   const [loadingHumor] = useState(() => getRandomLoadingHumor())
@@ -54,13 +60,11 @@ function RecipesPage() {
   const {
     recipes, total, isLoading, isFetchingNextPage, hasNextPage, isFetchNextPageError, fetchNextPage,
     error: loadError, refetch
-  } = useRecipes({ scope, search: searchQuery, tags: selectedTags, sortBy, mine: onlyMine && !!user })
+  } = useRecipes({ scope, search: searchQuery, tags: selectedTags, sortBy, mine: onlyMine && scope === 'my' })
   const availableTags = useAvailableTags(scope)
 
-  // Errors from actions (delete/copy); load errors come from the query
-  const [actionError, setActionError] = useState<string | null>(null)
   const [dismissedLoadError, setDismissedLoadError] = useState<string | null>(null)
-  const error = actionError ?? (loadError && loadError !== dismissedLoadError ? loadError : null)
+  const error = loadError && loadError !== dismissedLoadError ? loadError : null
 
   const handleEdit = useCallback((id: string) => {
     navigate(`/recipe/${id}/edit`)
@@ -96,33 +100,22 @@ function RecipesPage() {
     }
   }, [queryClient])
 
-  const copyingRef = useRef(new Set<string>())
-  const handleCopy = useCallback(async (id: string) => {
-    if (copyingRef.current.has(id)) return
-    copyingRef.current.add(id)
-    try {
-      const copied = await apiService.copyRecipe(id, { householdId: household?.id })
-      await queryClient.invalidateQueries({ queryKey: queryKeys.recipes })
-      navigate(`/recipe/${copied.id}/edit`)
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to copy recipe')
-      console.error('Failed to copy recipe:', err)
-    } finally {
-      copyingRef.current.delete(id)
-    }
-  }, [navigate, queryClient, household?.id])
+  const save = useSaveRecipe()
 
   const handleDismissError = useCallback(() => {
-    setActionError(null)
     setDismissedLoadError(loadError)
   }, [loadError])
   const handleRetry = useCallback(() => {
-    setActionError(null)
     setDismissedLoadError(null)
     refetch()
   }, [refetch])
+  // Search and tags stay when switching tabs
   const handleSelectScope = useCallback(
-    (next: 'my' | 'public') => setSearchParams({ scope: next }),
+    (next: RecipeTab) => setSearchParams(prev => {
+      const params = new URLSearchParams(prev)
+      params.set('scope', next)
+      return params
+    }),
     [setSearchParams]
   )
 
@@ -134,7 +127,7 @@ function RecipesPage() {
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             {user ? (
-              <ScopeTabs scope={scope} count={total} onSelect={handleSelectScope} />
+              <ScopeTabs scope={scope} count={total} showFriends={hasFriends} onSelect={handleSelectScope} />
             ) : (
               <RecipeCountBadge count={total} />
             )}
@@ -147,7 +140,7 @@ function RecipesPage() {
               showTagFilter={filters.showTagFilter}
               onToggleTagFilter={filters.toggleTagFilter}
               selectedTagCount={selectedTags.length}
-              showMineToggle={!!user}
+              showMineToggle={scope === 'my' && !!user}
               onlyMine={onlyMine}
               onToggleOnlyMine={filters.toggleOnlyMine}
               sortBy={sortBy}
@@ -183,10 +176,12 @@ function RecipesPage() {
           <RecipesLoading humor={loadingHumor} viewMode={filters.viewMode} />
         ) : recipes.length === 0 ? (
           <RecipesEmptyState
-            filtersActive={searchQuery.trim() !== '' || selectedTags.length > 0 || onlyMine}
-            isPublicScope={scope === 'public' || !user}
+            scope={scope}
             canAdd={!!user}
+            hasFriends={hasFriends}
+            filtersActive={searchQuery.trim() !== '' || selectedTags.length > 0 || (onlyMine && scope === 'my')}
             onClearFilters={filters.clearAll}
+            onSelectScope={handleSelectScope}
           />
         ) : (
           <>
@@ -195,7 +190,7 @@ function RecipesPage() {
             viewMode={filters.viewMode}
             onEdit={handleEdit}
             onDelete={handleDelete}
-            onCopy={handleCopy}
+            onCopy={user ? save : undefined}
             onTagClick={addTag}
           />
           <LoadMoreSentinel

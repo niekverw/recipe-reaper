@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { vi, beforeEach, describe, it, expect } from 'vitest'
 import { renderWithProviders } from '../test/renderWithProviders'
 import FriendPage from '../pages/SocialPage/FriendPage'
@@ -20,6 +20,10 @@ vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1' }, household: { id: 'mine' }, isLoading: false })
 }))
 
+function RecipeProbe() {
+  return <div>recipe {useParams().id}</div>
+}
+
 const recipe = (id: string, name: string) => ({
   id, name, description: 'd', prepTimeMinutes: 5, servings: 2, ingredients: [], instructions: [],
   visibility: 'public', canEdit: false, createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z'
@@ -35,6 +39,7 @@ function renderPage() {
       <Routes>
         <Route path="/social/friends/:householdId" element={<FriendPage />} />
         <Route path="/social" element={<div>friends tab</div>} />
+        <Route path="/recipe/:id" element={<RecipeProbe />} />
       </Routes>
     </MemoryRouter>
   )
@@ -95,14 +100,30 @@ describe('FriendPage', () => {
     let reject!: (e: Error) => void
     copyMock.mockReturnValueOnce(new Promise((_, r) => { reject = r }))
     renderPage()
-    const [copyButton] = await screen.findAllByRole('button', { name: /Copy to my recipes/ })
+    const [copyButton] = await screen.findAllByRole('button', { name: 'Save to my recipes' })
     fireEvent.click(copyButton)
     fireEvent.click(copyButton)
     expect(copyMock).toHaveBeenCalledTimes(1)
     reject(new Error('nope'))
     await screen.findByText('nope')
-    copyMock.mockResolvedValue({ id: 'new1' })
+    copyMock.mockResolvedValue({ recipe: { id: 'new1' }, alreadySaved: false })
     fireEvent.click(copyButton)
     await waitFor(() => expect(copyMock).toHaveBeenCalledTimes(2))
+  })
+
+  it('saving stays on the page and says so', async () => {
+    copyMock.mockResolvedValue({ recipe: { id: 'new1' }, alreadySaved: false })
+    renderPage()
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Save to my recipes' }))[0])
+    expect(await screen.findByText('Saved to my recipes')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'The Smiths' })).toBeInTheDocument()
+  })
+
+  it('a recipe that is already saved offers "In your recipes", which opens the copy', async () => {
+    recipesMock.mockResolvedValue(page([{ ...recipe('r1', 'Lasagna'), savedRecipeId: 'mine1' } as ReturnType<typeof recipe>]))
+    renderPage()
+    await userEvent.click((await screen.findAllByRole('button', { name: 'In your recipes' }))[0])
+    expect(await screen.findByText('recipe mine1')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save to my recipes' })).not.toBeInTheDocument()
   })
 })

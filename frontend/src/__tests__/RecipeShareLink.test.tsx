@@ -161,9 +161,9 @@ describe('recipe share links', () => {
 
   it('copying from a share link sends the token', async () => {
     mockGetRecipe.mockResolvedValue(recipe({ canEdit: false }))
-    mockCopyRecipe.mockResolvedValue(recipe({ id: 'copy1' }))
+    mockCopyRecipe.mockResolvedValue({ recipe: recipe({ id: 'copy1' }), alreadySaved: false })
     renderAt('/recipe/r1?s=fromlink')
-    await userEvent.click(await screen.findByRole('button', { name: 'Copy recipe' }))
-    await waitFor(() => expect(mockCopyRecipe).toHaveBeenCalledWith('r1', { householdId: 'h1', shareToken: 'fromlink' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Save to my recipes' }))
+    await waitFor(() => expect(mockCopyRecipe).toHaveBeenCalledWith('r1', { shareToken: 'fromlink' }))
   })
 })

@@ -157,13 +157,15 @@ describe('recipe visibility', () => {
           const shown = IN_MAIN_LIST[vis].includes(actor)
           expect((await listNames(actor)).includes(r.name)).toBe(shown)
           expect((await listNames(actor, { search: r.name })).includes(r.name)).toBe(shown)
-          expect((await listNames(actor, { scope: 'public' })).includes(r.name)).toBe(vis === 'public')
+          // the public tab is what is out there beyond your own household
+          const publicOnly = vis === 'public' && !CAN_EDIT.includes(actor)
+          expect((await listNames(actor, { scope: 'public' })).includes(r.name)).toBe(publicOnly)
           // tags: the same rule as the list, in every scope
           for (const scope of ['all', 'my', 'public']) {
             const res = await as(request(app).get('/api/recipes/tags'), actor).query({ scope })
             expect(res.status).toBe(200)
             const has = res.body.tags.map((t: string) => t.toLowerCase()).includes(tagOf(vis))
-            const expected = scope === 'public' ? vis === 'public'
+            const expected = scope === 'public' ? publicOnly
               : scope === 'my' ? (actor === 'anonymous' ? vis === 'public' : CAN_EDIT.includes(actor))
               : shown
             expect({ scope, has }).toEqual({ scope, has: expected })
@@ -196,9 +198,12 @@ describe('recipe visibility', () => {
           const r = recipes[vis]
           const body = actor === 'tokenHolder' ? { shareToken: await token(r.id) } : {}
           const res = await as(request(app).post(`/api/recipes/${r.id}/copy`), actor).send(body)
-          const expected = actor === 'anonymous' ? 401 : CAN_COPY[vis].includes(actor) ? 201 : 403
+          // the share-token holder is the stranger, who may have saved it already: that answers 200 with the same copy
+          const saved = actor === 'tokenHolder' && CAN_COPY[vis].includes('stranger')
+          const expected = actor === 'anonymous' ? 401 : saved ? 200 : CAN_COPY[vis].includes(actor) ? 201 : 403
           expect(res.status).toBe(expected)
-          if (res.status === 201) {
+          if (res.status === 201 || res.status === 200) {
+            expect(res.body.alreadySaved).toBe(saved)
             // a copy is always private and never leaks the owner's raw import notes to another household
             expect(res.body.recipe.visibility).toBe('household')
             expect(res.body.recipe.userId).toBe(USERS[who(actor)!].id)

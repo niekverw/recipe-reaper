@@ -39,6 +39,14 @@ describe('useRecipeDraft', () => {
     expect(localStorage.getItem(DRAFT_KEY)).toBeNull()
   })
 
+  it('a draft saved before visibility existed comes back as Friends', () => {
+    const { visibility: _omit, ...old } = filled
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(old))
+    expect(readDraft()?.visibility).toBe('friends')
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...old, visibility: 'public' }))
+    expect(readDraft()?.visibility).toBe('public')
+  })
+
   it('does not offer a draft when disabled (copy/import flows)', () => {
     localStorage.setItem(DRAFT_KEY, JSON.stringify(filled))
     const { result } = renderHook(() => useRecipeDraft({ enabled: false, formData: blank, isDirty: false }))

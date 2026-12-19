@@ -10,7 +10,7 @@ interface RecipeGridProps {
   viewMode: ViewMode
   onEdit: (id: string) => void
   onDelete: (id: string) => void
-  onCopy: (id: string) => void
+  onCopy?: (recipe: Recipe) => void
   onTagClick?: (tag: string) => void
 }
 

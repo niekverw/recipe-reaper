@@ -34,6 +34,9 @@ interface RecipeRow {
   language: string | null
   copied_from?: string | null
   copied_from_name?: string | null  // joined in findById
+  copied_from_username?: string | null  // joined in findById
+  owner_username?: string | null  // friends-scope summaries only
+  saved_recipe_id?: string | null  // summaries for a signed-in viewer
   share_token?: string | null
   created_at: string
   updated_at: string
@@ -44,6 +47,13 @@ interface RecipeRow {
 // recipes.household_id is never used (it goes stale when the owner leaves); only an ownerless recipe falls back to it.
 const memberOfHouseholdSql = (param: string) =>
   `(recipes.user_id IN (SELECT id FROM users WHERE household_id = ${param}) OR (recipes.user_id IS NULL AND recipes.household_id = ${param}))`
+
+const SAVED_COPY_SQL = `SELECT id FROM recipes WHERE copied_from = $1
+    AND user_id IN (SELECT id FROM users WHERE id = $2 OR household_id = $3::text)
+  ORDER BY created_at, id LIMIT 1`
+// Pending saves per (household or user, recipe); see saveRecipe
+const saveQueues = new Map<string, Promise<unknown>>()
+const savedCopyParams = (sourceId: string, user: { id: string; householdId?: string }) => [sourceId, user.id, user.householdId ?? null]
 
 function rowToRecipe(row: RecipeRow, currentUserId?: string, currentHouseholdId?: string): Recipe {
   const parsedIngredients = JSON.parse(row.ingredients)
@@ -79,6 +89,7 @@ function rowToRecipe(row: RecipeRow, currentUserId?: string, currentHouseholdId?
     language: row.language || undefined,
     copiedFrom: row.copied_from || undefined,
     copiedFromName: row.copied_from_name || undefined,
+    copiedFromUsername: row.copied_from_username || undefined,
     // Only editors (owner/household) get the share token, to build "anyone with the link" share URLs
     shareToken: canEdit && row.share_token ? row.share_token : undefined,
     createdAt: row.created_at,
@@ -119,6 +130,8 @@ function rowToSummary(row: RecipeRow, currentUserId?: string, currentHouseholdId
     visibility: row.visibility,
     userId: row.user_id || undefined,
     householdId: row.household_id || undefined,
+    ownerUsername: row.owner_username || undefined,
+    savedRecipeId: (!computeCanEdit(row, currentUserId, currentHouseholdId) && row.saved_recipe_id) || undefined,
     prepTimeMinutes: row.prep_time_minutes,
     cookTimeMinutes: row.cook_time_minutes || undefined,
     totalTimeMinutes: row.total_time_minutes || undefined,
@@ -177,8 +190,24 @@ export const recipeModel = {
         sql += ` AND user_id = $${params.length + 1}`
         params.push(filters.userId)
       }
+    } else if (scope === 'friends') {
+      // Shared by accepted friend households (the owner's current household). No household or no friends: nothing.
+      if (filters.userId && filters.householdId) {
+        sql += ` AND recipes.visibility IN ('friends', 'public') AND recipes.user_id IN (
+          SELECT id FROM users WHERE household_id IN (
+            SELECT CASE WHEN household_a = $1 THEN household_b ELSE household_a END FROM household_friendships
+            WHERE status = 'accepted' AND (household_a = $1 OR household_b = $1)))`
+      } else {
+        sql += ' AND FALSE'
+      }
     } else if (scope === 'public') {
       sql += " AND recipes.visibility = 'public'"
+      // Signed in: what else is out there, so leave out the viewer's own household
+      if (filters.userId) {
+        sql += ` AND recipes.user_id IS DISTINCT FROM $${params.length + 1}`
+        params.push(filters.userId)
+        if (filters.householdId) sql += ` AND NOT COALESCE(${memberOfHouseholdSql('$1')}, FALSE)`
+      }
     } else if (scope === 'all' && filters.userId) {
       if (filters.householdId) {
         const userParamIndex = params.length + 1
@@ -240,13 +269,24 @@ export const recipeModel = {
 
     const columns = summary ? SUMMARY_COLUMNS : 'recipes.*'
     let selectClause = `SELECT ${columns}`
+    const pageParams = [...params]
+    if (summary && filters.scope === 'friends') {
+      selectClause += ', (SELECT username FROM users WHERE users.id = recipes.user_id) AS owner_username'
+    }
+    if (summary && filters.userId) {
+      // Someone else's recipe: the household's saved copy, so tiles can say "In your recipes"
+      const n = pageParams.length
+      pageParams.push(filters.userId, filters.householdId ?? null)
+      selectClause += `, (SELECT c.id FROM recipes c WHERE c.copied_from = recipes.id
+        AND c.user_id IN (SELECT id FROM users WHERE id = $${n + 1} OR household_id = $${n + 2}::text)
+        ORDER BY c.created_at, c.id LIMIT 1) AS saved_recipe_id`
+    }
     if (filters.householdId) {
       selectClause += `, ${memberOfHouseholdSql('$1')} as is_household_member`
     }
 
     const sortKey = filters.sortBy && Object.prototype.hasOwnProperty.call(SORT_ORDER, filters.sortBy) ? filters.sortBy : 'recent'
     const orderBy = SORT_ORDER[sortKey]
-    const pageParams = [...params]
     let sql = `${selectClause} FROM recipes${where} ORDER BY ${orderBy}`
 
     if (filters.limit) {
@@ -274,7 +314,7 @@ export const recipeModel = {
   async findById(id: string, userId?: string, householdId?: string): Promise<Recipe | null> {
     const db = PostgreSQLDatabase.getInstance()
 
-    let sql = 'SELECT recipes.*, src.name AS copied_from_name'
+    let sql = 'SELECT recipes.*, src.name AS copied_from_name, (SELECT username FROM users WHERE users.id = src.user_id) AS copied_from_username'
     const params: any[] = []
 
     if (householdId) {
@@ -568,9 +608,9 @@ export const recipeModel = {
     return ingredientParser.estimateServingsFromIngredients(ingredients)
   },
 
-  async copyRecipe(sourceId: string, userId: string, householdId?: string, name?: string, userHouseholdId?: string): Promise<Recipe> {
+  async copyRecipe(sourceId: string, user: { id: string; householdId?: string }, name?: string): Promise<Recipe> {
     // Built for the copier, so the raw import fields (editors only) are copied only within a household
-    const sourceRecipe = await this.findById(sourceId, userId, userHouseholdId ?? householdId)
+    const sourceRecipe = await this.findById(sourceId, user.id, user.householdId)
     if (!sourceRecipe) {
       throw new Error('Source recipe not found')
     }
@@ -595,15 +635,44 @@ export const recipeModel = {
       originalTextInput: sourceRecipe.originalTextInput,
       importAdditionalContext: sourceRecipe.importAdditionalContext,
       visibility: 'household', // Copies are always private initially
-      userId: userId,
-      householdId: householdId,
+      userId: user.id,
+      householdId: user.householdId,
       copiedFrom: sourceId
     }
 
     const created = await this.create(copyData)
     if (sourceRecipe.aiEnhancedNotes) {
-      return this.updateAiEnhancedNotes(created.id, sourceRecipe.aiEnhancedNotes)
+      return this.updateAiEnhancedNotes(created.id, sourceRecipe.aiEnhancedNotes, { userId: user.id, householdId: user.householdId })
     }
     return created
+  },
+
+  /** The oldest copy of `sourceId` made by this user or a current member of their household, if any. */
+  async findSavedCopyId(sourceId: string, user: { id: string; householdId?: string }): Promise<string | undefined> {
+    const row = await PostgreSQLDatabase.getInstance().get<{ id: string }>(SAVED_COPY_SQL, savedCopyParams(sourceId, user))
+    return row?.id
+  },
+
+  /**
+   * "Save to my recipes": the caller's household gets at most one private copy of someone else's recipe.
+   * Saving again, or by a housemate, returns the existing copy. Saves for the same (household, recipe) run one
+   * after another in this process, so no duplicate is made. No DB connection is held while waiting, so many
+   * simultaneous saves cannot starve the pool.
+   */
+  async saveRecipe(sourceId: string, user: { id: string; householdId?: string }): Promise<{ recipe: Recipe; alreadySaved: boolean }> {
+    const key = `${user.householdId ?? user.id}:${sourceId}`
+    const run = (saveQueues.get(key) ?? Promise.resolve()).catch(() => {}).then(async () => {
+      const existingId = await this.findSavedCopyId(sourceId, user)
+      // The copy may be deleted between the lookup and this read: then there is no copy, so make one
+      const existing = existingId ? await this.findById(existingId, user.id, user.householdId) : null
+      if (existing) return { recipe: existing, alreadySaved: true }
+      return { recipe: await this.copyRecipe(sourceId, user), alreadySaved: false }
+    })
+    saveQueues.set(key, run)
+    try {
+      return await run
+    } finally {
+      if (saveQueues.get(key) === run) saveQueues.delete(key)
+    }
   }
 }

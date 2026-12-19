@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { apiService, Recipe, RecipeSortBy } from '../services/api'
 import { queryKeys, RecipeScope } from '../query/keys'
 import { useDebouncedValue } from './useDebouncedValue'
@@ -55,7 +55,9 @@ export function useRecipes(params: UseRecipesParams): UseRecipesResult {
       }),
     initialPageParam: 0,
     getNextPageParam: getNextOffset,
-    placeholderData: keepPreviousData
+    // Keep the old list on screen while filters change, but not across tabs
+    placeholderData: (previous, previousQuery) =>
+      (previousQuery?.queryKey[2] as { scope?: RecipeScope } | undefined)?.scope === scope ? previous : undefined
   })
 
   const { data, fetchNextPage, refetch } = query

@@ -178,8 +178,9 @@ export const friendController = {
 
       const limit = Math.min(Math.max(parseInt(req.query.limit as string, 10) || 20, 1), 100)
       const offset = Math.max(parseInt(req.query.offset as string, 10) || 0, 0)
-      // No user/household context: canEdit is false and nothing but shareable recipes can match
-      const { recipes, total } = await recipeModel.findPage({ friendHouseholdId: householdId, limit, offset }, true)
+      // Only shareable recipes of that household can match; the viewer is passed so tiles know what is already saved
+      const { recipes, total } = await recipeModel.findPage(
+        { friendHouseholdId: householdId, userId: user.id, householdId: user.householdId, limit, offset }, true)
       res.json({ household, recipes, total })
     } catch (error) {
       fail(res, error, 'Failed to load friend recipes')
