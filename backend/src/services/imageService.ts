@@ -297,13 +297,14 @@ class ImageService {
       const protocol = url.startsWith('https:') ? https : http
       const timeout = 30000 // 30 second timeout
 
-      const request = protocol.get(url, (response) => {
+      const request = protocol.get(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RecipeApp/1.0)', Accept: 'image/*,*/*;q=0.8' } }, (response) => {
         // Handle redirects
-        if (response.statusCode === 301 || response.statusCode === 302) {
+        if ([301, 302, 303, 307, 308].includes(response.statusCode ?? 0)) {
+          response.resume()
           const redirectUrl = response.headers.location
           if (redirectUrl) {
             logger.debug(`Redirecting to: ${redirectUrl}`)
-            return this.downloadImage(redirectUrl).then(resolve).catch(reject)
+            return this.downloadImage(new URL(redirectUrl, url).toString()).then(resolve).catch(reject)
           }
         }
 

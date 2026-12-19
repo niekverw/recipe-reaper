@@ -22,7 +22,8 @@
     "migrate": "ts-node scripts/migrate.ts",
     "migrate:dry": "ts-node scripts/migrate.ts --dry-run",
     "migrate:baseline": "ts-node scripts/migrate.ts --baseline",
-    "backfill:blur": "ts-node scripts/backfill-blur.ts"
+    "backfill:blur": "ts-node scripts/backfill-blur.ts",
+    "localize:images": "ts-node scripts/localize-images.ts"
   },
   "keywords": [],
   "author": "",
