@@ -653,6 +653,16 @@ export const recipeModel = {
     return row?.id
   },
 
+  /** @username of the recipe's owner and the name of the owner's current household (for the "by @username · Household" line). */
+  async findAuthor(recipeId: string): Promise<{ authorUsername: string; authorHouseholdName?: string } | undefined> {
+    const row = await PostgreSQLDatabase.getInstance().get<{ username: string; household_name: string | null }>(
+      `SELECT u.username, h.name AS household_name FROM recipes r
+       JOIN users u ON u.id = r.user_id LEFT JOIN households h ON h.id = u.household_id WHERE r.id = $1`,
+      [recipeId]
+    )
+    return row ? { authorUsername: row.username, authorHouseholdName: row.household_name ?? undefined } : undefined
+  },
+
   /**
    * "Save to my recipes": the caller's household gets at most one private copy of someone else's recipe.
    * Saving again, or by a housemate, returns the existing copy. Saves for the same (household, recipe) run one

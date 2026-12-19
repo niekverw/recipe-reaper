@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express'
 import multer from 'multer'
 import { recipeController } from '../controllers/recipeController'
+import { commentController } from '../controllers/commentController'
 import { requireAuth, optionalAuth } from '../middleware/auth'
 
 // Helper function to conditionally apply auth based on environment
@@ -82,6 +83,10 @@ recipeRoutes.delete('/delete-image/:filename', conditionalAuth(requireAuth), rec
 
 // GET /api/recipes/:id - Get a specific recipe (public access for public recipes)
 recipeRoutes.get('/:id', optionalAuth, recipeController.getRecipeById)
+
+// Comments: signed in always (not conditionalAuth), and 404 for anyone who may not comment
+recipeRoutes.get('/:id/comments', requireAuth, commentController.list)
+recipeRoutes.post('/:id/comments', requireAuth, commentController.create)
 
 // POST /api/recipes/:id/copy - Copy a recipe (requires authentication in production)
 recipeRoutes.post('/:id/copy', conditionalAuth(requireAuth), recipeController.copyRecipe)

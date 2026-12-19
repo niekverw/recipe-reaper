@@ -101,6 +101,28 @@ export class AuthorizationService {
       recipe.shareToken && typeof shareToken === 'string' && tokensMatch(shareToken, recipe.shareToken)
     )
   }
+
+  /**
+   * Comments: the viewer may view the recipe (share tokens do not count, D2) AND is in the recipe's household
+   * (its owner's CURRENT household) or in an accepted friend household of it. A stranger on a Public recipe may
+   * view it but not comment. Callers answer 404 when this is false.
+   */
+  async canCommentOnRecipe(user: User | undefined, recipe: RecipeAccessInfo): Promise<boolean> {
+    if (!user || !(await this.canViewRecipe(user, recipe))) {
+      return false
+    }
+    if (recipe.userId === user.id) {
+      return true
+    }
+    if (!user.householdId) {
+      return false
+    }
+    const ownerHouseholdId = await this.recipeHouseholdId(recipe)
+    return (
+      ownerHouseholdId === user.householdId ||
+      Boolean(ownerHouseholdId && (await friendshipModel.areFriends(user.householdId, ownerHouseholdId)))
+    )
+  }
 }
 
 // Export singleton instance

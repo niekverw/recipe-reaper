@@ -41,6 +41,10 @@ export interface Recipe {
   copiedFromName?: string // name of the original, when it still exists (detail view only)
   copiedFromUsername?: string // @username of the original's owner, only when it is someone else's recipe (detail view)
   savedRecipeId?: string // detail view of someone else's recipe: the caller's household's saved copy, if any
+  canComment?: boolean // detail view: only present (true) for viewers who may see and write comments
+  commentCount?: number // detail view: only with canComment
+  authorUsername?: string // detail view, with canComment on a recipe of another household: "by @username · Household"
+  authorHouseholdName?: string
   ownerUsername?: string // friends-scope list tiles only
   shareToken?: string // secret for share links of non-public recipes; only sent to editors
   createdAt: string

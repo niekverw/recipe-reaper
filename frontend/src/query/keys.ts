@@ -19,5 +19,6 @@ export const queryKeys = {
   friendSearch: (q: string) => ['friends', 'search', q] as const,
   friendSuggestions: ['friends', 'suggestions'] as const,
   friendRecipes: (householdId: string) => ['friends', 'recipes', householdId] as const,
+  comments: (recipeId: string) => ['comments', recipeId] as const,
   tags: (scope: RecipeScope) => ['tags', scope] as const
 }

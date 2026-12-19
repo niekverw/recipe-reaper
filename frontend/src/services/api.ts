@@ -63,6 +63,12 @@ export interface Recipe {
   copiedFromUsername?: string
   /** Someone else's recipe: this household's saved copy, if any */
   savedRecipeId?: string
+  /** Detail view, only for people who may comment: whether to offer comments, and how many there are */
+  canComment?: boolean
+  commentCount?: number
+  /** Detail view of a friend's recipe: "by @username · Household" */
+  authorUsername?: string
+  authorHouseholdName?: string
   /** Friends tab tiles: @username of the owner */
   ownerUsername?: string
   /** Secret for "anyone with the link" share URLs of Private recipes; only sent to editors */
@@ -70,6 +76,16 @@ export interface Recipe {
   createdAt: string
   updatedAt: string
   canEdit?: boolean
+}
+
+export interface RecipeComment {
+  id: string
+  username: string
+  displayName: string
+  body: string
+  createdAt: string
+  /** The viewer wrote it, or belongs to the recipe's household */
+  canDelete: boolean
 }
 
 export interface CreateRecipeData {
@@ -337,6 +353,23 @@ class ApiService {
     await this.request<void>(`/recipes/${id}`, {
       method: 'DELETE',
     })
+  }
+
+  async getComments(recipeId: string): Promise<RecipeComment[]> {
+    const response = await this.request<{ comments: RecipeComment[] }>(`/recipes/${recipeId}/comments`)
+    return response.comments
+  }
+
+  async addComment(recipeId: string, body: string): Promise<RecipeComment> {
+    const response = await this.request<{ comment: RecipeComment }>(`/recipes/${recipeId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    })
+    return response.comment
+  }
+
+  async deleteComment(commentId: string): Promise<void> {
+    await this.request<void>(`/comments/${commentId}`, { method: 'DELETE' })
   }
 
 

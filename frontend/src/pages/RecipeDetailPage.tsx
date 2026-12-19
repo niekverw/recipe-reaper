@@ -37,6 +37,7 @@ import ResponsiveImage from '../components/ResponsiveImage'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { friendsApi } from '../services/friendsApi'
 import { queryKeys } from '../query/keys'
+import { RecipeComments } from '../components/recipes/RecipeComments'
 import { FriendRecipeTeaser } from '../components/FriendRecipeTeaser'
 import { FriendLinkBanner } from '../components/FriendLinkBanner'
 import { scaleIngredient } from '../utils/scaleIngredient'
@@ -322,6 +323,10 @@ function RecipeDetailPage() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [showImageModal, closeImageModal])
+
+  const setCommentCount = useCallback((count: number) => {
+    setRecipe(r => (r && r.commentCount !== count ? { ...r, commentCount: count } : r))
+  }, [])
 
   const loadAvailableTags = async () => {
     try {
@@ -734,6 +739,13 @@ function RecipeDetailPage() {
 
         <div className="flex items-center gap-0.5">
           <IconButton icon={ShareIcon} label="Share recipe" onClick={handleShare} />
+          <RecipeComments
+            recipeId={recipe.id}
+            canComment={Boolean(recipe.canComment)}
+            commentCount={recipe.commentCount ?? 0}
+            onCountChange={setCommentCount}
+            offline={offline}
+          />
           {recipe.canEdit && (
             <IconButton
               icon={DocumentDuplicateIcon}
@@ -841,6 +853,11 @@ function RecipeDetailPage() {
 
           <div className="space-y-2">
             <SourceAttribution sourceUrl={recipe.sourceUrl} />
+            {recipe.authorUsername && (
+              <p className="text-sm text-stone-500 dark:text-stone-400">
+                by @{recipe.authorUsername}{recipe.authorHouseholdName && ` · ${recipe.authorHouseholdName}`}
+              </p>
+            )}
             {recipe.copiedFrom && recipe.copiedFromName && (
               <p className="text-sm text-stone-500 dark:text-stone-400">
                 {recipe.copiedFromUsername ? 'Saved from' : 'Copied from'}{' '}

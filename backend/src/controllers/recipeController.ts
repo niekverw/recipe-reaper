@@ -8,6 +8,7 @@ import { recipeEnhancementService } from '../services/recipeEnhancementService'
 import { imageService, isValidImageFilename } from '../services/imageService'
 import { scraperService } from '../services/scraperService'
 import { authorizationService } from '../services/authorizationService'
+import { commentModel } from '../models/commentModel'
 import { friendshipModel } from '../models/friendshipModel'
 import { User } from '../types/user'
 import { isSupportedLanguage, SUPPORTED_LANGUAGE_CODES } from '../utils/languageHelper'
@@ -155,6 +156,13 @@ export const recipeController = {
       // Someone else's recipe: point at this household's saved copy, if there is one
       if (user && !recipe.canEdit) {
         recipe.savedRecipeId = await recipeModel.findSavedCopyId(id, user)
+      }
+
+      // Comments: only people who may comment learn anything about them (count, author line)
+      if (user && await authorizationService.canCommentOnRecipe(user, access)) {
+        recipe.canComment = true
+        recipe.commentCount = await commentModel.count(id)
+        if (!recipe.canEdit) Object.assign(recipe, await recipeModel.findAuthor(id))
       }
 
       res.json({ recipe })
