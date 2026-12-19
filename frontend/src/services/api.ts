@@ -203,7 +203,8 @@ class ApiService {
         // If JSON parsing fails, try to get text response
         try {
           const errorText = await response.text()
-          if (errorText) {
+          // gateway pages (Cloudflare 502 etc.) are HTML: never show markup as an error message
+          if (errorText && !/html/i.test(response.headers.get('content-type') ?? '') && !/^\s*</.test(errorText)) {
             errorMessage = errorText
           }
         } catch (textError) {
@@ -219,7 +220,7 @@ class ApiService {
 
       if (response.status === 429) {
         errorMessage = 'Rate limit exceeded. Please wait a moment and try again.'
-      } else if (response.status === 503) {
+      } else if (response.status === 503 || response.status === 502 || response.status === 504) {
         errorMessage = 'Service temporarily unavailable. Please try again in a few moments.'
       } else if (response.status === 500) {
         const hasMeaningfulMessage = errorMessage &&
@@ -239,7 +240,13 @@ class ApiService {
       return {} as T
     }
 
-    return response.json()
+    try {
+      return await response.json()
+    } catch (e) {
+      // 2xx with a non-JSON body (proxy/captive-portal page): the API did not really answer
+      if (e instanceof SyntaxError) throw new NetworkError('Unexpected non-JSON response', { cause: e })
+      throw e
+    }
   }
 
   // Recipe CRUD operations
@@ -250,7 +257,7 @@ class ApiService {
 
     if (filters.search) params.append('search', filters.search)
     if (filters.sortBy) params.append('sortBy', filters.sortBy)
-    if (filters.tags && filters.tags.length > 0) params.append('tags', filters.tags.join(','))
+    if (filters.tags && filters.tags.length > 0) filters.tags.forEach(t => params.append('tags', t))
     if (filters.limit) params.append('limit', filters.limit.toString())
     if (filters.offset) params.append('offset', filters.offset.toString())
     if (filters.scope) params.append('scope', filters.scope)
