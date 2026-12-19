@@ -16,11 +16,14 @@ export interface RecipeCardProps {
   layout: 'grid' | 'list'
   prioritize?: boolean
   onTagClick?: (tag: string) => void
-  onEdit: (id: string) => void
-  onDelete: (id: string) => void
+  /** Leave out onEdit (and onDelete) to show no actions on recipes you can edit (the feed) */
+  onEdit?: (id: string) => void
+  onDelete?: (id: string) => void
   /** Duplicate (your own recipe) or save (someone else's); leave out when signed out */
   onCopy?: (recipe: Recipe) => void
 }
+
+const noop = () => {}
 
 const hideBrokenImage = (e: React.SyntheticEvent<HTMLImageElement>) => {
   e.currentTarget.style.display = 'none'
@@ -48,17 +51,25 @@ export const RecipeCard = memo(function RecipeCard({
   layout,
   prioritize,
   onTagClick,
-  onEdit,
-  onDelete,
-  onCopy,
+  onEdit: onEditProp,
+  onDelete: onDeleteProp,
+  onCopy: onCopyProp,
 }: RecipeCardProps) {
+  const showActions = !recipe.canEdit || !!onEditProp
+  const onEdit = onEditProp ?? noop
+  const onDelete = onDeleteProp ?? noop
+  const onCopy = showActions ? onCopyProp : undefined
   const { src, imageSizes } = useMemo(() => buildRecipeImageSources(recipe), [recipe])
   const privacy = `${visibilityLabel(recipe.visibility)} recipe`
   const { ref: titleRef, lines: titleLines } = useTitleLines(layout === 'grid')
   const fetchPriority = prioritize ? 'high' : 'auto'
   const copy = onCopy ? () => onCopy(recipe) : undefined
-  const owner = recipe.ownerUsername && (
-    <p className="mt-1.5 truncate text-xs leading-4 text-stone-500 dark:text-stone-400">@{recipe.ownerUsername}</p>
+  // Friends tab: @username; feed: @username · Household
+  const ownerName = recipe.ownerUsername ?? recipe.authorUsername
+  const owner = ownerName && (
+    <p className="mt-1.5 truncate text-xs leading-4 text-stone-500 dark:text-stone-400">
+      @{ownerName}{recipe.authorHouseholdName && ` · ${recipe.authorHouseholdName}`}
+    </p>
   )
 
   const titleLink = (
@@ -100,12 +111,16 @@ export const RecipeCard = memo(function RecipeCard({
             <div className="absolute bottom-2 left-2 z-10">
               <RecipeMeta recipe={recipe} variant="overlay" />
             </div>
-            <div className="absolute top-2 right-2 z-10 hidden sm:block transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 group-focus-within:!opacity-100">
-              <RecipeActions recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={copy} />
-            </div>
-            <div className="absolute top-1.5 right-1.5 z-10 sm:hidden">
-              <RecipeActionsMenu recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={copy} className="!bg-stone-950/60 !text-white ring-1 ring-white/15" />
-            </div>
+            {showActions && (
+              <>
+                <div className="absolute top-2 right-2 z-10 hidden sm:block transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 group-focus-within:!opacity-100">
+                  <RecipeActions recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={copy} />
+                </div>
+                <div className="absolute top-1.5 right-1.5 z-10 sm:hidden">
+                  <RecipeActionsMenu recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={copy} className="!bg-stone-950/60 !text-white ring-1 ring-white/15" />
+                </div>
+              </>
+            )}
           </div>
           <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5 sm:px-4 sm:pb-3.5 sm:pt-3">
             {/* Title + description fill a fixed 2+3 line block: a 1-line title lends its spare line to the description, so tags align across a row. */}
@@ -155,12 +170,16 @@ export const RecipeCard = memo(function RecipeCard({
             {owner}
             <TagList tags={recipe.tags || []} maxDisplay={4} maxDisplayMobile={1} onTagClick={onTagClick} className="mt-1.5" />
           </div>
-          <div className="relative z-10 hidden sm:block">
-            <RecipeActions recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={copy} />
-          </div>
-          <div className="sm:hidden">
-            <RecipeActionsMenu recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={copy} />
-          </div>
+          {showActions && (
+            <>
+              <div className="relative z-10 hidden sm:block">
+                <RecipeActions recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={copy} />
+              </div>
+              <div className="sm:hidden">
+                <RecipeActionsMenu recipe={recipe} onEdit={onEdit} onDelete={onDelete} onCopy={copy} />
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

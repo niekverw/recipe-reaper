@@ -70,11 +70,11 @@ function FriendLinkPage() {
       }
     }
     await queryClient.invalidateQueries({ queryKey: queryKeys.friends })
-    navigate('/social', { replace: true })
+    navigate('/social?tab=friends', { replace: true })
   }
 
   const signIn = () => {
-    savePendingFriendLink({ code, returnTo: '/social' })
+    savePendingFriendLink({ code, returnTo: '/social?tab=friends' })
     navigate('/login')
   }
 
@@ -85,14 +85,14 @@ function FriendLinkPage() {
     body = (
       <>
         <AlertBanner variant="info" description="This is your own friend link. Share it with people you want to be friends with." className="mb-4 text-left" />
-        <Link to="/social" className={buttonClass({ variant: 'primary', size: 'lg', fullWidth: true })}>Go to friends</Link>
+        <Link to="/social?tab=friends" className={buttonClass({ variant: 'primary', size: 'lg', fullWidth: true })}>Go to friends</Link>
       </>
     )
   } else if (relationship === 'friends') {
     body = (
       <>
         <p className="mb-4 text-stone-600 dark:text-stone-400">You're already friends.</p>
-        <Link to="/social" className={buttonClass({ variant: 'primary', size: 'lg', fullWidth: true })}>Go to friends</Link>
+        <Link to="/social?tab=friends" className={buttonClass({ variant: 'primary', size: 'lg', fullWidth: true })}>Go to friends</Link>
       </>
     )
   } else {

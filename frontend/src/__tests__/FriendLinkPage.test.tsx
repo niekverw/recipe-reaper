@@ -56,7 +56,7 @@ describe('FriendLinkPage', () => {
     expect(sessionStorage.length).toBe(0)
     await userEvent.click(screen.getByRole('button', { name: 'Sign up or sign in to be friends' }))
     expect(await screen.findByTestId('where')).toHaveTextContent('/login')
-    expect(takePendingFriendLink()).toEqual({ code: 'abc123', returnTo: '/social' })
+    expect(takePendingFriendLink()).toEqual({ code: 'abc123', returnTo: '/social?tab=friends' })
     expect(connectMock).not.toHaveBeenCalled()
   })
 

@@ -59,7 +59,7 @@ describe('FriendPage', () => {
     expect(screen.getByText('@ann, @bob')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Lasagna' })).toHaveAttribute('href', '/recipe/r1')
     expect(recipesMock).toHaveBeenCalledWith('h2', 24, 0)
-    expect(screen.getByRole('link', { name: 'Friends' })).toHaveAttribute('href', '/social')
+    expect(screen.getByRole('link', { name: 'Friends' })).toHaveAttribute('href', '/social?tab=friends')
   })
 
   it('shows a message when they have no recipes', async () => {

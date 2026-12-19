@@ -71,11 +71,23 @@ export interface Recipe {
   authorHouseholdName?: string
   /** Friends tab tiles: @username of the owner */
   ownerUsername?: string
+  /** Feed items: why the recipe is in the feed, and its latest two comments (oldest first); commentCount is the total */
+  lastActivityAt?: string
+  lastActivityType?: 'recipe' | 'comment'
+  lastActivityUsername?: string
+  latestComments?: FeedComment[]
   /** Secret for "anyone with the link" share URLs of Private recipes; only sent to editors */
   shareToken?: string
   createdAt: string
   updatedAt: string
   canEdit?: boolean
+}
+
+export interface FeedComment {
+  id: string
+  username: string
+  body: string
+  createdAt: string
 }
 
 export interface RecipeComment {
@@ -120,7 +132,7 @@ export interface UpdateRecipeData extends Partial<CreateRecipeData> {}
 export type RecipeSortBy = 'name' | 'time' | 'servings' | 'recent'
 
 /** Recipes page tabs: my = own household, friends = friends' shared recipes, public = public recipes of others; all = both own and public */
-export type RecipeScope = 'my' | 'friends' | 'public' | 'all'
+export type RecipeScope = 'my' | 'friends' | 'public' | 'feed' | 'all'
 
 export interface RecipeFilters {
   search?: string

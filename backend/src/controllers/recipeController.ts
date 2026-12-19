@@ -76,7 +76,7 @@ export function classifyScrapeFailure(message: string): ScrapeFailureCode | unde
   return undefined
 }
 
-const SCOPES = ['my', 'friends', 'public', 'all'] as const
+const SCOPES = ['my', 'friends', 'public', 'feed', 'all'] as const
 const parseScope = (raw: unknown, fallback: (typeof SCOPES)[number]) =>
   SCOPES.find(s => s === raw) ?? fallback
 
@@ -105,6 +105,12 @@ export const recipeController = {
         userId: user?.id,
         householdId: user?.householdId,
         scope: scope
+      }
+
+      if (scope === 'feed') {
+        if (!user) throw createError('Authentication required', 401)
+        res.json(await recipeModel.findFeedPage(filters))
+        return
       }
 
       const summary = req.query.fields === 'summary'

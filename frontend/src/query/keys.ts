@@ -13,6 +13,8 @@ export interface RecipeListKeyParams {
 export const queryKeys = {
   recipes: ['recipes'] as const,
   recipeList: (params: RecipeListKeyParams) => ['recipes', 'list', params] as const,
+  // Under `recipes`, so anything that refreshes recipes refreshes the feed too
+  feed: ['recipes', 'feed'] as const,
   friends: ['friends'] as const,
   friendsList: ['friends', 'list'] as const,
   friendCode: ['friends', 'code'] as const,

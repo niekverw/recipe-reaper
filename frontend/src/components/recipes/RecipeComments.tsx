@@ -96,6 +96,7 @@ function CommentsBody({ recipeId, onCountChange }: { recipeId: string; onCountCh
     try {
       const comment = await apiService.addComment(recipeId, body)
       queryClient.setQueryData<RecipeComment[]>(key, old => [...(old ?? []), comment])
+      void queryClient.invalidateQueries({ queryKey: queryKeys.feed })
       setText('')
     } catch (err) {
       // The typed text stays so it can be sent again
@@ -112,6 +113,7 @@ function CommentsBody({ recipeId, onCountChange }: { recipeId: string; onCountCh
     try {
       await apiService.deleteComment(id)
       queryClient.setQueryData<RecipeComment[]>(key, old => old?.filter(c => c.id !== id))
+      void queryClient.invalidateQueries({ queryKey: queryKeys.feed })
     } catch (err) {
       setPostError(err instanceof Error ? err.message : 'Could not delete the comment')
     } finally {

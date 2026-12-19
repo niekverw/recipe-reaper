@@ -43,9 +43,14 @@ export interface Recipe {
   savedRecipeId?: string // detail view of someone else's recipe: the caller's household's saved copy, if any
   canComment?: boolean // detail view: only present (true) for viewers who may see and write comments
   commentCount?: number // detail view: only with canComment
-  authorUsername?: string // detail view, with canComment on a recipe of another household: "by @username · Household"
+  authorUsername?: string // detail view (with canComment) and feed items: "by @username · Household"
   authorHouseholdName?: string
   ownerUsername?: string // friends-scope list tiles only
+  // Feed items only (with authorUsername, authorHouseholdName and commentCount)
+  lastActivityAt?: string
+  lastActivityType?: 'recipe' | 'comment'
+  lastActivityUsername?: string
+  latestComments?: { id: string; username: string; body: string; createdAt: string }[]
   shareToken?: string // secret for share links of non-public recipes; only sent to editors
   createdAt: string
   updatedAt: string
@@ -123,5 +128,5 @@ export interface RecipeFilters {
   // Only the shareable recipes (visibility 'friends' or 'public') of this (friend) household; replaces scope
   friendHouseholdId?: string
   // Recipe context
-  scope?: 'my' | 'friends' | 'public' | 'all'  // 'my' = user's accessible recipes, 'friends' = friends' shared recipes, 'public' = public from others, 'all' = everything user can see
+  scope?: 'my' | 'friends' | 'public' | 'feed' | 'all'  // 'my' = user's accessible recipes, 'friends' = friends' shared recipes, 'public' = public from others, 'all' = everything user can see
 }

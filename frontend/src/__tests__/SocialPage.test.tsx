@@ -22,7 +22,8 @@ vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ isDark: false, t
 
 const empty = { friends: [], incoming: [], outgoing: [] }
 
-function renderSocial(path = '/social') {
+// The Friends tab unless a path is given (the page itself opens on the Feed)
+function renderSocial(path = '/social?tab=friends') {
   return renderWithProviders(
     <MemoryRouter initialEntries={[path]}>
       <Navigation />
@@ -55,13 +56,6 @@ describe('SocialPage / Friends tab', () => {
       expect(screen.queryByRole('heading', { name: hidden })).not.toBeInTheDocument()
     }
     expect(screen.queryByText(/Sent requests/)).not.toBeInTheDocument()
-    // no tab bar while there is only one tab
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
-  })
-
-  it('ignores an unknown ?tab= and still shows friends', async () => {
-    renderSocial('/social?tab=feed')
-    expect(await screen.findByRole('heading', { name: 'Add friends' })).toBeInTheDocument()
   })
 
   it('lists friends linking to their page, and requests in a collapsed section', async () => {

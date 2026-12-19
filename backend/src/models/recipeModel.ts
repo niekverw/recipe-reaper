@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto'
 import { normalizeStoredChefNotes } from '../utils/chefNotes'
 import { PostgreSQLDatabase } from './database-pg'
+import { commentModel } from './commentModel'
 import { Recipe, CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, IngredientCategory, Visibility } from '../types/recipe'
 import { ingredientParser } from '../utils/ingredientParser'
 import { IngredientCategoryParser } from '../utils/ingredientCategoryParser'
@@ -37,6 +38,10 @@ interface RecipeRow {
   copied_from_username?: string | null  // joined in findById
   owner_username?: string | null  // friends-scope summaries only
   saved_recipe_id?: string | null  // summaries for a signed-in viewer
+  author_username?: string | null  // feed summaries only, with the next three
+  author_household_name?: string | null
+  last_activity_at?: Date | string
+  last_activity_kind?: 'recipe' | 'comment'
   share_token?: string | null
   created_at: string
   updated_at: string
@@ -47,6 +52,12 @@ interface RecipeRow {
 // recipes.household_id is never used (it goes stale when the owner leaves); only an ownerless recipe falls back to it.
 const memberOfHouseholdSql = (param: string) =>
   `(recipes.user_id IN (SELECT id FROM users WHERE household_id = ${param}) OR (recipes.user_id IS NULL AND recipes.household_id = ${param}))`
+
+// SQL: true when the recipe's owner is a current member of a household that is an accepted friend of the one in `param`
+const friendOwnerSql = (param: string) => `recipes.user_id IN (
+  SELECT id FROM users WHERE household_id IN (
+    SELECT CASE WHEN household_a = ${param} THEN household_b ELSE household_a END FROM household_friendships
+    WHERE status = 'accepted' AND (household_a = ${param} OR household_b = ${param})))`
 
 const SAVED_COPY_SQL = `SELECT id FROM recipes WHERE copied_from = $1
     AND user_id IN (SELECT id FROM users WHERE id = $2 OR household_id = $3::text)
@@ -131,6 +142,10 @@ function rowToSummary(row: RecipeRow, currentUserId?: string, currentHouseholdId
     userId: row.user_id || undefined,
     householdId: row.household_id || undefined,
     ownerUsername: row.owner_username || undefined,
+    authorUsername: row.author_username || undefined,
+    authorHouseholdName: row.author_household_name || undefined,
+    lastActivityAt: row.last_activity_at ? new Date(row.last_activity_at).toISOString() : undefined,
+    lastActivityType: row.last_activity_kind,
     savedRecipeId: (!computeCanEdit(row, currentUserId, currentHouseholdId) && row.saved_recipe_id) || undefined,
     prepTimeMinutes: row.prep_time_minutes,
     cookTimeMinutes: row.cook_time_minutes || undefined,
@@ -193,12 +208,20 @@ export const recipeModel = {
     } else if (scope === 'friends') {
       // Shared by accepted friend households (the owner's current household). No household or no friends: nothing.
       if (filters.userId && filters.householdId) {
-        sql += ` AND recipes.visibility IN ('friends', 'public') AND recipes.user_id IN (
-          SELECT id FROM users WHERE household_id IN (
-            SELECT CASE WHEN household_a = $1 THEN household_b ELSE household_a END FROM household_friendships
-            WHERE status = 'accepted' AND (household_a = $1 OR household_b = $1)))`
+        sql += ` AND recipes.visibility IN ('friends', 'public') AND ${friendOwnerSql('$1')}`
       } else {
         sql += ' AND FALSE'
+      }
+    } else if (scope === 'feed') {
+      // Friends and Public recipes of the viewer's own household and of accepted friend households (Private never)
+      if (!filters.userId) {
+        sql += ' AND FALSE'
+      } else if (filters.householdId) {
+        sql += ` AND recipes.visibility IN ('friends', 'public') AND (recipes.user_id = $${params.length + 1} OR ${memberOfHouseholdSql('$1')} OR ${friendOwnerSql('$1')})`
+        params.push(filters.userId)
+      } else {
+        sql += ` AND recipes.visibility IN ('friends', 'public') AND recipes.user_id = $${params.length + 1}`
+        params.push(filters.userId)
       }
     } else if (scope === 'public') {
       sql += " AND recipes.visibility = 'public'"
@@ -273,6 +296,14 @@ export const recipeModel = {
     if (summary && filters.scope === 'friends') {
       selectClause += ', (SELECT username FROM users WHERE users.id = recipes.user_id) AS owner_username'
     }
+    // Feed: author, and the time and kind of the latest activity (recipe added or latest comment; edits do not count)
+    const feed = summary && filters.scope === 'feed'
+    if (feed) {
+      selectClause += `, (SELECT username FROM users WHERE users.id = recipes.user_id) AS author_username,
+        (SELECT h.name FROM users u JOIN households h ON h.id = u.household_id WHERE u.id = recipes.user_id) AS author_household_name,
+        GREATEST(recipes.created_at AT TIME ZONE 'UTC', lc.last_comment_at) AS last_activity_at,
+        CASE WHEN lc.last_comment_at > recipes.created_at AT TIME ZONE 'UTC' THEN 'comment' ELSE 'recipe' END AS last_activity_kind`
+    }
     if (summary && filters.userId) {
       // Someone else's recipe: the household's saved copy, so tiles can say "In your recipes"
       const n = pageParams.length
@@ -286,8 +317,12 @@ export const recipeModel = {
     }
 
     const sortKey = filters.sortBy && Object.prototype.hasOwnProperty.call(SORT_ORDER, filters.sortBy) ? filters.sortBy : 'recent'
-    const orderBy = SORT_ORDER[sortKey]
-    let sql = `${selectClause} FROM recipes${where} ORDER BY ${orderBy}`
+    // recipes.id is the tiebreaker, so pages never repeat or skip a recipe
+    const orderBy = feed ? 'last_activity_at DESC, recipes.id' : SORT_ORDER[sortKey]
+    const from = feed
+      ? 'recipes LEFT JOIN LATERAL (SELECT MAX(created_at) AS last_comment_at FROM recipe_comments WHERE recipe_id = recipes.id) lc ON TRUE'
+      : 'recipes'
+    let sql = `${selectClause} FROM ${from}${where} ORDER BY ${orderBy}`
 
     if (filters.limit) {
       sql += ` LIMIT $${pageParams.length + 1}`
@@ -304,6 +339,20 @@ export const recipeModel = {
         ? rowToSummary(row, filters.userId, filters.householdId)
         : rowToRecipe(row, filters.userId, filters.householdId)
     )
+    return { recipes, total }
+  },
+
+  /** The feed page: summaries plus comment count and the latest two comments per recipe (two extra queries, no N+1). */
+  async findFeedPage(filters: RecipeFilters): Promise<{ recipes: Recipe[]; total: number }> {
+    const { recipes, total } = await this.findPage({ ...filters, scope: 'feed' }, true)
+    const ids = recipes.map(r => r.id)
+    const [counts, latest] = await Promise.all([commentModel.countsFor(ids), commentModel.latestFor(ids, 2)])
+    for (const r of recipes) {
+      const comments = latest.get(r.id) ?? []
+      r.commentCount = counts.get(r.id) ?? 0
+      r.latestComments = comments.map(({ id, username, body, createdAt }) => ({ id, username, body, createdAt }))
+      r.lastActivityUsername = r.lastActivityType === 'comment' ? comments[comments.length - 1]?.username : r.authorUsername
+    }
     return { recipes, total }
   },
 

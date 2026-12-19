@@ -62,7 +62,7 @@ export function RecipesEmptyState({ scope, canAdd, hasFriends, filtersActive, on
               Add recipe
             </Link>
           ) : canAdd && scope === 'friends' && !hasFriends ? (
-            <Link to="/social" className={primary}>
+            <Link to="/social?tab=friends" className={primary}>
               Find friends
             </Link>
           ) : null}

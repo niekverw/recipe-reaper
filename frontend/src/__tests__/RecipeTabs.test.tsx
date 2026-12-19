@@ -141,7 +141,7 @@ describe('recipe tab empty states', () => {
   it('Friends: without friends it points to Find friends; with friends it says nothing is shared yet', () => {
     const { unmount } = renderAt('/?scope=friends')
     expect(screen.getByText('Add friends to see their recipes here.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Find friends' })).toHaveAttribute('href', '/social')
+    expect(screen.getByRole('link', { name: 'Find friends' })).toHaveAttribute('href', '/social?tab=friends')
     unmount()
     s.friends = [{ id: 'h2' }]
     renderAt('/?scope=friends')

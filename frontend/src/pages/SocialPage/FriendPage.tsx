@@ -103,7 +103,7 @@ function FriendPage() {
 
   const backLink = (
     <Link
-      to="/social"
+      to="/social?tab=friends"
       className="-ml-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-50"
     >
       <ArrowLeftIcon className="size-4" aria-hidden="true" />
@@ -149,7 +149,7 @@ function FriendPage() {
         queryClient.removeQueries({ queryKey: queryKeys.friendRecipes(householdId) })
         await queryClient.invalidateQueries({ queryKey: queryKeys.friends })
         toast({ variant: 'success', message: `Removed ${info.name}` })
-        navigate('/social', { replace: true })
+        navigate('/social?tab=friends', { replace: true })
       } catch (err) {
         toast({ variant: 'error', message: err instanceof Error ? err.message : "Couldn't remove this friend" })
       }
