@@ -44,7 +44,7 @@ function Detail() {
   const navigate = useNavigate()
   return (
     <>
-      <RecipeComments recipeId="r1" canComment commentCount={0} onCountChange={() => {}} offline={false} />
+      <RecipeComments recipeId="r1" canComment commentCount={0} own visibility="friends" onCountChange={() => {}} offline={false} />
       <button onClick={() => navigate(-1)}>back</button>
     </>
   )

@@ -2,8 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChatBubbleLeftIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline'
-import { apiService, type RecipeComment } from '../../services/api'
-import { useFriends } from '../../hooks/useFriends'
+import { apiService, type RecipeComment, type Visibility } from '../../services/api'
 import { queryKeys } from '../../query/keys'
 import { formatRelativeTime } from '../../offline/relativeTime'
 import { Button, IconButton, buttonClass } from '../ui/Button'
@@ -13,7 +12,16 @@ import { FIELD, FIELD_AREA } from '../ui/fieldStyles'
 const MAX_LENGTH = 1000
 
 /** The comment list and the text box. Mounted only while the dialog is open. */
-function CommentsBody({ recipeId, onCountChange }: { recipeId: string; onCountChange: (count: number) => void }) {
+/**
+ * Who can read the comments (backend canCommentOnRecipe): the recipe's household and that household's friends,
+ * and only while the recipe itself is visible to them. A Household recipe is therefore household-only.
+ */
+export function commentAudienceText(own: boolean, visibility: Visibility): string {
+  if (!own) return "Only this recipe's household and its friends can see this"
+  return visibility === 'household' ? 'Only your household can see this' : 'Your household and friends can see this'
+}
+
+function CommentsBody({ recipeId, audience, onCountChange }: { recipeId: string; audience: string; onCountChange: (count: number) => void }) {
   const queryClient = useQueryClient()
   const key = queryKeys.comments(recipeId)
   const query = useQuery({ queryKey: key, queryFn: () => apiService.getComments(recipeId), gcTime: 0 })
@@ -76,7 +84,7 @@ function CommentsBody({ recipeId, onCountChange }: { recipeId: string; onCountCh
             <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>Try again</Button>
           </div>
         ) : comments!.length === 0 ? (
-          <p className="text-sm text-stone-500 dark:text-stone-400">No comments yet.</p>
+          <p className="text-sm text-stone-500 dark:text-stone-400">No comments or notes yet.</p>
         ) : (
           <ul className="space-y-4">
             {comments!.map(c => (
@@ -98,6 +106,7 @@ function CommentsBody({ recipeId, onCountChange }: { recipeId: string; onCountCh
       </div>
 
       <form onSubmit={submit} className="mt-4 shrink-0 space-y-2">
+        <p className="text-sm text-stone-500 dark:text-stone-400">{audience}</p>
         <label htmlFor="comment-text" className="sr-only">Write a comment</label>
         <textarea
           id="comment-text"
@@ -105,7 +114,7 @@ function CommentsBody({ recipeId, onCountChange }: { recipeId: string; onCountCh
           onChange={(e) => setText(e.target.value)}
           rows={2}
           maxLength={MAX_LENGTH}
-          placeholder="Write a comment"
+          placeholder="Write a comment or note"
           className={`${FIELD} ${FIELD_AREA} resize-none`}
         />
         {postError && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{postError}</p>}
@@ -122,6 +131,9 @@ interface RecipeCommentsProps {
   /** The server says this viewer may read and write comments */
   canComment: boolean
   commentCount: number
+  /** The recipe belongs to the viewer's household */
+  own: boolean
+  visibility: Visibility
   onCountChange: (count: number) => void
   offline: boolean
 }
@@ -129,18 +141,16 @@ interface RecipeCommentsProps {
 /**
  * Comments on the recipe detail page: an icon button for the toolbar (with the count when there are comments)
  * and the modal it opens. `/recipe/:id#comments` opens the modal at once.
- * The icon is hidden for people who may not comment, and when your household has no friends and there is
- * nothing to read yet.
+ * The icon is hidden for people who may not comment (and offline); on your household's recipes it is always
+ * there, so comments can serve as notes.
  */
-export function RecipeComments({ recipeId, canComment, commentCount, onCountChange, offline }: RecipeCommentsProps) {
+export function RecipeComments({ recipeId, canComment, commentCount, own, visibility, onCountChange, offline }: RecipeCommentsProps) {
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const { pathname, search, hash } = useLocation()
   const navigate = useNavigate()
-  // Only needed to decide whether to show an icon for a recipe without comments
-  const friends = useFriends(canComment && commentCount === 0)
-  const visible = canComment && !offline && (commentCount > 0 || (friends.data?.friends.length ?? 0) > 0)
+  const visible = canComment && !offline
 
   useEffect(() => {
     if (canComment && hash === '#comments') setOpen(true)
@@ -196,7 +206,7 @@ export function RecipeComments({ recipeId, canComment, commentCount, onCountChan
               <h2 id="comments-dialog-title" className="text-heading">Comments</h2>
               <IconButton icon={XMarkIcon} label="Close comments" onClick={close} />
             </div>
-            <CommentsBody recipeId={recipeId} onCountChange={onCountChange} />
+            <CommentsBody recipeId={recipeId} audience={commentAudienceText(own, visibility)} onCountChange={onCountChange} />
           </div>
         )}
       </dialog>

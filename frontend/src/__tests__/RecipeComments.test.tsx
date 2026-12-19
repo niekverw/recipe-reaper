@@ -6,14 +6,13 @@ import { vi, beforeEach, describe, it, expect } from 'vitest'
 import { renderWithProviders } from '../test/renderWithProviders'
 import { RecipeComments } from '../components/recipes/RecipeComments'
 import RecipeDetailPage from '../pages/RecipeDetailPage'
-import type { Recipe, RecipeComment } from '../services/api'
+import type { Recipe, RecipeComment, Visibility } from '../services/api'
 
-const { getRecipe, getComments, addComment, deleteComment, friends } = vi.hoisted(() => ({
+const { getRecipe, getComments, addComment, deleteComment } = vi.hoisted(() => ({
   getRecipe: vi.fn(),
   getComments: vi.fn(),
   addComment: vi.fn(),
-  deleteComment: vi.fn(),
-  friends: { list: [] as unknown[] }
+  deleteComment: vi.fn()
 }))
 
 vi.mock('../services/api', () => ({
@@ -25,9 +24,6 @@ vi.mock('../services/api', () => ({
 }))
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1' }, household: { id: 'h1' }, isLoading: false })
-}))
-vi.mock('../hooks/useFriends', () => ({
-  useFriends: () => ({ data: { friends: friends.list, incoming: [], outgoing: [] } })
 }))
 
 const comment = (over: Partial<RecipeComment> = {}): RecipeComment => ({
@@ -46,12 +42,12 @@ function Where() {
 }
 
 /** The comments button inside the same sort of toolbar as the detail page, with a count kept like the page does */
-function Harness({ canComment = true, count = 0, offline = false }: { canComment?: boolean; count?: number; offline?: boolean }) {
+function Harness({ canComment = true, count = 0, offline = false, own = true, visibility = 'friends' }: { canComment?: boolean; count?: number; offline?: boolean; own?: boolean; visibility?: Visibility }) {
   const [n, setN] = useState(count)
   const navigate = useNavigate()
   return (
     <>
-      <RecipeComments recipeId="r1" canComment={canComment} commentCount={n} onCountChange={setN} offline={offline} />
+      <RecipeComments recipeId="r1" canComment={canComment} commentCount={n} own={own} visibility={visibility} onCountChange={setN} offline={offline} />
       <button onClick={() => navigate(-1)}>back</button>
       <Where />
     </>
@@ -71,7 +67,6 @@ const renderAt = (entry: string, props: Parameters<typeof Harness>[0] = {}) =>
 describe('comments icon visibility', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    friends.list = [{ id: 'f1' }]
     getComments.mockResolvedValue([])
   })
 
@@ -81,22 +76,15 @@ describe('comments icon visibility', () => {
     expect(button).toHaveTextContent('3')
   })
 
-  it('shows without a count when there are none but the household has a friend', () => {
+  it('shows without a count on an own household recipe with no comments (and no friends needed)', () => {
     renderAt('/recipe/r1')
     const button = screen.getByRole('button', { name: 'Comments' })
     expect(button).not.toHaveTextContent(/\d/)
   })
 
-  it('is hidden when the household has no friends and there are no comments', () => {
-    friends.list = []
-    renderAt('/recipe/r1')
-    expect(screen.queryByRole('button', { name: /^Comments/ })).not.toBeInTheDocument()
-  })
-
-  it('still shows without friends when there are comments (an unfriended household can read them)', () => {
-    friends.list = []
-    renderAt('/recipe/r1', { count: 1 })
-    expect(screen.getByRole('button', { name: 'Comments (1)' })).toBeInTheDocument()
+  it("shows without a count on a friend's recipe with no comments", () => {
+    renderAt('/recipe/r1', { own: false })
+    expect(screen.getByRole('button', { name: 'Comments' })).toBeInTheDocument()
   })
 
   it('is hidden for people who may not comment, even with friends and comments', () => {
@@ -104,7 +92,12 @@ describe('comments icon visibility', () => {
     expect(screen.queryByRole('button', { name: /^Comments/ })).not.toBeInTheDocument()
   })
 
-  it('is hidden offline', () => {
+  it('is hidden offline, also on an own household recipe without comments', () => {
+    renderAt('/recipe/r1', { offline: true })
+    expect(screen.queryByRole('button', { name: /^Comments/ })).not.toBeInTheDocument()
+  })
+
+  it('is hidden offline with comments', () => {
     renderAt('/recipe/r1', { count: 2, offline: true })
     expect(screen.queryByRole('button', { name: /^Comments/ })).not.toBeInTheDocument()
   })
@@ -113,7 +106,6 @@ describe('comments icon visibility', () => {
 describe('comments modal', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    friends.list = [{ id: 'f1' }]
     getComments.mockResolvedValue([])
   })
 
@@ -140,9 +132,28 @@ describe('comments modal', () => {
     expect(getComments).toHaveBeenCalledWith('r1')
   })
 
+  it.each([
+    ['Household recipe of your own household', { own: true, visibility: 'household' as Visibility }, 'Only your household can see this'],
+    ['Friends recipe of your own household', { own: true, visibility: 'friends' as Visibility }, 'Your household and friends can see this'],
+    ['Public recipe of your own household', { own: true, visibility: 'public' as Visibility }, 'Your household and friends can see this'],
+    ["a friend's Friends recipe", { own: false, visibility: 'friends' as Visibility }, "Only this recipe's household and its friends can see this"],
+    ["a friend's Public recipe", { own: false, visibility: 'public' as Visibility }, "Only this recipe's household and its friends can see this"]
+  ])('says who can see the comments: %s', async (_name, props, text) => {
+    const dialog = await openModal(props)
+    expect(within(dialog).getByText(text)).toBeInTheDocument()
+    // Only one such line
+    expect(within(dialog).getAllByText(/can see this/)).toHaveLength(1)
+  })
+
+  it('has a placeholder and empty state that fit notes too', async () => {
+    const dialog = await openModal()
+    expect(await within(dialog).findByText('No comments or notes yet.')).toBeInTheDocument()
+    expect(within(dialog).getByPlaceholderText('Write a comment or note')).toBeInTheDocument()
+  })
+
   it('shows an empty state', async () => {
     const dialog = await openModal()
-    expect(await within(dialog).findByText('No comments yet.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('No comments or notes yet.')).toBeInTheDocument()
   })
 
   it('shows a load error with a way to try again', async () => {
@@ -163,7 +174,7 @@ describe('comments modal', () => {
   it('posts a comment, adds it to the list, clears the box and updates the count', async () => {
     addComment.mockResolvedValue(comment({ id: 'new', username: 'me', body: 'Yum', canDelete: true }))
     const dialog = await openModal()
-    await within(dialog).findByText('No comments yet.')
+    await within(dialog).findByText('No comments or notes yet.')
     await userEvent.type(within(dialog).getByLabelText('Write a comment'), '  Yum  ')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Post' }))
     expect(addComment).toHaveBeenCalledWith('r1', 'Yum')
@@ -175,7 +186,7 @@ describe('comments modal', () => {
   it('keeps the typed text when posting fails, and says why', async () => {
     addComment.mockRejectedValue(new Error('A comment must be between 1 and 1000 characters'))
     const dialog = await openModal()
-    await within(dialog).findByText('No comments yet.')
+    await within(dialog).findByText('No comments or notes yet.')
     await userEvent.type(within(dialog).getByLabelText('Write a comment'), 'my words')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Post' }))
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('between 1 and 1000')
@@ -187,7 +198,7 @@ describe('comments modal', () => {
     let resolve!: (c: RecipeComment) => void
     addComment.mockReturnValue(new Promise<RecipeComment>(r => { resolve = r }))
     const dialog = await openModal()
-    await within(dialog).findByText('No comments yet.')
+    await within(dialog).findByText('No comments or notes yet.')
     await userEvent.type(within(dialog).getByLabelText('Write a comment'), 'once')
     const form = within(dialog).getByLabelText('Write a comment').closest('form')!
     fireEvent.submit(form)
@@ -200,7 +211,7 @@ describe('comments modal', () => {
 
   it('does not post an empty or blank comment', async () => {
     const dialog = await openModal()
-    await within(dialog).findByText('No comments yet.')
+    await within(dialog).findByText('No comments or notes yet.')
     expect(within(dialog).getByRole('button', { name: 'Post' })).toBeDisabled()
     await userEvent.type(within(dialog).getByLabelText('Write a comment'), '   ')
     fireEvent.submit(within(dialog).getByLabelText('Write a comment').closest('form')!)
@@ -259,7 +270,6 @@ describe('comments modal', () => {
 describe('opening through #comments', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    friends.list = []
     getComments.mockResolvedValue([comment({ body: 'from the feed' })])
   })
 
@@ -291,7 +301,6 @@ describe('opening through #comments', () => {
 describe('recipe detail page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    friends.list = [{ id: 'f1' }]
     getComments.mockResolvedValue([])
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   })

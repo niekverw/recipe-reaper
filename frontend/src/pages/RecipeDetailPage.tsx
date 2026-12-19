@@ -256,6 +256,8 @@ function RecipeDetailPage() {
   // Read by the loader without making it refetch when we add ?s= to the address bar ourselves
   const shareTokenRef = useRef(shareToken)
   shareTokenRef.current = shareToken
+  const currentIdRef = useRef(id)
+  currentIdRef.current = id
   const friendCodeRef = useRef(friendCode)
   friendCodeRef.current = friendCode
   const navigate = useNavigate()
@@ -284,7 +286,9 @@ function RecipeDetailPage() {
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set())
   const [showScaleMenu, setShowScaleMenu] = useState(false)
   const [showImageModal, setShowImageModal] = useState(false)
-  const [isEnhancing, setIsEnhancing] = useState(false)
+  // The recipe a chef's-notes request is running for; the "Enhancing..." state belongs to that recipe only
+  const [enhancingId, setEnhancingId] = useState<string | null>(null)
+  const isEnhancing = enhancingId !== null && enhancingId === recipe?.id
   const enhanceElapsed = useElapsedSeconds(isEnhancing)
   const [enhancementError, setEnhancementError] = useState<string | null>(null)
   const [showTagInput, setShowTagInput] = useState(false)
@@ -564,16 +568,17 @@ function RecipeDetailPage() {
   const handleEnhanceRecipe = async () => {
     if (!recipe) return
 
+    const startedFor = recipe.id
     try {
-      setIsEnhancing(true)
+      setEnhancingId(startedFor)
       setEnhancementError(null)
-      const response = await apiService.enhanceRecipe(recipe.id, Boolean(recipe.aiEnhancedNotes))
+      const response = await apiService.enhanceRecipe(startedFor, Boolean(recipe.aiEnhancedNotes))
       setRecipe(prev => mergeUpdated(prev, response.recipe))
     } catch (err) {
-      setEnhancementError(err instanceof Error ? err.message : 'Failed to enhance recipe')
+      if (currentIdRef.current === startedFor) setEnhancementError(err instanceof Error ? err.message : 'Failed to enhance recipe')
       console.error('Failed to enhance recipe:', err)
     } finally {
-      setIsEnhancing(false)
+      setEnhancingId(cur => (cur === startedFor ? null : cur))
     }
   }
 
@@ -818,6 +823,8 @@ function RecipeDetailPage() {
             recipeId={recipe.id}
             canComment={Boolean(recipe.canComment)}
             commentCount={recipe.commentCount ?? 0}
+            own={Boolean(recipe.canEdit)}
+            visibility={recipe.visibility}
             onCountChange={setCommentCount}
             offline={offline}
           />
