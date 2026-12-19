@@ -28,10 +28,12 @@ export class AiRateLimitError extends Error {
 
 /** True for quota / rate-limit failures (the new SDK throws ApiError with .status; message is the JSON body). */
 export function isRateLimitError(error: Error): boolean {
-  const status = (error as { status?: number }).status
+  const e = error as { status?: number | string; code?: number | string }
   return (
-    status === 429 ||
-    error.message.includes('429') ||
+    e.status === 429 ||
+    e.status === 'RESOURCE_EXHAUSTED' ||
+    e.code === 429 ||
+    e.code === 'RESOURCE_EXHAUSTED' ||
     /quota|rate limit/i.test(error.message) ||
     error.message.includes('RESOURCE_EXHAUSTED')
   )

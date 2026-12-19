@@ -66,6 +66,11 @@ describe('geminiService', () => {
     await expect(geminiService.parseRecipeFromImage(Buffer.from('i'))).rejects.toThrow(AiRateLimitError)
   })
 
+  it('does not treat an unrelated "429" in the message as a rate limit', async () => {
+    mockGenerateContent.mockRejectedValue(new Error('Parse failed at offset 14290429'))
+    await expect(geminiService.parseRecipeText('x')).rejects.not.toThrow(AiRateLimitError)
+  })
+
   it('maps API key errors', async () => {
     mockGenerateContent.mockRejectedValue(new Error('API key not valid'))
     await expect(geminiService.parseRecipeText('x')).rejects.toThrow('AI service configuration error')
