@@ -71,11 +71,11 @@ function App() {
     <QueryClientProvider client={queryClient}>
     <ThemeProvider>
       <OfflineProvider>
-        <AuthProvider>
-          <GoogleAnalytics />
-          <Router>
-            <ToastProvider>
-            <ConfirmProvider>
+        <Router>
+          <ToastProvider>
+          <ConfirmProvider>
+          <AuthProvider>
+            <GoogleAnalytics />
             <ScrollToTop />
             <PageTracker />
             <div className="min-h-screen bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors duration-200">
@@ -102,10 +102,10 @@ function App() {
               <PWAInstallPrompt />
             </div>
             {import.meta.env.DEV && <PerformanceDashboard />}
-            </ConfirmProvider>
-            </ToastProvider>
-          </Router>
-        </AuthProvider>
+          </AuthProvider>
+          </ConfirmProvider>
+          </ToastProvider>
+        </Router>
       </OfflineProvider>
     </ThemeProvider>
     </QueryClientProvider>
