@@ -24,6 +24,7 @@ interface RecipeRow {
   source_url: string | null
   is_public: boolean
   ai_enhanced_notes: string | null
+  ai_notes_stale?: boolean | null
   tags: string | null
   user_id: string | null
   household_id: string | null
@@ -31,6 +32,8 @@ interface RecipeRow {
   original_text_input: string | null
   import_additional_context: string | null
   language: string | null
+  copied_from?: string | null
+  copied_from_name?: string | null  // joined in findById
   created_at: string
   updated_at: string
   is_household_member?: boolean  // Computed field to check if creator is in user's household
@@ -74,6 +77,7 @@ function rowToRecipe(row: RecipeRow, currentUserId?: string, currentHouseholdId?
     sourceUrl: row.source_url || undefined,
     isPublic: row.is_public === true,
     aiEnhancedNotes: row.ai_enhanced_notes ? normalizeStoredChefNotes(row.ai_enhanced_notes) : undefined,
+    aiNotesStale: row.ai_notes_stale === true,
     tags: parsedTags,
     userId: row.user_id || undefined,
     householdId: row.household_id || undefined,
@@ -81,6 +85,8 @@ function rowToRecipe(row: RecipeRow, currentUserId?: string, currentHouseholdId?
     originalTextInput: row.original_text_input || undefined,
     importAdditionalContext: row.import_additional_context || undefined,
     language: row.language || undefined,
+    copiedFrom: row.copied_from || undefined,
+    copiedFromName: row.copied_from_name || undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     canEdit
@@ -267,7 +273,7 @@ export const recipeModel = {
   async findById(id: string, userId?: string, householdId?: string): Promise<Recipe | null> {
     const db = PostgreSQLDatabase.getInstance()
 
-    let sql = 'SELECT recipes.*'
+    let sql = 'SELECT recipes.*, src.name AS copied_from_name'
     const params: any[] = []
 
     if (householdId) {
@@ -278,7 +284,7 @@ export const recipeModel = {
       params.push(householdId)
     }
 
-    sql += ' FROM recipes WHERE recipes.id = $' + (params.length + 1)
+    sql += ' FROM recipes LEFT JOIN recipes src ON src.id = recipes.copied_from WHERE recipes.id = $' + (params.length + 1)
     params.push(id)
 
     const row = await db.get<RecipeRow>(sql, params)
@@ -468,6 +474,20 @@ export const recipeModel = {
       const normalizedLanguage = data.language ? data.language.trim().toLowerCase() : null
       params.push(normalizedLanguage)
     }
+    if (data.originalScrapedData !== undefined) {
+      updates.push(`original_scraped_data = $${params.length + 1}`)
+      params.push(data.originalScrapedData || null)
+      // A re-import changes the content the chef's notes were based on
+      updates.push(`ai_notes_stale = (ai_enhanced_notes IS NOT NULL)`)
+    }
+    if (data.originalTextInput !== undefined) {
+      updates.push(`original_text_input = $${params.length + 1}`)
+      params.push(data.originalTextInput || null)
+    }
+    if (data.importAdditionalContext !== undefined) {
+      updates.push(`import_additional_context = $${params.length + 1}`)
+      params.push(data.importAdditionalContext || null)
+    }
 
     updates.push(`updated_at = $${params.length + 1}`)
     params.push(now)
@@ -489,7 +509,7 @@ export const recipeModel = {
     const now = new Date().toISOString()
 
     await db.run(
-      'UPDATE recipes SET ai_enhanced_notes = $1, updated_at = $2 WHERE id = $3',
+      'UPDATE recipes SET ai_enhanced_notes = $1, ai_notes_stale = false, updated_at = $2 WHERE id = $3',
       [enhancedNotes, now, id]
     )
 
@@ -543,15 +563,15 @@ export const recipeModel = {
     return ingredientParser.estimateServingsFromIngredients(ingredients)
   },
 
-  async copyRecipe(sourceId: string, userId: string, householdId?: string): Promise<Recipe> {
+  async copyRecipe(sourceId: string, userId: string, householdId?: string, name?: string): Promise<Recipe> {
     const sourceRecipe = await this.findById(sourceId)
     if (!sourceRecipe) {
       throw new Error('Source recipe not found')
     }
 
-    // Create copy data
+    // Image files are shared with the source (same URLs); they are never deleted on recipe delete
     const copyData: CreateRecipeRequest = {
-      name: sourceRecipe.name,
+      name: name ?? sourceRecipe.name,
       description: sourceRecipe.description,
       prepTimeMinutes: sourceRecipe.prepTimeMinutes,
       cookTimeMinutes: sourceRecipe.cookTimeMinutes,
@@ -560,14 +580,24 @@ export const recipeModel = {
       ingredients: sourceRecipe.ingredients,
       instructions: sourceRecipe.instructions,
       image: sourceRecipe.image,
+      imageSizes: sourceRecipe.imageSizes,
+      blurDataUrl: sourceRecipe.blurDataUrl,
       sourceUrl: sourceRecipe.sourceUrl,
       tags: sourceRecipe.tags,
+      language: sourceRecipe.language,
+      originalScrapedData: sourceRecipe.originalScrapedData,
+      originalTextInput: sourceRecipe.originalTextInput,
+      importAdditionalContext: sourceRecipe.importAdditionalContext,
       isPublic: false, // Copies are always private initially
       userId: userId,
       householdId: householdId,
       copiedFrom: sourceId
     }
 
-    return this.create(copyData)
+    const created = await this.create(copyData)
+    if (sourceRecipe.aiEnhancedNotes) {
+      return this.updateAiEnhancedNotes(created.id, sourceRecipe.aiEnhancedNotes)
+    }
+    return created
   }
 }

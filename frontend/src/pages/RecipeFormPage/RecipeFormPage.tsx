@@ -3,6 +3,7 @@ import { markFirstRecipeSaved } from '../../pwa/installPrompt'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { apiService, Recipe, CreateRecipeData } from '../../services/api'
+import { ApiError } from '../../offline/errors'
 import { useAuth } from '../../contexts/AuthContext'
 import { IngredientHelper } from '../../utils/ingredientHelper'
 import { isOurUploadedImage, deleteUploadedImage } from '../../utils/imageUtils'
@@ -23,6 +24,21 @@ import { useConfirm } from '../../components/ui/ConfirmDialog'
 import { useRecipeDraft } from './hooks/useRecipeDraft'
 import { Button, Spinner } from '../../components/ui/Button'
 
+const REIMPORT_FAILURE_REASONS: Record<string, string> = {
+  SOURCE_NOT_FOUND: 'the page was not found or has been removed',
+  SOURCE_BLOCKED: 'the site blocked the request',
+  SOURCE_UNREACHABLE: 'the site is unreachable or timed out',
+  SOURCE_NO_RECIPE: 'the page no longer contains a recipe'
+}
+
+const describeReimportFailure = (targetUrl: string, err: unknown): string => {
+  let host = targetUrl
+  try { host = new URL(targetUrl).hostname.replace(/^www\./, '') } catch { /* keep raw url */ }
+  const code = err instanceof ApiError ? err.code : undefined
+  const reason = (code && REIMPORT_FAILURE_REASONS[code]) || 'the import failed'
+  return `Couldn't re-import from ${host}: ${reason}. Your recipe is unchanged.`
+}
+
 function RecipeFormPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -32,7 +48,6 @@ function RecipeFormPage() {
   const location = useLocation()
   const { user, household } = useAuth()
   const isEdit = Boolean(id)
-  const copiedRecipe = location.state?.copiedRecipe as Recipe | undefined
 
   const [formData, setFormData] = useState<RecipeFormData>({
     name: '',
@@ -86,6 +101,7 @@ function RecipeFormPage() {
   const [isImportSettingsOpen, setIsImportSettingsOpen] = useState(false)
   const [isUrlGeminiContextOpen, setIsUrlGeminiContextOpen] = useState(false)
   const [urlGeminiContext, setUrlGeminiContext] = useState('')
+  const [includePageText, setIncludePageText] = useState(true)
   const canImportFromUrl = Boolean(importUrl.trim())
 
   const [uploadImageFile, setUploadImageFile] = useState<File | null>(null)
@@ -93,7 +109,7 @@ function RecipeFormPage() {
   const [previousImageUrl, setPreviousImageUrl] = useState<string>('')
   const [formWasSubmitted, setFormWasSubmitted] = useState(false)
   const allowLeaveRef = useRef(false)
-  const hasPrefill = Boolean(copiedRecipe || location.state?.importUrl || location.state?.importText ||
+  const hasPrefill = Boolean(location.state?.importUrl || location.state?.importText ||
     new URLSearchParams(location.search).get('url') || location.pathname.includes('share-target'))
   const { pendingDraft, restoreDraft, discardDraft, clearDraft } = useRecipeDraft({
     enabled: !isEdit && !hasPrefill && !formWasSubmitted,
@@ -115,6 +131,10 @@ function RecipeFormPage() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [isDirty, formWasSubmitted])
   const [uploadedImages, setUploadedImages] = useState<string[]>([])
+  // Edit-mode re-import: snapshot of the form before the re-import (for Undo) + source host for the notice
+  const [reimportState, setReimportState] = useState<{ snapshot: RecipeFormData; host: string } | null>(null)
+  const [recipeLoaded, setRecipeLoaded] = useState(false)
+  const hasAutoReimported = useRef(false)
   const [originalImageUrl, setOriginalImageUrl] = useState<string>('')
 
   const importSettingsRef = useRef<HTMLDivElement | null>(null)
@@ -168,25 +188,6 @@ function RecipeFormPage() {
 
     if (isEdit && id) {
       loadRecipe(id)
-    } else if (copiedRecipe) {
-      setLoadedFormData({
-        name: copiedRecipe.name,
-        description: copiedRecipe.description,
-        ingredients: IngredientHelper.toTextareaFormat(copiedRecipe.ingredients),
-        instructions: copiedRecipe.instructions.join('\n'),
-        prepTimeMinutes: copiedRecipe.prepTimeMinutes,
-        cookTimeMinutes: copiedRecipe.cookTimeMinutes,
-        totalTimeMinutes: copiedRecipe.totalTimeMinutes,
-        servings: copiedRecipe.servings,
-        image: copiedRecipe.image || '',
-        imageSizes: copiedRecipe.imageSizes,
-        sourceUrl: copiedRecipe.sourceUrl,
-        tags: copiedRecipe.tags || [],
-        isPublic: false,
-        language: copiedRecipe.language || user?.defaultTranslationLanguage || 'en'
-      })
-      setPreviousImageUrl(copiedRecipe.image || '')
-      setOriginalImageUrl(copiedRecipe.image || '')
     } else if (location.state?.importUrl) {
       setImportUrl(location.state.importUrl)
       setImportType('url')
@@ -196,7 +197,7 @@ function RecipeFormPage() {
       setImportType('text')
       handleImportText(location.state.importText)
     }
-  }, [isEdit, id, copiedRecipe, location.state])
+  }, [isEdit, id, location.state])
 
   useEffect(() => {
     if (isEdit || hasAppliedQueryUrl.current) return
@@ -221,6 +222,17 @@ function RecipeFormPage() {
 
     handleImportUrl(urlParam)
   }, [isEdit, location.search])
+
+  // `?reimport=1`: start the URL re-import once, after the recipe has loaded
+  useEffect(() => {
+    if (!isEdit || !recipeLoaded || hasAutoReimported.current) return
+    if (new URLSearchParams(location.search).get('reimport') !== '1') return
+    hasAutoReimported.current = true
+    navigate(location.pathname, { replace: true, state: location.state })
+    if (formData.sourceUrl?.trim()) {
+      void handleImportFromUrl()
+    }
+  }, [isEdit, recipeLoaded, location.search])
 
   useEffect(() => {
     if (formData.image !== previousImageUrl) {
@@ -316,6 +328,16 @@ function RecipeFormPage() {
       })
       setPreviousImageUrl(recipe.image || '')
       setOriginalImageUrl(recipe.image || '')
+      if (recipe.sourceUrl) {
+        // Re-import defaults: the recipe's own source and language (not the user's default)
+        setImportUrl(recipe.sourceUrl)
+        setImportType('url')
+        if (recipe.language) {
+          setImportLanguage(recipe.language)
+          setHasManualImportLanguage(true)
+        }
+      }
+      setRecipeLoaded(true)
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Failed to load recipe')
       console.error('Failed to load recipe:', loadError)
@@ -435,6 +457,53 @@ function RecipeFormPage() {
     })
   }
 
+  // A scrape downloads its image locally; delete it when the form keeps the existing one
+  const discardUnusedScrapedImage = (scrapedImage?: string) => {
+    if (!scrapedImage || scrapedImage === formData.image || !isOurUploadedImage(scrapedImage)) return
+    void deleteUploadedImage(scrapedImage)
+  }
+
+  const applyReimport = (recipeData: Awaited<ReturnType<typeof apiService.scrapeRecipeFromUrl>>['recipeData'], targetUrl: string) => {
+    let host = targetUrl
+    try { host = new URL(targetUrl).hostname.replace(/^www\./, '') } catch { /* keep raw url */ }
+
+    const keepImage = Boolean(formData.image)
+    if (keepImage) {
+      discardUnusedScrapedImage(recipeData.image)
+    } else if (recipeData.image && isOurUploadedImage(recipeData.image)) {
+      // Track it so it is cleaned up if the form is abandoned or the re-import is undone
+      setUploadedImages(prev => [...prev, recipeData.image as string])
+    }
+
+    // Keep the first snapshot so repeated re-imports can all be undone in one step
+    setReimportState(prev => ({ snapshot: prev?.snapshot ?? formData, host }))
+
+    setFormData(prev => ({
+      ...prev,
+      name: recipeData.name ?? '',
+      description: recipeData.description ?? '',
+      ingredients: recipeData.ingredients ? IngredientHelper.toTextareaFormat(recipeData.ingredients) : '',
+      instructions: recipeData.instructions ? recipeData.instructions.join('\n') : '',
+      prepTimeMinutes: recipeData.prepTimeMinutes,
+      cookTimeMinutes: recipeData.cookTimeMinutes,
+      totalTimeMinutes: recipeData.totalTimeMinutes,
+      servings: recipeData.servings,
+      ...(keepImage ? {} : { image: recipeData.image || '', imageSizes: undefined }),
+      language: recipeData.language || importLanguage || prev.language,
+      originalScrapedData: recipeData.originalScrapedData,
+      importAdditionalContext: recipeData.importAdditionalContext ?? '',
+      // tags, isPublic and sourceUrl are intentionally left unchanged
+    }))
+    setImportError(null)
+  }
+
+  const handleUndoReimport = () => {
+    if (!reimportState) return
+    const snapshot = reimportState.snapshot
+    setFormData(snapshot)
+    setReimportState(null)
+  }
+
   const handleImportFromUrl = async () => {
     const targetUrl = importUrl.trim()
 
@@ -450,11 +519,20 @@ function RecipeFormPage() {
       const response = await apiService.scrapeRecipeFromUrl(
         targetUrl,
         importLanguage || undefined,
-        urlGeminiContext.trim() || undefined
+        urlGeminiContext.trim() || undefined,
+        includePageText
       )
       const recipeData = response.recipeData
 
-      if (!(await confirmOverwriteIfNeeded())) return
+      if (!(await confirmOverwriteIfNeeded())) {
+        if (isEdit) discardUnusedScrapedImage(recipeData.image)
+        return
+      }
+
+      if (isEdit) {
+        applyReimport(recipeData, targetUrl)
+        return
+      }
 
       const normalizedIngredients = recipeData.ingredients
         ? IngredientHelper.toTextareaFormat(recipeData.ingredients)
@@ -485,7 +563,13 @@ function RecipeFormPage() {
 
       setImportUrl('')
     } catch (importErr) {
-      setImportError(importErr instanceof Error ? importErr.message : 'Failed to import recipe from URL')
+      if (isEdit) {
+        // Re-import: nothing was applied (the scrape failed before the overwrite
+        // confirm), so the form, images and ?reimport param are already untouched.
+        setImportError(describeReimportFailure(targetUrl, importErr))
+      } else {
+        setImportError(importErr instanceof Error ? importErr.message : 'Failed to import recipe from URL')
+      }
       console.error('Failed to import recipe:', importErr)
     } finally {
       setIsImporting(false)
@@ -762,7 +846,7 @@ function RecipeFormPage() {
             `A public recipe with the name "${name}" already exists. ` +
             'This recipe has been automatically set to private to avoid duplicates.'
           )
-        } else if (!result.exists && !formData.isPublic && !copiedRecipe) {
+        } else if (!result.exists && !formData.isPublic) {
           setPrivacyMessage(
             `The name "${name}" is unique! Consider making this recipe public to share with the community.`
           )
@@ -856,8 +940,22 @@ function RecipeFormPage() {
         />
       )}
 
-      {!isEdit && !copiedRecipe && (
+      {reimportState && (
+        <AlertBanner
+          variant="success"
+          description={`Re-imported from ${reimportState.host} — review the changes and click Update. Nothing is saved until you click Update.`}
+          isCompact
+          actions={
+            <Button variant="ghost" size="sm" onClick={handleUndoReimport}>
+              Undo
+            </Button>
+          }
+        />
+      )}
+
+      {(!isEdit || Boolean(formData.sourceUrl)) && (
         <ImportRecipeCard
+          mode={isEdit ? 'reimport' : 'create'}
           importType={importType}
           setImportType={setImportType}
           importUrl={importUrl}
@@ -877,6 +975,8 @@ function RecipeFormPage() {
           setIsUrlGeminiContextOpen={setIsUrlGeminiContextOpen}
           urlGeminiContext={urlGeminiContext}
           setUrlGeminiContext={setUrlGeminiContext}
+          includePageText={includePageText}
+          setIncludePageText={setIncludePageText}
           canImportFromUrl={canImportFromUrl}
           isImporting={isImporting}
           isImportingGemini={isImportingGemini}

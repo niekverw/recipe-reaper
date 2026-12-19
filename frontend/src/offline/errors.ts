@@ -10,10 +10,13 @@ export class NetworkError extends Error {
 /** Thrown by apiService for non-2xx responses. `message` is the same user-facing text as before. */
 export class ApiError extends Error {
   readonly status: number
-  constructor(message: string, status: number) {
+  /** Stable machine-readable code from the backend error JSON, when provided */
+  readonly code?: string
+  constructor(message: string, status: number, code?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
   }
 }
 

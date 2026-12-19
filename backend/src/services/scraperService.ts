@@ -35,6 +35,7 @@ const pythonExecutable = resolvePythonExecutable()
 export interface ScrapedRecipeData {
   name?: string
   description?: string
+  pageText?: string
   ingredients?: string[] | string
   instructions?: string[] | string
   image?: string | any

@@ -1,5 +1,5 @@
 import { getGeminiClient, GEMINI_MODEL, isRateLimitError, AiRateLimitError } from './geminiClient'
-import { RECIPE_PARSER_PROMPT } from '../config/prompts'
+import { RECIPE_PARSER_PROMPT, PAGE_TEXT_DESCRIPTION_PROMPT } from '../config/prompts'
 import sharp from 'sharp'
 import { logger } from '../utils/logger'
 import { cleanImportedRecipe } from '../utils/recipeCleanup'
@@ -17,7 +17,122 @@ interface ParsedRecipeData {
   language?: string
 }
 
+export const PAGE_TEXT_CHUNK_SIZE = 6000
+
+/**
+ * Split page text into chunks of at most maxLen chars, preferring "*Header*" line
+ * boundaries, then blank lines, then single newlines/hard cuts.
+ */
+export function splitPageTextIntoChunks(text: string, maxLen: number = PAGE_TEXT_CHUNK_SIZE): string[] {
+  const trimmed = text.trim()
+  if (trimmed.length <= maxLen) return trimmed ? [trimmed] : []
+
+  const isHeader = (line: string) => /^\*[^*\n]+\*$/.test(line.trim())
+
+  // Break into sections starting at header lines
+  const sections: string[] = []
+  let current: string[] = []
+  for (const line of trimmed.split('\n')) {
+    if (isHeader(line) && current.some(l => l.trim())) {
+      sections.push(current.join('\n'))
+      current = []
+    }
+    current.push(line)
+  }
+  if (current.length) sections.push(current.join('\n'))
+
+  // Break oversized sections at blank lines, then lines, then hard cuts
+  const pieces: string[] = []
+  const splitBy = (part: string, seps: string[]): string[] => {
+    if (part.length <= maxLen) return [part]
+    if (!seps.length) {
+      const out: string[] = []
+      for (let i = 0; i < part.length; i += maxLen) out.push(part.slice(i, i + maxLen))
+      return out
+    }
+    const [sep, ...rest] = seps
+    const out: string[] = []
+    let buf = ''
+    for (const unit of part.split(sep)) {
+      for (const u of splitBy(unit, rest)) {
+        if (buf && buf.length + sep.length + u.length > maxLen) {
+          out.push(buf)
+          buf = u
+        } else {
+          buf = buf ? buf + sep + u : u
+        }
+      }
+    }
+    if (buf) out.push(buf)
+    return out
+  }
+  for (const section of sections) pieces.push(...splitBy(section, ['\n\n', '\n']))
+
+  // Greedily merge pieces up to maxLen
+  const chunks: string[] = []
+  let buf = ''
+  for (const piece of pieces) {
+    if (buf && buf.length + 2 + piece.length > maxLen) {
+      chunks.push(buf)
+      buf = piece
+    } else {
+      buf = buf ? `${buf}\n\n${piece}` : piece
+    }
+  }
+  if (buf) chunks.push(buf)
+  return chunks.map(c => c.trim()).filter(Boolean)
+}
+
 class GeminiService {
+  /**
+   * Format source-page text (article, tips, notes) for the description field, keeping the
+   * author's wording. Long text is chunked and the chunks are formatted in parallel.
+   */
+  async formatPageText(text: string, recipeName: string, targetLanguage?: string): Promise<string> {
+    if (!text?.trim()) {
+      throw new Error('Page text is required')
+    }
+
+    const translationRule = targetLanguage
+      ? `Translate everything to ${targetLanguage} (keep all content, just translate it).`
+      : 'Keep the original language; do not translate.'
+    const prompt = PAGE_TEXT_DESCRIPTION_PROMPT
+      .replace('{recipe_name}', () => recipeName || 'unknown')
+      .replace('{translation_rule}', () => translationRule)
+
+    const formatChunk = async (chunk: string): Promise<string> => {
+      const response = await getGeminiClient().models.generateContent({
+        model: GEMINI_MODEL,
+        contents: prompt + chunk
+      })
+      let out = (response.text || '').trim()
+      out = out.replace(/^```[a-z]*\s*\n?/i, '').replace(/\n?```\s*$/, '').trim()
+      if (!out) {
+        throw new Error('No response from Gemini')
+      }
+      return out
+    }
+
+    try {
+      const chunks = splitPageTextIntoChunks(text)
+      logger.debug(`Formatting page text in ${chunks.length} chunk(s) with model: ${GEMINI_MODEL}`)
+      const results = await Promise.all(chunks.map(formatChunk))
+      return results.join('\n\n')
+    } catch (error) {
+      logger.error('Gemini page text formatting error:', error)
+      if (error instanceof Error) {
+        if (isRateLimitError(error)) {
+          throw new AiRateLimitError()
+        }
+        if (error.message.includes('API key') || error.message.includes('invalid_api_key')) {
+          throw new Error('AI service configuration error. Please contact support.')
+        }
+        throw new Error(`Failed to format page text: ${error.message}`)
+      }
+      throw new Error('Failed to format page text: Unknown error')
+    }
+  }
+
   async parseRecipeText(text: string, targetLanguage?: string, additionalContext?: string): Promise<ParsedRecipeData> {
     if (!text?.trim()) {
       throw new Error('Recipe text is required')

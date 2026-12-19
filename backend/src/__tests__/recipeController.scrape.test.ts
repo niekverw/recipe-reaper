@@ -7,7 +7,8 @@ import { PostgreSQLDatabase } from '../models/database-pg'
 // Mock services to avoid requiring API keys
 jest.mock('../services/geminiService', () => ({
   geminiService: {
-    parseRecipeText: jest.fn()
+    parseRecipeText: jest.fn(),
+    formatPageText: jest.fn()
   }
 }))
 
@@ -30,6 +31,7 @@ const { scraperService } = require('../services/scraperService')
 const { geminiService } = require('../services/geminiService')
 
 const parseRecipeTextMock = geminiService.parseRecipeText as jest.Mock
+const formatPageTextMock = geminiService.formatPageText as jest.Mock
 
 // Create test app
 const app = express()
@@ -59,6 +61,8 @@ describe('Recipe Scraper API', () => {
     jest.clearAllMocks()
     parseRecipeTextMock.mockReset()
     parseRecipeTextMock.mockResolvedValue({})
+    formatPageTextMock.mockReset()
+    formatPageTextMock.mockResolvedValue('')
   })
 
   describe('POST /api/recipes/scrape', () => {
@@ -105,6 +109,75 @@ describe('Recipe Scraper API', () => {
 
       expect(scraperService.scrapeRecipe).toHaveBeenCalledWith(validUrl)
       expect(parseRecipeTextMock).toHaveBeenCalledTimes(1)
+    })
+
+    const longFormatted = '*Why This Works*\n- ' + 'Author text kept verbatim. '.repeat(10)
+
+    it('should format pageText separately, keep it out of the parser input and use it as description', async () => {
+      ;(scraperService.scrapeRecipe as jest.Mock).mockResolvedValue({ ...mockScrapedData, pageText: 'Gelatin note XYZ' })
+      parseRecipeTextMock.mockResolvedValue({ name: 'AI', description: 'Parser description', ingredients: ['a'], instructions: ['b'] })
+      formatPageTextMock.mockResolvedValue(longFormatted)
+
+      const response = await request(app).post('/api/recipes/scrape').send({ url: validUrl, targetLanguage: 'Dutch' }).expect(200)
+
+      expect(parseRecipeTextMock.mock.calls[0][0]).not.toContain('Gelatin note XYZ')
+      expect(formatPageTextMock).toHaveBeenCalledWith('Gelatin note XYZ', 'Test Recipe', 'Dutch')
+      expect(parseRecipeTextMock.mock.calls[0][1]).toBe('Dutch')
+      expect(response.body.recipeData.description).toContain('Author text kept verbatim.')
+      expect(response.body.recipeData.description).not.toContain('Parser description')
+      expect(response.body.recipeData.originalScrapedData).toContain('Gelatin note XYZ')
+    })
+
+    it('should fall back to the parser description when formatPageText rejects', async () => {
+      ;(scraperService.scrapeRecipe as jest.Mock).mockResolvedValue({ ...mockScrapedData, pageText: 'Gelatin note XYZ' })
+      parseRecipeTextMock.mockResolvedValue({ name: 'AI', description: 'Parser description', ingredients: ['a'], instructions: ['b'] })
+      formatPageTextMock.mockRejectedValue(new Error('boom'))
+
+      const response = await request(app).post('/api/recipes/scrape').send({ url: validUrl }).expect(200)
+
+      expect(response.body.recipeData.description).toBe('Parser description')
+    })
+
+    it('should fall back to the parser description when formatted text is empty or too short', async () => {
+      ;(scraperService.scrapeRecipe as jest.Mock).mockResolvedValue({ ...mockScrapedData, pageText: 'Gelatin note XYZ' })
+      parseRecipeTextMock.mockResolvedValue({ name: 'AI', description: 'Parser description', ingredients: ['a'], instructions: ['b'] })
+
+      for (const value of ['', '   ', 'too short']) {
+        formatPageTextMock.mockResolvedValue(value)
+        const response = await request(app).post('/api/recipes/scrape').send({ url: validUrl }).expect(200)
+        expect(response.body.recipeData.description).toBe('Parser description')
+      }
+    })
+
+    it('should still use formatted text when the parser fails', async () => {
+      ;(scraperService.scrapeRecipe as jest.Mock).mockResolvedValue({ ...mockScrapedData, pageText: 'Gelatin note XYZ' })
+      parseRecipeTextMock.mockRejectedValue(new Error('parser down'))
+      formatPageTextMock.mockResolvedValue(longFormatted)
+
+      const response = await request(app).post('/api/recipes/scrape').send({ url: validUrl }).expect(200)
+
+      expect(response.body.recipeData.description).toContain('Author text kept verbatim.')
+    })
+
+    it('should not call formatPageText when includePageText is false', async () => {
+      ;(scraperService.scrapeRecipe as jest.Mock).mockResolvedValue({ ...mockScrapedData, pageText: 'Gelatin note XYZ' })
+
+      const response = await request(app)
+        .post('/api/recipes/scrape')
+        .send({ url: validUrl, includePageText: false })
+        .expect(200)
+
+      expect(formatPageTextMock).not.toHaveBeenCalled()
+      expect(parseRecipeTextMock.mock.calls[0][0]).not.toContain('Gelatin note XYZ')
+      expect(response.body.recipeData.originalScrapedData).toContain('Gelatin note XYZ')
+    })
+
+    it('should not call formatPageText when there is no pageText', async () => {
+      ;(scraperService.scrapeRecipe as jest.Mock).mockResolvedValue(mockScrapedData)
+
+      await request(app).post('/api/recipes/scrape').send({ url: validUrl }).expect(200)
+
+      expect(formatPageTextMock).not.toHaveBeenCalled()
     })
 
     it('should handle missing optional fields gracefully', async () => {

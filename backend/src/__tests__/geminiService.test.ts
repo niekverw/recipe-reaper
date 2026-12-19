@@ -16,7 +16,7 @@ jest.mock('sharp', () => {
 
 process.env.GEMINI_API_KEY = 'test-key'
 
-import { geminiService } from '../services/geminiService'
+import { geminiService, splitPageTextIntoChunks } from '../services/geminiService'
 import { recipeEnhancementService } from '../services/recipeEnhancementService'
 import { GEMINI_MODEL, AiRateLimitError } from '../services/geminiClient'
 
@@ -93,5 +93,69 @@ describe('recipeEnhancementService', () => {
   it('throws AiRateLimitError on quota/rate-limit failures', async () => {
     mockGenerateContent.mockRejectedValue(new Error('Quota exceeded: quota limit'))
     await expect(recipeEnhancementService.enhanceRecipe(recipe)).rejects.toBeInstanceOf(AiRateLimitError)
+  })
+})
+
+describe('splitPageTextIntoChunks', () => {
+  it('returns a single chunk for short text', () => {
+    expect(splitPageTextIntoChunks('hello\n\nworld')).toEqual(['hello\n\nworld'])
+  })
+
+  it('splits at *Header* boundaries, within the limit, preserving order and content', () => {
+    const section = (h: string) => `*${h}*\n\n${'word '.repeat(150).trim()}`
+    const text = ['A', 'B', 'C', 'D', 'E'].map(section).join('\n\n')
+    const chunks = splitPageTextIntoChunks(text, 1000)
+    expect(chunks.length).toBeGreaterThan(1)
+    chunks.forEach(c => expect(c.length).toBeLessThanOrEqual(1000))
+    chunks.forEach(c => expect(c.startsWith('*')).toBe(true))
+    expect(chunks.join('\n\n')).toBe(text)
+  })
+
+  it('falls back to blank lines when there are no headers', () => {
+    const paras = Array.from({ length: 10 }, (_, i) => `P${i} ` + 'x'.repeat(200))
+    const chunks = splitPageTextIntoChunks(paras.join('\n\n'), 700)
+    expect(chunks.length).toBeGreaterThan(1)
+    chunks.forEach(c => expect(c.length).toBeLessThanOrEqual(700))
+    expect(chunks.join('\n\n')).toBe(paras.join('\n\n'))
+  })
+
+  it('hard-cuts a single oversized paragraph', () => {
+    const chunks = splitPageTextIntoChunks('y'.repeat(2500), 1000)
+    expect(chunks).toHaveLength(3)
+    chunks.forEach(c => expect(c.length).toBeLessThanOrEqual(1000))
+  })
+})
+
+describe('geminiService.formatPageText', () => {
+  it('formats short text in one call, strips code fences, includes name and language', async () => {
+    mockGenerateContent.mockResolvedValue({ text: '```\n*Notes*\nKeep this.\n```' })
+    const out = await geminiService.formatPageText('Notes\nKeep this.', 'Bolognese', 'Dutch')
+    expect(out).toBe('*Notes*\nKeep this.')
+    expect(mockGenerateContent).toHaveBeenCalledTimes(1)
+    const prompt = mockGenerateContent.mock.calls[0][0].contents
+    expect(prompt).toContain('Bolognese')
+    expect(prompt).toContain('Dutch')
+    expect(prompt).toContain('Notes\nKeep this.')
+  })
+
+  it('runs long text as parallel chunk calls and joins results in order', async () => {
+    const text = ['A', 'B', 'C'].map(h => `*${h}*\n\n${'z'.repeat(4000)}`).join('\n\n')
+    mockGenerateContent.mockImplementation(async ({ contents }: any) => {
+      const h = contents.match(/\*([ABC])\*/)[1]
+      // later chunks resolve first to prove ordering is by input order
+      await new Promise(r => setTimeout(r, h === 'A' ? 30 : 1))
+      return { text: `out-${h}` }
+    })
+    const out = await geminiService.formatPageText(text, 'R')
+    expect(mockGenerateContent).toHaveBeenCalledTimes(3)
+    expect(out).toBe('out-A\n\nout-B\n\nout-C')
+  })
+
+  it('throws AiRateLimitError on rate limit and errors on empty responses', async () => {
+    mockGenerateContent.mockRejectedValue(new Error('429 RESOURCE_EXHAUSTED'))
+    await expect(geminiService.formatPageText('text', 'R')).rejects.toBeInstanceOf(AiRateLimitError)
+    mockGenerateContent.mockReset()
+    mockGenerateContent.mockResolvedValue({ text: '' })
+    await expect(geminiService.formatPageText('text', 'R')).rejects.toThrow()
   })
 })

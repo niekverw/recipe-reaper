@@ -112,7 +112,7 @@ export class PostgreSQLDatabase {
           updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
           FOREIGN KEY (user_id) REFERENCES users(id),
           FOREIGN KEY (household_id) REFERENCES households(id),
-          FOREIGN KEY (copied_from) REFERENCES recipes(id)
+          FOREIGN KEY (copied_from) REFERENCES recipes(id) ON DELETE SET NULL
         )
       `
 
@@ -244,6 +244,12 @@ export class PostgreSQLDatabase {
         ADD COLUMN IF NOT EXISTS import_additional_context TEXT
       `)
 
+      // Chef's notes are stale after a re-import from source
+      await client.query(`
+        ALTER TABLE recipes
+        ADD COLUMN IF NOT EXISTS ai_notes_stale BOOLEAN NOT NULL DEFAULT false
+      `)
+
       // Add language column to recipes table (for migration)
       await client.query(`
         ALTER TABLE recipes
@@ -254,6 +260,29 @@ export class PostgreSQLDatabase {
       await client.query(`
         ALTER TABLE recipes
         ADD COLUMN IF NOT EXISTS blur_data_url TEXT
+      `)
+
+      // copied_from must not block deleting the original: make the FK ON DELETE SET NULL (idempotent)
+      await client.query(`
+        DO $$
+        DECLARE fk RECORD;
+        BEGIN
+          SELECT c.conname, c.confdeltype INTO fk
+          FROM pg_constraint c
+          WHERE c.conrelid = 'recipes'::regclass
+            AND c.contype = 'f'
+            AND c.confrelid = 'recipes'::regclass
+            AND c.conkey = ARRAY[(SELECT attnum FROM pg_attribute
+                                  WHERE attrelid = 'recipes'::regclass AND attname = 'copied_from')];
+          IF fk.conname IS NULL THEN
+            ALTER TABLE recipes ADD CONSTRAINT recipes_copied_from_fkey
+              FOREIGN KEY (copied_from) REFERENCES recipes(id) ON DELETE SET NULL;
+          ELSIF fk.confdeltype <> 'n' THEN
+            EXECUTE format('ALTER TABLE recipes DROP CONSTRAINT %I', fk.conname);
+            ALTER TABLE recipes ADD CONSTRAINT recipes_copied_from_fkey
+              FOREIGN KEY (copied_from) REFERENCES recipes(id) ON DELETE SET NULL;
+          END IF;
+        END $$;
       `)
 
       await client.query('COMMIT')

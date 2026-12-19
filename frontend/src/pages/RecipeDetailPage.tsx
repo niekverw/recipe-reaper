@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
   ArrowLeftIcon,
   ClockIcon,
@@ -231,7 +231,7 @@ function RecipeDetailPage() {
   const confirm = useConfirm()
   const { toast } = useToast()
   const queryClient = useQueryClient()
-  const { user } = useAuth()
+  const { user, household } = useAuth()
   const userId = user?.id
   const isOnline = useOptionalOffline()?.isOnline ?? true
   const [recipe, setRecipe] = useState<Recipe | null>(null)
@@ -241,6 +241,7 @@ function RecipeDetailPage() {
   const offlineTitle = offline ? 'Unavailable offline' : undefined
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [isCopying, setIsCopying] = useState(false)
   const [scale, setScale] = useState(1)
   const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(new Set())
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set())
@@ -479,6 +480,20 @@ function RecipeDetailPage() {
     }
   }
 
+  const handleCopy = async () => {
+    if (!recipe || isCopying) return
+    setIsCopying(true)
+    try {
+      const copied = await apiService.copyRecipe(recipe.id, { householdId: household?.id })
+      await queryClient.invalidateQueries({ queryKey: ['recipes'] })
+      navigate(`/recipe/${copied.id}/edit`)
+    } catch (err) {
+      toast({ variant: 'error', message: 'Failed to copy recipe: ' + (err instanceof Error ? err.message : 'Unknown error') })
+    } finally {
+      setIsCopying(false)
+    }
+  }
+
   const handleAddTag = async (tagToAdd?: string) => {
     if (!recipe || isUpdatingTags) return
 
@@ -636,25 +651,8 @@ function RecipeDetailPage() {
             icon={DocumentDuplicateIcon}
             label="Copy recipe"
             title={offlineTitle}
-            disabled={offline}
-            onClick={() => {
-              navigate('/add-recipe', {
-                state: {
-                  copiedRecipe: {
-                    name: `${recipe.name} (Copy)`,
-                    description: recipe.description,
-                    prepTimeMinutes: recipe.prepTimeMinutes,
-                    cookTimeMinutes: recipe.cookTimeMinutes,
-                    totalTimeMinutes: recipe.totalTimeMinutes,
-                    servings: recipe.servings,
-                    ingredients: recipe.ingredients,
-                    instructions: recipe.instructions,
-                    image: recipe.image,
-                    sourceUrl: recipe.sourceUrl
-                  }
-                }
-              })
-            }}
+            disabled={offline || isCopying}
+            onClick={handleCopy}
           />
           {recipe.canEdit && (
             <>
@@ -665,6 +663,15 @@ function RecipeDetailPage() {
                 disabled={offline}
                 onClick={() => navigate(`/recipe/${recipe.id}/edit`)}
               />
+              {recipe.sourceUrl && (
+                <IconButton
+                  icon={ArrowPathIcon}
+                  label="Re-import from source"
+                  title={offline ? offlineTitle : 'Re-import from source'}
+                  disabled={offline}
+                  onClick={() => navigate(`/recipe/${recipe.id}/edit?reimport=1`)}
+                />
+              )}
               <IconButton
                 icon={TrashIcon}
                 label="Delete recipe"
@@ -736,6 +743,17 @@ function RecipeDetailPage() {
 
           <div className="space-y-2">
             <SourceAttribution sourceUrl={recipe.sourceUrl} />
+            {recipe.copiedFrom && recipe.copiedFromName && (
+              <p className="text-sm text-stone-500 dark:text-stone-400">
+                Copied from{' '}
+                <Link
+                  to={`/recipe/${recipe.copiedFrom}`}
+                  className="text-accent-600 underline decoration-accent-300 underline-offset-4 transition-colors hover:decoration-accent-600 dark:text-accent-400 dark:decoration-accent-700 dark:hover:decoration-accent-400"
+                >
+                  {recipe.copiedFromName}
+                </Link>
+              </p>
+            )}
 
             {/* Tags */}
             <div className="flex items-center gap-2">
@@ -1060,20 +1078,28 @@ function RecipeDetailPage() {
               <SparklesIcon className="h-5 w-5 text-accent-600 dark:text-accent-400" aria-hidden="true" />
               Chef's Notes
             </h2>
-            <Button
-              variant={recipe.aiEnhancedNotes ? 'ghost' : 'secondary'}
-              size={recipe.aiEnhancedNotes ? 'sm' : 'md'}
-              icon={recipe.aiEnhancedNotes ? ArrowPathIcon : SparklesIcon}
-              loading={isEnhancing}
-              onClick={handleEnhanceRecipe}
-              disabled={offline}
-              title={offlineTitle}
-            >
-              {recipe.aiEnhancedNotes
-                ? (isEnhancing ? 'Regenerating...' : 'Regenerate')
-                : (isEnhancing ? 'Enhancing...' : 'Enhance with AI')}
-            </Button>
+            {recipe.canEdit && (
+              <Button
+                variant={recipe.aiEnhancedNotes ? (recipe.aiNotesStale ? 'secondary' : 'ghost') : 'secondary'}
+                size={recipe.aiEnhancedNotes ? 'sm' : 'md'}
+                icon={recipe.aiEnhancedNotes ? ArrowPathIcon : SparklesIcon}
+                loading={isEnhancing}
+                onClick={handleEnhanceRecipe}
+                disabled={offline}
+                title={offlineTitle}
+              >
+                {recipe.aiEnhancedNotes
+                  ? (isEnhancing ? 'Regenerating...' : 'Regenerate')
+                  : (isEnhancing ? 'Enhancing...' : 'Enhance with AI')}
+              </Button>
+            )}
           </div>
+
+          {recipe.aiEnhancedNotes && recipe.aiNotesStale && recipe.canEdit && (
+            <p className="mb-4 text-sm text-stone-500 dark:text-stone-400">
+              This recipe was re-imported after these notes were generated.
+            </p>
+          )}
 
           {enhancementError && (
             <AlertBanner

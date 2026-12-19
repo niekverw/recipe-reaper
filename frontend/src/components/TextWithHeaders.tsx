@@ -5,6 +5,23 @@ interface TextWithHeadersProps {
   className?: string
 }
 
+/** Inline emphasis / lead-ins render as bold, same look as instruction lead-ins. */
+function Inline({ text }: { text: string }) {
+  return (
+    <>
+      {TextHeaderParser.parseInline(text).map((span, i) =>
+        span.bold ? (
+          <strong key={i} className="font-semibold text-stone-900 dark:text-stone-50">
+            {span.text}
+          </strong>
+        ) : (
+          <span key={i}>{span.text}</span>
+        )
+      )}
+    </>
+  )
+}
+
 export default function TextWithHeaders({ text, className = '' }: TextWithHeadersProps) {
   if (!text) return null
 
@@ -24,10 +41,19 @@ export default function TextWithHeaders({ text, className = '' }: TextWithHeader
               {segment.content}
             </strong>
           )
+        } else if (segment.type === 'list') {
+          return (
+            <ul key={index} className="my-2 list-disc space-y-1 pl-5">
+              {segment.items.map((item, i) => (
+                <li key={i}>
+                  <Inline text={item} />
+                </li>
+              ))}
+            </ul>
+          )
         } else {
           // Split text into paragraphs (double newlines) and preserve single newlines within paragraphs
-          const normalizedContent = segment.content.trim()
-          const paragraphs = normalizedContent.split(/\n\s*\n+/)
+          const paragraphs = segment.content.trim().split(/\n\s*\n+/)
 
           return (
             <div key={index}>
@@ -39,7 +65,7 @@ export default function TextWithHeaders({ text, className = '' }: TextWithHeader
                   <p key={paragraphIndex} className={paragraphIndex > 0 ? "mt-4" : ""}>
                     {trimmedParagraph.split('\n').map((line, lineIndex, lines) => (
                       <span key={lineIndex}>
-                        {line}
+                        <Inline text={line} />
                         {lineIndex < lines.length - 1 && <br />}
                       </span>
                     ))}

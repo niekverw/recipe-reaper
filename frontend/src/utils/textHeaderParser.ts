@@ -1,82 +1,94 @@
 import { isHeaderStep } from './instructionNormalizer'
 
-export interface TextSegment {
-  type: 'header' | 'text'
-  content: string
+export type TextSegment =
+  | { type: 'header'; content: string }
+  | { type: 'text'; content: string }
+  | { type: 'list'; items: string[]; content: string }
+
+export interface InlineSpan {
+  text: string
+  bold: boolean
 }
+
+const BULLET_LINE = /^[ \t]*(?:[-•]|\*(?=[ \t]))[ \t]+(\S.*)$/
+const WHOLE_LINE_HEADER = /^\*([^*\n]+)\*$/
 
 export class TextHeaderParser {
   /**
-   * Parse text containing inline *header* patterns
+   * Parse description/notes/instruction text into header, text and list segments.
+   * A `*Header*` (or `**Header**`) is a header only when it is the WHOLE line; inline emphasis
+   * (`*Lead:* text`, `**Lead**: text`) stays inside text/list items — see parseInline.
+   * Lines starting with `- ` or `• ` form lists (consecutive lines grouped).
    */
   static parseText(text: string): TextSegment[] {
     if (!text) return []
 
-    // Normalize various starred header formats so they become uniform inline
-    // headers of the form `*Header*` which the parser understands and will
-    // strip the surrounding asterisks from when creating header segments.
-    //
-    // Handles:
-    // - Lines starting with a single asterisk but missing a closing one: `*Header`
-    // - Lines wrapped with multiple asterisks: `**Header**` or `* Header *`
-    // - Lines with surrounding spaces: `* Header` or `*Header *`
-    let normalized = text
-      // Collapse lines that are wrapped in one-or-more asterisks into *Header*
+    const normalized = text
+      // Whole lines wrapped in one-or-more asterisks (`**Header**`, `* Header *`) -> `*Header*`
       .replace(/^[ \t]*\*+\s*([^*\n]+?)\s*\*+[ \t]*$/gm, '*$1*')
-      // Also convert lines that start with a single '*' and have no other asterisks
-      // (only short lines without a sentence body; `*Lead-in: body` is not a header)
+      // Short unclosed `*Header` line without a sentence body
       .replace(/^[ \t]*\*\s*([^\n*]+)$/gm, (line, inner) => (isHeaderStep(line) ? `*${inner}*` : line))
 
     const segments: TextSegment[] = []
-    const regex = /\*([^*]+)\*/g
-    let lastIndex = 0
-    let match
-
-    // Run the regex over the normalized text so that lines like
-    // `*Header` (no closing star) get converted and captured.
-    while ((match = regex.exec(normalized)) !== null) {
-      // Add text before the header
-      if (match.index > lastIndex) {
-        const beforeText = normalized.substring(lastIndex, match.index)
-        if (beforeText.trim()) {
-          segments.push({
-            type: 'text',
-            content: beforeText
-          })
-        }
-      }
-
-      // Add the header (strip leading numbers for instructions)
-      let headerContent = match[1].trim()
-      headerContent = this.stripLeadingNumber(headerContent)
-      segments.push({
-        type: 'header',
-        content: headerContent
-      })
-
-      lastIndex = regex.lastIndex
+    let para: string[] = []
+    let items: string[] = []
+    const flushPara = () => {
+      const content = para.join('\n').trim()
+      if (content) segments.push({ type: 'text', content })
+      para = []
+    }
+    const flushList = () => {
+      if (items.length) segments.push({ type: 'list', items, content: items.join('\n') })
+      items = []
     }
 
-    // Add remaining text after the last header
-    if (lastIndex < normalized.length) {
-      const remainingText = normalized.substring(lastIndex)
-      if (remainingText.trim()) {
-        segments.push({
-          type: 'text',
-          content: remainingText
-        })
+    for (const rawLine of normalized.split(/\r?\n/)) {
+      const line = rawLine.trim()
+      const bullet = rawLine.match(BULLET_LINE)
+      const header = line.match(WHOLE_LINE_HEADER)
+      if (header) {
+        flushPara(); flushList()
+        segments.push({ type: 'header', content: this.stripLeadingNumber(header[1].trim()) })
+      } else if (bullet) {
+        flushPara()
+        items.push(bullet[1].trim())
+      } else if (!line) {
+        // Keep the blank line inside the text segment so TextWithHeaders renders separate paragraphs
+        flushList()
+        if (para.length) para.push('')
+      } else {
+        flushList()
+        para.push(line)
       }
     }
+    flushPara(); flushList()
 
-    // If no headers found, return the entire text as one segment
-    if (segments.length === 0 && text.trim()) {
-      segments.push({
-        type: 'text',
-        content: text
-      })
-    }
-
+    if (segments.length === 0 && text.trim()) segments.push({ type: 'text', content: text })
     return segments
+  }
+
+  /**
+   * Inline emphasis -> spans. `*x*`, `**x**`, `*Lead:* x`, `**Lead**: x` become bold spans
+   * (a colon right after the closing marker joins the bold lead). Stray asterisks are removed,
+   * but those between word characters (`a*b`) are kept.
+   */
+  static parseInline(text: string): InlineSpan[] {
+    const spans: InlineSpan[] = []
+    const re = /\*{1,2}(?=[^\s*])([^*\n]*?[^\s*])\*{1,2}(:?)/g
+    const push = (t: string, bold: boolean) => {
+      const clean = bold ? t : t.replace(/(?<![\p{L}\p{N}])\*+|\*+(?![\p{L}\p{N}])/gu, '')
+      if (clean) spans.push({ text: clean, bold })
+    }
+    let last = 0
+    let m: RegExpExecArray | null
+    while ((m = re.exec(text)) !== null) {
+      push(text.slice(last, m.index), false)
+      const inner = m[1].trim()
+      push(m[2] && !inner.endsWith(':') ? inner + ':' : inner, true)
+      last = re.lastIndex
+    }
+    push(text.slice(last), false)
+    return spans
   }
 
   /**
@@ -88,12 +100,10 @@ export class TextHeaderParser {
   }
 
   /**
-   * Check if text contains any inline headers
+   * Check if text contains any header lines
    */
   static hasInlineHeaders(text: string): boolean {
-    // Either inline *header* or lines starting with * (without a closing asterisk)
-    if (/\*[^*]+\*/g.test(text)) return true
-    return /^[ \t]*\* ?[^\n*]+/m.test(text)
+    return this.parseText(text).some((seg) => seg.type === 'header')
   }
 
   /**

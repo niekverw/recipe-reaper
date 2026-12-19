@@ -28,14 +28,14 @@ const {
   const uploadImage = vi.fn()
   const invalidateRecipesCache = vi.fn()
 
-  const scrapeRecipeFromUrl = vi.fn(async (url: string) => {
+  const scrapeRecipeFromUrl = vi.fn(async (url: string, _lang?: string, _ctx?: string, includePageText?: boolean) => {
     try {
       const response = await (globalThis as any).fetch('/api/recipes/scrape', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ url })
+        body: JSON.stringify(includePageText === false ? { url, includePageText: false } : { url })
       })
 
       if (!response.ok) {
@@ -227,6 +227,32 @@ describe('RecipeFormPage - URL Import Feature', () => {
       prepTimeMinutes: 15,
       servings: 4
     }
+
+    it('renders the page-text toggle (default on) and sends includePageText:false when unchecked', async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ recipeData: mockRecipeData })
+      })
+      ;(globalThis as any).fetch = mockFetch
+
+      renderRecipeFormPage()
+
+      const toggle = screen.getByLabelText(/include article text/i)
+      expect(toggle).toBeChecked()
+      await user.click(toggle)
+      expect(toggle).not.toBeChecked()
+
+      await user.type(screen.getByPlaceholderText('https://example.com/recipe'), 'https://example.com/recipe')
+      await user.click(screen.getByRole('button', { name: /^import(ing\.\.\.)?$/i }))
+
+      await waitFor(() => {
+        expect(mockFetch).toHaveBeenCalledWith('/api/recipes/scrape', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: 'https://example.com/recipe', includePageText: false })
+        })
+      })
+    })
 
     it('should successfully import recipe from URL', async () => {
       const mockFetch = vi.fn().mockResolvedValue({

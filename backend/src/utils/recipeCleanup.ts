@@ -1,4 +1,4 @@
-import { normalizeInstructions } from './instructionNormalizer'
+import { normalizeInstructions, isHeaderStep } from './instructionNormalizer'
 
 /**
  * Shared cleanup for recipe fields on import/save. Used by the controllers/model and by
@@ -34,11 +34,38 @@ function decodeKey(key: string): string {
   try { return decodeURIComponent(key) } catch { return key }
 }
 
-/** Remove only a content-free leading `*Description*` header line; every other header stays. */
+/**
+ * Normalize markdown-ish description formatting to the app's format (idempotent):
+ * `* item` / `• item` -> `- item`; `**X**` -> `*X*`; `**X**:` / `*X*:` at line start -> `*X:*` lead-in.
+ * MIRROR NOTE: the frontend renderer (textHeaderParser.ts) also tolerates the un-normalized forms for old data.
+ */
+function normalizeDescriptionMarkup(text: string): string {
+  const lines = text.split('\n')
+  const isStarBullet = (l: string | undefined) => !!l && /^[ \t]*\*[ \t]+\S/.test(l)
+  const out = lines.map((line, i) => {
+    let l = line
+    const bullet = l.match(/^([ \t]*)([*•])[ \t]+(\S.*)$/)
+    if (bullet) {
+      const body = bullet[3]
+      const neighbour = isStarBullet(lines[i - 1]) || isStarBullet(lines[i + 1])
+      const headerLike = bullet[2] === '*' && !neighbour && isHeaderStep(`*${body}`)
+      if (!headerLike && !(bullet[2] === '*' && /^\*[^*]/.test(body) && /\*$/.test(body) && !neighbour)) {
+        l = `${bullet[1]}- ${body}`
+      }
+    }
+    l = l.replace(/\*\*(?=\S)([^*\n]+?)(?<=\S)\*\*/g, '*$1*')
+    l = l.replace(/^([ \t]*(?:- )?)\*(?=\S)([^*\n:]{1,80}?)\*:[ \t]+(?=\S)/, '$1*$2:* ')
+    return l
+  })
+  return out.join('\n')
+}
+
+/** Remove a content-free leading `*Description*` header line and normalize markdown-ish markup. */
 export function cleanDescription(description: string): string {
   if (typeof description !== 'string') return description
   const stripped = description.replace(/^\s*\*description\*[ \t]*(?:\r?\n|$)/i, '').trim()
-  return stripped ? stripped : description
+  if (!stripped) return description
+  return normalizeDescriptionMarkup(stripped)
 }
 
 /**

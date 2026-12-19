@@ -11,6 +11,7 @@ import { authorizationService } from '../services/authorizationService'
 import { User } from '../types/user'
 import { isSupportedLanguage, SUPPORTED_LANGUAGE_CODES } from '../utils/languageHelper'
 import { logger } from '../utils/logger'
+import { normalizeChefNotes } from '../utils/chefNotes'
 import {
   parseServings,
   normalizeArray,
@@ -23,10 +24,13 @@ import { cleanTitle, cleanDescription, cleanSourceUrl } from '../utils/recipeCle
 const isAiRateLimit = (error: Error): boolean =>
   error instanceof AiRateLimitError || /rate limit|quota/i.test(error.message)
 
+const MIN_FORMATTED_PAGE_TEXT = 100
+
 interface ScrapeRecipeRequest {
   url: string
   targetLanguage?: string
   additionalContext?: string
+  includePageText?: boolean
 }
 
 interface ParseTextRecipeRequest {
@@ -43,6 +47,27 @@ const parseTagsParam = (raw: unknown): string[] | undefined => {
     .map(t => t.trim())
     .filter(Boolean)
   return tags.length > 0 ? tags : undefined
+}
+
+export type ScrapeFailureCode =
+  | 'SOURCE_UNSUPPORTED'
+  | 'SOURCE_NO_RECIPE'
+  | 'SOURCE_BLOCKED'
+  | 'SOURCE_NOT_FOUND'
+  | 'SOURCE_UNREACHABLE'
+
+/** Map scraper error text (Python/requests/recipe-scrapers) to a stable failure code. */
+export function classifyScrapeFailure(message: string): ScrapeFailureCode | undefined {
+  const m = message.toLowerCase()
+  const httpStatus = message.match(/\b([45]\d{2}) (?:client|server) error/i)?.[1]
+
+  if (m.includes('not supported') || m.includes('not currently supported')) return 'SOURCE_UNSUPPORTED'
+  if (/no recipe schema|schema ?org.*not found|no ingredients|no instructions|could not extract/.test(m)) return 'SOURCE_NO_RECIPE'
+  if (httpStatus === '403' || httpStatus === '429' || /cloudflare|forbidden|too many requests|captcha|access denied/.test(m)) return 'SOURCE_BLOCKED'
+  if (httpStatus === '404' || httpStatus === '410') return 'SOURCE_NOT_FOUND'
+  if (!httpStatus && (/\b(404|410)\b/.test(m) || m.includes('not found'))) return 'SOURCE_NOT_FOUND'
+  if (/timeout|timed out|network|connectionerror|connection (?:error|refused|reset|aborted)|name resolution|econn|enotfound/.test(m)) return 'SOURCE_UNREACHABLE'
+  return undefined
 }
 
 export const recipeController = {
@@ -259,7 +284,7 @@ export const recipeController = {
 
   async scrapeRecipe(req: Request, res: Response, next: NextFunction) {
     try {
-  const { url, targetLanguage, additionalContext }: ScrapeRecipeRequest = req.body
+  const { url, targetLanguage, additionalContext, includePageText = true }: ScrapeRecipeRequest = req.body
 
       if (!url?.trim()) {
         throw createError('URL is required', 400)
@@ -293,7 +318,7 @@ export const recipeController = {
       logger.debug('Scraper raw data:', JSON.stringify(scrapedData, null, 2))
 
       if (!scrapedData) {
-        throw createError('No recipe data found at the provided URL', 404)
+        throw createError('No recipe data found at the provided URL', 404, 'SOURCE_NO_RECIPE')
       }
 
       const ingredients = normalizeArray(scrapedData.ingredients)
@@ -320,6 +345,7 @@ export const recipeController = {
         }
       }
 
+      let formattedPageText: string | null = null
       let parsedDataFromGemini: {
         name?: string
         description?: string
@@ -343,27 +369,42 @@ export const recipeController = {
 
       if (hasValidScrapedData) {
         const rawRecipeText = buildRecipeTextFromScrape(scrapedData, ingredients, instructions)
+        const pageText =
+          includePageText !== false && typeof scrapedData.pageText === 'string' ? scrapedData.pageText.trim() : ''
 
         if (rawRecipeText.trim().length > 0) {
-          try {
-            parsedDataFromGemini = await geminiService.parseRecipeText(
-              rawRecipeText,
-              targetLanguage,
-              additionalContext
-            )
+          // Parse the recipe and format the source page text in parallel (separate Gemini calls)
+          const [parseResult, formatResult] = await Promise.allSettled([
+            geminiService.parseRecipeText(rawRecipeText, targetLanguage, additionalContext),
+            pageText
+              ? geminiService.formatPageText(pageText, scrapedData.name || '', targetLanguage)
+              : Promise.resolve('')
+          ])
+
+          if (parseResult.status === 'fulfilled') {
+            parsedDataFromGemini = parseResult.value
             logger.debug('Gemini parsed recipe data:', JSON.stringify(parsedDataFromGemini, null, 2))
-          } catch (error) {
-            logger.warn('Gemini enhancement for scraped recipe failed:', error)
+          } else {
+            logger.warn('Gemini enhancement for scraped recipe failed:', parseResult.reason)
+          }
+
+          if (formatResult.status === 'fulfilled') {
+            const formatted = formatResult.value?.trim()
+            if (formatted && formatted.length >= MIN_FORMATTED_PAGE_TEXT) {
+              formattedPageText = formatted
+            }
+          } else {
+            logger.warn('Gemini page text formatting failed:', formatResult.reason)
           }
         }
       } else {
-        throw createError('No recipe data found at the provided URL. The scraper could not extract ingredients or instructions.', 404)
+        throw createError('No recipe data found at the provided URL. The scraper could not extract ingredients or instructions.', 404, 'SOURCE_NO_RECIPE')
       }
 
       const transformedData = {
         name: cleanTitle(parsedDataFromGemini?.name?.trim() || scrapedData.name || 'Imported Recipe'),
         description: cleanDescription(
-          parsedDataFromGemini?.description?.trim() || scrapedData.description || 'Recipe imported from web'
+          formattedPageText || parsedDataFromGemini?.description?.trim() || scrapedData.description || 'Recipe imported from web'
         ),
         ingredients:
           parsedDataFromGemini?.ingredients?.length
@@ -392,17 +433,25 @@ export const recipeController = {
     } catch (error) {
       // Handle specific scraper errors
       if (error instanceof Error) {
-        // Check for unsupported website
-        if (error.message.includes('not supported') || error.message.includes('not currently supported')) {
-          throw createError('This website is not currently supported by the recipe scraper. Try using the "Text" or "Image" import options instead.', 400)
+        // Already classified (e.g. SOURCE_NO_RECIPE thrown above)
+        if ((error as any).code) {
+          return next(error)
         }
-        // Check for 404 errors
-        if (error.message.includes('404') || error.message.includes('not found')) {
-          throw createError('Recipe not found at the provided URL', 404)
+        const failure = classifyScrapeFailure(error.message)
+        if (failure === 'SOURCE_UNSUPPORTED') {
+          throw createError('This website is not currently supported by the recipe scraper. Try using the "Text" or "Image" import options instead.', 400, failure)
         }
-        // Check for network errors
-        if (error.message.includes('timeout') || error.message.includes('network')) {
-          throw createError('Unable to reach the website. Please check the URL and try again.', 500)
+        if (failure === 'SOURCE_NO_RECIPE') {
+          throw createError('No recipe data found at the provided URL. The page does not contain a recipe.', 404, failure)
+        }
+        if (failure === 'SOURCE_BLOCKED') {
+          throw createError('The website blocked the request. Try the "Text" or "Image" import options instead.', 400, failure)
+        }
+        if (failure === 'SOURCE_NOT_FOUND') {
+          throw createError('Recipe not found at the provided URL', 404, failure)
+        }
+        if (failure === 'SOURCE_UNREACHABLE') {
+          throw createError('Unable to reach the website. Please check the URL and try again.', 500, failure)
         }
         // Check for recipe-scrapers specific errors
         if (error.message.includes('recipe-scrapers')) {
@@ -466,11 +515,21 @@ export const recipeController = {
   async enhanceRecipe(req: Request, res: Response, next: NextFunction) {
     try {
       const { id } = req.params
+      const user = req.user as User | undefined
 
       // Get the existing recipe
       const recipe = await recipeModel.findById(id)
       if (!recipe) {
         throw createError('Recipe not found', 404)
+      }
+
+      // Generating/regenerating chef's notes modifies the recipe: editors only
+      // (test mode has no user and skips authorization, like updateRecipe)
+      if (user) {
+        const canEdit = await authorizationService.canEditRecipe(user, recipe.userId, recipe.householdId)
+        if (!canEdit) {
+          throw createError('You do not have permission to enhance this recipe', 403)
+        }
       }
 
       // Check if recipe already has AI enhanced notes
@@ -502,7 +561,10 @@ export const recipeController = {
       const enhancementData = await recipeEnhancementService.enhanceRecipe(recipeData)
 
       // Store the enhancement as JSON string
-      const enhancementJson = JSON.stringify(enhancementData)
+      // Normalize to the v2 schema and stamp the real generation time
+      const generatedAt = new Date().toISOString()
+      const notes = normalizeChefNotes(enhancementData)
+      const enhancementJson = JSON.stringify(notes ? { ...notes, generatedAt } : { ...enhancementData, generatedAt })
       const updatedRecipe = await recipeModel.updateAiEnhancedNotes(id, enhancementJson)
 
       res.json({
@@ -683,7 +745,9 @@ export const recipeController = {
       }
 
       // Check if user can access this recipe
-      if (!sourceRecipe.isPublic && sourceRecipe.userId !== user.id && sourceRecipe.householdId !== user.householdId) {
+      const isOwn = sourceRecipe.userId === user.id
+      const isHousehold = Boolean(user.householdId) && sourceRecipe.householdId === user.householdId
+      if (!sourceRecipe.isPublic && !isOwn && !isHousehold) {
         throw createError('You cannot copy this recipe', 403)
       }
 
@@ -695,7 +759,9 @@ export const recipeController = {
       const copiedRecipe = await recipeModel.copyRecipe(
         id,
         user.id,
-        householdId || undefined
+        householdId || undefined,
+        // Own/household copies get a suffix so they are distinguishable; someone else's keeps its name
+        (isOwn || isHousehold) ? `${sourceRecipe.name} (Copy)` : sourceRecipe.name
       )
 
       res.status(201).json({

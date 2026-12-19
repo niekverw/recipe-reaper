@@ -70,6 +70,21 @@ describe('recipeHelpers', () => {
       expect(result).toContain('Prep Time: 10 minutes')
     })
 
+    it('should never include pageText (it is formatted by a separate call)', () => {
+      const result = buildRecipeTextFromScrape(
+        { name: 'X', pageText: '*Notes*\nUse less gelatin.' },
+        ['1 egg'],
+        ['Cook']
+      )
+      expect(result).not.toContain('Additional page text')
+      expect(result).not.toContain('Use less gelatin.')
+    })
+
+    it('should omit pageText section when absent', () => {
+      const result = buildRecipeTextFromScrape({ name: 'X' }, ['1 egg'], ['Cook'])
+      expect(result).not.toContain('Additional page text')
+    })
+
     it('should handle minimal data', () => {
       const result = buildRecipeTextFromScrape({}, [], [])
       expect(result).toBe('')

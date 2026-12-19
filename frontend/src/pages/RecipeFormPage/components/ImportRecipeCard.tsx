@@ -9,6 +9,8 @@ import { buttonClass } from '../../../components/ui/Button'
 import { FIELD, FIELD_H, FIELD_AREA, LABEL } from '../../../components/ui/fieldStyles'
 
 interface ImportRecipeCardProps {
+  /** 'reimport' = slim URL-only variant used when editing a URL-imported recipe */
+  mode?: 'create' | 'reimport'
   importType: 'url' | 'text' | 'image'
   setImportType: (type: 'url' | 'text' | 'image') => void
   importUrl: string
@@ -28,6 +30,8 @@ interface ImportRecipeCardProps {
   setIsUrlGeminiContextOpen: Dispatch<SetStateAction<boolean>>
   urlGeminiContext: string
   setUrlGeminiContext: (value: string) => void
+  includePageText: boolean
+  setIncludePageText: (value: boolean) => void
   canImportFromUrl: boolean
   isImporting: boolean
   isImportingGemini: boolean
@@ -48,6 +52,7 @@ interface ImportRecipeCardProps {
 }
 
 const ImportRecipeCard = ({
+  mode = 'create',
   importType,
   setImportType,
   importUrl,
@@ -67,6 +72,8 @@ const ImportRecipeCard = ({
   setIsUrlGeminiContextOpen,
   urlGeminiContext,
   setUrlGeminiContext,
+  includePageText,
+  setIncludePageText,
   canImportFromUrl,
   isImporting,
   isImportingGemini,
@@ -84,15 +91,19 @@ const ImportRecipeCard = ({
   bookmarkTooltipStyle,
   bookmarkTipRef,
   bookmarkButtonRef
-}: ImportRecipeCardProps) => (
+}: ImportRecipeCardProps) => {
+  const isReimport = mode === 'reimport'
+  return (
   <div className="relative mb-8 rounded-xl border border-stone-200 bg-surface p-5 sm:p-6 dark:border-stone-800">
     <div className="flex items-start justify-between mb-4">
       <div>
         <h2 className="text-heading text-stone-900 dark:text-stone-50">
-          Import Recipe
+          {isReimport ? 'Re-import from source' : 'Import Recipe'}
         </h2>
         <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-          Quickly fill in the form by importing recipes from different sources.
+          {isReimport
+            ? 'Fetch the source page again and load it into this form. Nothing is saved until you click Update.'
+            : 'Quickly fill in the form by importing recipes from different sources.'}
         </p>
       </div>
       <div className="relative" ref={importSettingsRef}>
@@ -162,6 +173,7 @@ const ImportRecipeCard = ({
       </div>
     </div>
 
+    {!isReimport && (
     <div className="mb-5 flex gap-0.5 rounded-lg bg-stone-900/[0.04] p-0.5 dark:bg-white/[0.05]">
       {(['url', 'text', 'image'] as const).map(type => (
         <button
@@ -179,12 +191,15 @@ const ImportRecipeCard = ({
         </button>
       ))}
     </div>
+    )}
 
     {importType === 'url' && (
       <div>
         <p className="text-sm text-stone-600 dark:text-stone-400 mb-4">
-          Paste a recipe URL to automatically fill in the form with recipe data from supported websites.
-          <BookmarkletTip
+          {isReimport
+            ? 'The recipe name, description, ingredients, instructions, times and servings will be replaced. Tags, privacy and the current photo are kept.'
+            : 'Paste a recipe URL to automatically fill in the form with recipe data from supported websites.'}
+          {!isReimport && <BookmarkletTip
             isSmallScreen={isSmallScreen}
             isBookmarkTipOpen={isBookmarkTipOpen}
             bookmarkTooltipStyle={bookmarkTooltipStyle}
@@ -193,7 +208,7 @@ const ImportRecipeCard = ({
             onCopy={handleBookmarkletCopy}
             bookmarkTipRef={bookmarkTipRef}
             bookmarkButtonRef={bookmarkButtonRef}
-          />
+          />}
         </p>
         <div className="flex flex-col gap-3">
           <div className="flex gap-3">
@@ -250,6 +265,20 @@ const ImportRecipeCard = ({
               />
             </div>
           )}
+          <label
+            htmlFor="url-include-page-text"
+            className="flex items-center gap-2 text-sm text-stone-700 dark:text-stone-300"
+          >
+            <input
+              id="url-include-page-text"
+              type="checkbox"
+              checked={includePageText}
+              onChange={(e) => setIncludePageText(e.target.checked)}
+              disabled={isImporting}
+              className="h-4 w-4 rounded border-stone-300 text-accent-600 focus:ring-accent-500 dark:border-stone-600 dark:bg-stone-800"
+            />
+            Include article text &amp; notes from the page
+          </label>
           <button
             type="button"
             onClick={() => !isImporting && handleImport()}
@@ -267,7 +296,7 @@ const ImportRecipeCard = ({
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
                 </svg>
-                Import
+                {isReimport ? 'Re-import' : 'Import'}
               </>
             )}
           </button>
@@ -275,7 +304,7 @@ const ImportRecipeCard = ({
       </div>
     )}
 
-    {importType === 'text' && (
+    {!isReimport && importType === 'text' && (
       <div>
         <p className="text-sm text-stone-600 dark:text-stone-400 mb-4">
           Paste recipe text from cookbooks, websites, or handwritten notes to automatically parse and fill in the form. Or describe your ingredients and cooking ideas to let AI generate a complete recipe with instructions and variations.
@@ -315,7 +344,7 @@ const ImportRecipeCard = ({
       </div>
     )}
 
-    {importType === 'image' && (
+    {!isReimport && importType === 'image' && (
       <div>
         <p className="text-sm text-stone-600 dark:text-stone-400 mb-4">
           Upload a photo of a recipe from a book, handwritten notes, or screenshot. The AI will extract the text and convert it to a structured recipe.
@@ -415,6 +444,7 @@ const ImportRecipeCard = ({
       />
     )}
   </div>
-)
+  )
+}
 
 export default ImportRecipeCard

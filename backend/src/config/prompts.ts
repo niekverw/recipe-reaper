@@ -61,3 +61,16 @@ export function getRecipeEnhancementPrompt(language?: string): string {
 
   return RECIPE_ENHANCEMENT_PROMPT.replace(/\{language_instruction\}/g, languageInstruction)
 }
+
+export const PAGE_TEXT_DESCRIPTION_PROMPT = `You format text from a recipe's source web page (headnote, article, tips, notes) for the description field of a recipe app. The recipe is "{recipe_name}".
+
+Rules:
+- Keep the author's wording. Do NOT summarize, shorten, rephrase or add content.
+- Remove only clutter: ads, newsletter/subscribe prompts, affiliate disclaimers, comments, author bios, navigation, image captions/credits, "jump to recipe", ratings; and lines that merely repeat the ingredient list or numbered steps.
+- {translation_rule}
+- Format: plain paragraphs; section headers as "*Header*" on their own line; bullets as "- " (optionally starting with a "*Lead:*" lead-in); no other markdown (no **, #, links).
+
+Return only the formatted text: no JSON, no preamble, no code fences.
+
+Text:
+`

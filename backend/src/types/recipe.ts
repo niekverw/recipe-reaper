@@ -23,6 +23,7 @@ export interface Recipe {
   sourceUrl?: string
   isPublic: boolean
   aiEnhancedNotes?: string | null
+  aiNotesStale?: boolean // true when the recipe was re-imported after the notes were generated
   tags?: string[]
   // Simplified 2-level privacy: private (personal/household) vs public
   userId?: string
@@ -32,6 +33,8 @@ export interface Recipe {
   originalTextInput?: string // Original recipe text (text imports)
   importAdditionalContext?: string // Additional context from "+" button
   language?: string // ISO 639-1 language code (2 letters) detected by AI
+  copiedFrom?: string // id of the recipe this was copied from (null once the original is deleted)
+  copiedFromName?: string // name of the original, when it still exists (detail view only)
   createdAt: string
   updatedAt: string
   // Permissions computed based on current user context
@@ -88,6 +91,10 @@ export interface UpdateRecipeRequest {
   isPublic?: boolean
   tags?: string[]
   language?: string
+  // Provenance (only written when present, e.g. on re-import from source)
+  originalScrapedData?: string
+  originalTextInput?: string
+  importAdditionalContext?: string
 }
 
 export interface RecipeFilters {

@@ -48,11 +48,14 @@ export interface Recipe {
   blurDataUrl?: string
   sourceUrl?: string
   aiEnhancedNotes?: string
+  aiNotesStale?: boolean
   tags?: string[]
   isPublic: boolean
   userId?: string
   householdId?: string
   language?: string
+  copiedFrom?: string
+  copiedFromName?: string
   createdAt: string
   updatedAt: string
   canEdit?: boolean
@@ -195,10 +198,12 @@ class ApiService {
       // Try to parse error response as JSON
       const fallbackErrorMessage = `Server error (${response.status})`
       let errorMessage = fallbackErrorMessage
+      let errorCode: string | undefined
 
       try {
         const errorData = await response.json()
         errorMessage = errorData.error?.message || errorData.message || errorMessage
+        if (typeof errorData.error?.code === 'string') errorCode = errorData.error.code
       } catch (parseError) {
         // If JSON parsing fails, try to get text response
         try {
@@ -232,7 +237,7 @@ class ApiService {
         }
       }
 
-      throw new ApiError(errorMessage, response.status)
+      throw new ApiError(errorMessage, response.status, errorCode)
     }
 
     // Handle responses with no content (like DELETE operations)
@@ -318,7 +323,7 @@ class ApiService {
 
 
   // Recipe scraping operation
-  async scrapeRecipeFromUrl(url: string, targetLanguage?: string, additionalContext?: string) {
+  async scrapeRecipeFromUrl(url: string, targetLanguage?: string, additionalContext?: string, includePageText?: boolean) {
     const payload: Record<string, unknown> = { url }
 
     if (targetLanguage) {
@@ -327,6 +332,11 @@ class ApiService {
 
     if (additionalContext) {
       payload.additionalContext = additionalContext
+    }
+
+    // Backend defaults to including page text; only send when opting out
+    if (includePageText === false) {
+      payload.includePageText = false
     }
 
     return this.request<{
