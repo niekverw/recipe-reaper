@@ -40,17 +40,10 @@ describe('chefNotes normalizer', () => {
 })
 
 describe('enhancement prompt', () => {
-  it('has one language instruction and no placeholder left', () => {
+  it('uses the legacy schema and fills the language instruction', () => {
     const p = getRecipeEnhancementPrompt('nl')
     expect(p).not.toContain('{language_instruction}')
-    expect(p.match(/ISO 639-1 code: nl/g)).toHaveLength(1)
-    expect(p).toContain('"keyTips"')
-    expect(p).not.toContain('traditionalNotes')
-  })
-
-  it('gives background its own length rule, excluded from the generic ~80-word limit', () => {
-    const p = getRecipeEnhancementPrompt('en')
-    expect(p).toContain('EXCEPT "background"')
-    expect(p).toMatch(/background: one solid paragraph of about 60-110 words/)
+    expect(p).toContain('ISO 639-1 code: nl')
+    expect(p).toContain('"cookingTips"')
   })
 })

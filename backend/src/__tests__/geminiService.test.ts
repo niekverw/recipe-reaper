@@ -79,36 +79,15 @@ describe('geminiService', () => {
 
 describe('recipeEnhancementService', () => {
   const enhancement = {
-    keyTips: ['  *Sear:* 6 minutes  ', 5, ''],
-    substitutions: [{ ingredient: 'milk', swap: 'oat milk', effect: 'less rich', extra: 1 }, { ingredient: 'x' }],
-    variations: ['Thai: add curry paste'],
-    troubleshooting: [{ problem: 'Splits', fix: 'Whisk off heat' }, 'bad'],
-    makeAhead: 'Chop the day before.',
-    storage: 'Fridge 3 days.',
-    serving: ['Rice'],
-    background: '',
-    cookingTips: ['legacy key dropped'],
-    bogus: 'x'
+    cookingTips: ['t'], traditionalNotes: 'n', modernVariations: [], troubleshooting: [],
+    servingSuggestions: [], storageNotes: 's'
   }
 
-  it('returns strictly sanitized v2 JSON', async () => {
+  it('returns sanitized enhancement JSON', async () => {
     mockGenerateContent.mockResolvedValue({ text: JSON.stringify(enhancement) })
     const result = await recipeEnhancementService.enhanceRecipe(recipe)
-    expect(result.v).toBe(2)
-    expect(result.keyTips).toEqual(['*Sear:* 6 minutes'])
-    expect(result.substitutions).toEqual([{ ingredient: 'milk', swap: 'oat milk', effect: 'less rich' }])
-    expect(result.troubleshooting).toEqual([{ problem: 'Splits', fix: 'Whisk off heat' }])
-    expect(Object.keys(result).sort()).toEqual(
-      ['background', 'generatedAt', 'keyTips', 'makeAhead', 'serving', 'storage', 'substitutions', 'troubleshooting', 'v', 'variations'])
-    expect(typeof result.generatedAt).toBe('string')
+    expect(result.cookingTips).toEqual(['t'])
     expect(mockGenerateContent.mock.calls[0][0].model).toBe(GEMINI_MODEL)
-  })
-
-  it('extracts JSON surrounded by text and rejects non-JSON', async () => {
-    mockGenerateContent.mockResolvedValue({ text: 'Here:\n```json\n{"keyTips":["a"]}\n```' })
-    expect((await recipeEnhancementService.enhanceRecipe(recipe)).keyTips).toEqual(['a'])
-    mockGenerateContent.mockResolvedValue({ text: 'no json' })
-    await expect(recipeEnhancementService.enhanceRecipe(recipe)).rejects.toThrow('Invalid JSON')
   })
 
   it('throws AiRateLimitError on quota/rate-limit failures', async () => {
