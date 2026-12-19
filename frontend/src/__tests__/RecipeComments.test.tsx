@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { vi, beforeEach, describe, it, expect } from 'vitest'
@@ -259,6 +259,39 @@ describe('comments modal', () => {
     expect(screen.getByRole('button', { name: 'Comments (1)' })).toHaveFocus()
   })
 
+  it('with a mouse, opening puts the focus in the text box, not on the close button', async () => {
+    const real = window.matchMedia
+    window.matchMedia = ((q: string) => ({ ...real(q), matches: q === '(pointer: fine)' })) as typeof window.matchMedia
+    try {
+      const dialog = await openModal()
+      expect(within(dialog).getByLabelText('Write a comment')).toHaveFocus()
+    } finally {
+      window.matchMedia = real
+    }
+  })
+
+  it('on a touch screen, opening focuses the sheet itself (no keyboard, no ring on the close button)', async () => {
+    const dialog = await openModal()
+    expect(within(dialog).getByRole('button', { name: 'Close comments' })).not.toHaveFocus()
+    expect(within(dialog).getByLabelText('Write a comment')).not.toHaveFocus()
+    expect(dialog.contains(document.activeElement)).toBe(true)
+  })
+
+  it('the send button is only active with text; Enter makes a new line and Ctrl+Enter posts', async () => {
+    addComment.mockResolvedValue(comment({ id: 'n', body: 'two\nlines' }))
+    const dialog = await openModal()
+    await within(dialog).findByText('No comments or notes yet.')
+    const post = within(dialog).getByRole('button', { name: 'Post' })
+    expect(post).toBeDisabled()
+    const box = within(dialog).getByLabelText('Write a comment')
+    await userEvent.type(box, 'two{Enter}lines')
+    expect(box).toHaveValue('two\nlines')
+    expect(post).toBeEnabled()
+    expect(addComment).not.toHaveBeenCalled()
+    await userEvent.keyboard('{Control>}{Enter}{/Control}')
+    expect(addComment).toHaveBeenCalledWith('r1', 'two\nlines')
+  })
+
   it('the close button closes it and gives focus back to the icon', async () => {
     const dialog = await openModal()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close comments' }))
@@ -282,13 +315,43 @@ describe('comment emoji', () => {
   }
   const NAMES = ['Smile', 'So good I died', 'Tasty', 'Spicy', "Chef's kiss", 'Needs salt', 'Did not survive']
 
-  it('has one row of seven named buttons, in order, above the text box', async () => {
+  it('has one row of seven named buttons, in order, right above the text box', async () => {
     const dialog = await openModal()
     const row = within(dialog).getByRole('group', { name: 'Add an emoji' })
     expect(within(row).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(NAMES)
     const box = within(dialog).getByLabelText('Write a comment')
     expect(row.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    for (const b of within(row).getAllByRole('button')) expect(b).toHaveClass('h-10')
+    // 36px, 40px on touch screens
+    for (const b of within(row).getAllByRole('button')) expect(b).toHaveClass('size-9', 'pointer-coarse:size-10')
+  })
+
+  it('names each emoji on hover (title) and on a long press on touch, without inserting it then', async () => {
+    const dialog = await openModal()
+    const row = within(dialog).getByRole('group', { name: 'Add an emoji' })
+    expect(within(row).getAllByRole('button').map(b => b.getAttribute('title'))).toEqual(NAMES)
+    const box = within(dialog).getByLabelText('Write a comment')
+    const salt = within(row).getByRole('button', { name: 'Needs salt' })
+    // jsdom has no PointerEvent, so the pointer type is set by hand
+    const touch = (type: 'pointerDown' | 'pointerUp') => {
+      const ev = createEvent[type](salt)
+      Object.defineProperty(ev, 'pointerType', { value: 'touch' })
+      fireEvent(salt, ev)
+    }
+    touch('pointerDown')
+    await waitFor(() => expect(within(salt).getByText('Needs salt')).toBeInTheDocument())
+    touch('pointerUp')
+    fireEvent.click(salt)
+    expect(box).toHaveValue('')
+    // A short tap still inserts
+    touch('pointerDown')
+    touch('pointerUp')
+    fireEvent.click(salt)
+    expect(box).toHaveValue('\u{1F9C2} ')
+  })
+
+  it('draws the custom emoji in the text box with the emoji font', async () => {
+    const dialog = await openModal()
+    expect(within(dialog).getByLabelText('Write a comment')).toHaveClass('comment-emoji-font')
   })
 
   it('inserts the Unicode emoji at the cursor, keeps the focus in the box and puts the cursor behind it', async () => {

@@ -1,0 +1,31 @@
+/*
+ * The seven custom comment emoji inside the comment text box (a textarea can only show text, so a font).
+ * comment-emoji.woff2 is a small COLRv0 colour font built from the small drawings by
+ * frontend/scripts/comment-emoji-font/build.py. Ink = the text colour; accent = palette colour 0 (accent-600).
+ * unicode-range: only these characters use it; all other text and emoji keep their normal fonts.
+ * U+FE0F is not in the font (the browser hides it); a skin tone or joiner after U+1F90C etc. makes the browser
+ * take the whole sequence from the system emoji font.
+ */
+@font-face {
+  font-family: 'Reaper Comment Emoji';
+  font-style: normal;
+  font-weight: 100 900;
+  /* Loaded when the comments open (RecipeComments), so typed emoji never swap from native to drawn */
+  font-display: block;
+  src: url('../../assets/fonts/comment-emoji.woff2') format('woff2');
+  unicode-range: U+26B0, U+1F480, U+1F525, U+1F600, U+1F60A, U+1F60B, U+1F642, U+1F90C, U+1F9C2;
+}
+
+/* Dark mode: the lighter accent (accent-400). Browsers without font-palette keep accent-600. */
+@font-palette-values --comment-emoji-dark {
+  font-family: 'Reaper Comment Emoji';
+  override-colors: 0 #d77d55;
+}
+
+.comment-emoji-font {
+  font-family: 'Reaper Comment Emoji', var(--font-sans);
+}
+
+.dark .comment-emoji-font {
+  font-palette: --comment-emoji-dark;
+}

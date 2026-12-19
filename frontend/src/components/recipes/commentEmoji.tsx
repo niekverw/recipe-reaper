@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import './commentEmojiFont.css'
 
 /**
  * Custom comment emoji. Comments are stored as ordinary text with the standard Unicode emoji (no server change);
@@ -19,16 +20,32 @@ export const COMMENT_EMOJI: ReadonlyArray<{ kind: EmojiKind; char: string; name:
   { kind: 'rip', char: '\u26B0\uFE0F', name: 'Did not survive' },
 ]
 
+/**
+ * For the comment text box: a small colour font (small set) draws these seven characters while typing;
+ * everything else keeps the normal font. See commentEmojiFont.css.
+ */
+export const EMOJI_FONT_CLASS = 'comment-emoji-font'
+const EMOJI_FONT = "1em 'Reaper Comment Emoji'"
+/** Starts loading the text box font (it would otherwise only load once an emoji is typed) */
+export function loadEmojiFont() {
+  if (typeof document !== 'undefined' && document.fonts?.load) void document.fonts.load(EMOJI_FONT, '\u{1F642}').catch(() => {})
+}
+
 /** Same limit as the server (commentModel COMMENT_MAX_LENGTH), counted in code points like the server does */
 export const COMMENT_MAX_LENGTH = 1000
 export const commentLength = (text: string) => [...text].length
 
 const ACCENT = 'var(--emoji-accent,#ad4e2a)'
 
-const DRAWINGS: Record<EmojiKind, ReactNode> = {
+// Base Skull path reused across large and small
+const SKULL_LARGE = 'M24 4.5C13 4.5 5.5 12 5.5 21.5c0 4 1 6.4 2.6 8.5 1.3 1.7 3.4 2.2 5.4 2.5v6c0 2.5 1.5 4.5 4 4.5h13c2.5 0 4-2 4-4.5v-6c2-.3 4.1-.8 5.4-2.5 1.6-2.1 2.6-4.5 2.6-8.5C42.5 12 35 4.5 24 4.5Z'
+const SKULL_SMALL = 'M24 5C13.6 5 6.5 12.2 6.5 21.4c0 3.8.9 6.1 2.4 8.1 1.3 1.6 3.2 2.1 5.1 2.4v6.1c0 2.4 1.5 4.5 4 4.5h12c2.5 0 4-2.1 4-4.5v-6.1c1.9-.3 3.8-.8 5.1-2.4 1.5-2 2.4-4.3 2.4-8.1C41.5 12.2 34.4 5 24 5Z'
+
+/** Large set: for 24px and up (picker row, emoji-only comments). User drawings v3 (.handoffs/reaper-emoji/user-v3-commentEmoji.tsx) */
+const LARGE: Record<EmojiKind, ReactNode> = {
   smile: (
     <>
-      <path d="M24 4.5C13 4.5 5.5 12 5.5 21.5c0 4 1 6.4 2.6 8.5 1.3 1.7 3.4 2.2 5.4 2.5v6c0 2.5 1.5 4.5 4 4.5h13c2.5 0 4-2 4-4.5v-6c2-.3 4.1-.8 5.4-2.5 1.6-2.1 2.6-4.5 2.6-8.5C42.5 12 35 4.5 24 4.5Z" />
+      <path d={SKULL_LARGE} />
       <circle cx="16.5" cy="19.5" r="3" fill="currentColor" stroke="none" />
       <circle cx="31.5" cy="19.5" r="3" fill="currentColor" stroke="none" />
       <path d="M17 28.5c1.5 4.2 3.9 6 7 6s5.5-1.8 7-6" />
@@ -36,21 +53,21 @@ const DRAWINGS: Record<EmojiKind, ReactNode> = {
   ),
   dead: (
     <>
-      <path d="M24 4.5C13 4.5 5.5 12 5.5 21.5c0 4 1 6.4 2.6 8.5 1.3 1.7 3.4 2.2 5.4 2.5v6c0 2.5 1.5 4.5 4 4.5h13c2.5 0 4-2 4-4.5v-6c2-.3 4.1-.8 5.4-2.5 1.6-2.1 2.6-4.5 2.6-8.5C42.5 12 35 4.5 24 4.5Z" />
+      <path d={SKULL_LARGE} />
       <g stroke={ACCENT} strokeWidth="3.4">
-        <path d="M12.8 16l7 7M19.8 16l-7 7M28.2 16l7 7M35.2 16l-7 7" />
+        <path d="M13 16.5l6.5 6.5M19.5 16.5l-6.5 6.5M28.5 16.5l6.5 6.5M35 16.5l-6.5 6.5" />
       </g>
-      <path d="M24 25.5l-2 3.8c1 .5 1.6.2 2-.5.4.7 1 1 2 .5Z" fill="currentColor" strokeWidth="1.2" />
+      <polygon points="24,25.5 21.5,29.5 26.5,29.5" fill="currentColor" stroke="none" />
       <path d="M17.5 35h13" />
       <path d="M21 33v4M24 33v4M27 33v4" strokeWidth="2" />
     </>
   ),
   yum: (
     <>
-      <path d="M24 4.5C13 4.5 5.5 12 5.5 21.5c0 4 1 6.4 2.6 8.5 1.3 1.7 3.4 2.2 5.4 2.5v6c0 2.5 1.5 4.5 4 4.5h13c2.5 0 4-2 4-4.5v-6c2-.3 4.1-.8 5.4-2.5 1.6-2.1 2.6-4.5 2.6-8.5C42.5 12 35 4.5 24 4.5Z" />
+      <path d={SKULL_LARGE} />
       <path d="M12.5 21c1.3-3.6 6.7-3.6 8 0M27.5 21c1.3-3.6 6.7-3.6 8 0" />
       <path d="M15 29.5c5.5 2.3 12.5 2.3 18 0" />
-      <path d="M24.5 31.2v5a3.7 3.7 0 0 0 7.4 0v-5.9" fill={ACCENT} />
+      <path d="M24.5 31.2v4.8a3.7 3.7 0 0 0 7.4 0v-5.7" fill={ACCENT} stroke={ACCENT} strokeWidth="1.5" />
     </>
   ),
   fire: (
@@ -68,7 +85,7 @@ const DRAWINGS: Record<EmojiKind, ReactNode> = {
       <path d="M11.5 20.5c8-2.3 17-2.3 25 0" />
       <path d="M11.5 20.5c-.8 4-.6 6-1.5 8.2-.5 1.8 1 4.3 4.5 4.8V40c0 2.8 1.5 5 4 5h11c2.5 0 4-2.2 4-5v-6.5c3.5-.5 5-3 4.5-4.8-.9-2.2-.7-4.2-1.5-8.2" />
       <path d="M15.5 27c1 1.9 4.5 1.9 5.5 0M27 27c1 1.9 4.5 1.9 5.5 0" />
-      <path d="M23 33.5c2.8 0 2.8 2.8 0 2.8 2.8 0 2.8 2.8 0 2.8" strokeWidth="2.2" />
+      <path d="M22.5 34c2.5 0 2.5 2.5 0 2.5 2.5 0 2.5 2.5 0 2.5" strokeWidth="2.2" />
       <path d="M41 44.5c-3.5-2.4-5-4.2-5-6.2 0-2.7 3.5-3.5 5-.9 1.5-2.6 5-1.8 5 .9 0 2-1.5 3.8-5 6.2Z" fill={ACCENT} stroke="none" />
     </>
   ),
@@ -77,12 +94,18 @@ const DRAWINGS: Record<EmojiKind, ReactNode> = {
       <g transform="rotate(-38 25 21)">
         <path d="M16 14.5h18l2.5 23c.2 2-1.3 3.5-3.3 3.5H16.8c-2 0-3.5-1.5-3.3-3.5Z" />
         <path d="M16 14.5c0-6 3.5-9.5 9-9.5s9 3.5 9 9.5Z" />
-        <path d="M21.5 10.2v.1M25 8.7v.1M28.5 10.2v.1" strokeWidth="2.6" />
+        <circle cx="21.5" cy="10" r="1.2" fill="currentColor" stroke="none" />
+        <circle cx="25" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+        <circle cx="28.5" cy="10" r="1.2" fill="currentColor" stroke="none" />
         <circle cx="21" cy="26" r="2.2" fill="currentColor" stroke="none" />
         <circle cx="29" cy="26" r="2.2" fill="currentColor" stroke="none" />
         <path d="M20.5 33.5h9" />
       </g>
-      <path d="M5 25v.1M10 30v.1M4.5 33.5v.1M9.5 38.5v.1M4.5 42.5v.1" stroke={ACCENT} strokeWidth="3.4" />
+      <circle cx="5" cy="25" r="1.8" fill={ACCENT} stroke="none" />
+      <circle cx="10" cy="30" r="1.8" fill={ACCENT} stroke="none" />
+      <circle cx="4.5" cy="34" r="1.8" fill={ACCENT} stroke="none" />
+      <circle cx="9.5" cy="39" r="1.8" fill={ACCENT} stroke="none" />
+      <circle cx="4.5" cy="43" r="1.8" fill={ACCENT} stroke="none" />
     </>
   ),
   rip: (
@@ -139,37 +162,111 @@ export function parseCommentText(text: string): CommentPart[] {
   return parts
 }
 
+/** Small set: for text size (about 19px), stroke 3.8. Also the source of the text box font: keep frontend/scripts/comment-emoji-font/svg in step. */
+const SMALL: Record<EmojiKind, ReactNode> = {
+  smile: (
+    <>
+      <path d={SKULL_SMALL} />
+      <circle cx="16.5" cy="20" r="3.5" fill="currentColor" stroke="none" />
+      <circle cx="31.5" cy="20" r="3.5" fill="currentColor" stroke="none" />
+      <path d="M17.5 29c1.6 3.4 3.8 5 6.5 5s4.9-1.6 6.5-5" />
+    </>
+  ),
+  dead: (
+    <>
+      <path d={SKULL_SMALL} />
+      <g stroke={ACCENT} strokeWidth="4">
+        <path d="M13.5 16.5l6 6M19.5 16.5l-6 6M28.5 16.5l6 6M34.5 16.5l-6 6" />
+      </g>
+      <polygon points="24,26 22,29.5 26,29.5" fill="currentColor" stroke="none" />
+      <path d="M17.5 34.5h13" />
+      <path d="M21 32.5v4M24 32.5v4M27 32.5v4" strokeWidth="2" />
+    </>
+  ),
+  yum: (
+    <>
+      <path d={SKULL_SMALL} />
+      <path d="M13 21.5c1.3-3.8 6.7-3.8 8 0M27 21.5c1.3-3.8 6.7-3.8 8 0" />
+      <path d="M15.5 29c5.3 2.4 11.7 2.4 17 0" />
+      <path d="M24 30.8v4a3.5 3.5 0 0 0 7 0v-4" fill={ACCENT} />
+    </>
+  ),
+  fire: (
+    <>
+      <path d="M25.5 4c1 7-4.5 9.5-7.5 14-1-1.8-1.5-3.5-1.5-5.5C11 17 8 22 8 28.8 8 37.8 14.8 44.5 24 44.5S40 37.8 40 28.8c0-4.8-2-8.3-4.5-11.3-.3 2.5-1.2 4.2-3 5.5C33 14.5 30.8 7.5 25.5 4Z" stroke={ACCENT} />
+      <circle cx="18" cy="29.5" r="3.5" fill="currentColor" stroke="none" />
+      <circle cx="30" cy="29.5" r="3.5" fill="currentColor" stroke="none" />
+      <path d="M17.5 37h13" />
+      <path d="M21.5 35v4M26.5 35v4" strokeWidth="2" />
+    </>
+  ),
+  kiss: (
+    <>
+      <path d="M12 21C7 21 4 17.6 4 13.6S7 6.6 10.8 6.6c.7 0 1.4.1 2.1.3C14.7 4.2 18.9 2.6 24 2.6s9.3 1.6 11.1 4.3c.7-.2 1.4-.3 2.1-.3 3.8 0 6.8 3 6.8 7S41 21 36 21Z" />
+      <path d="M12.5 21c-.6 3.6-.6 5.6-1.4 7.6-.5 1.8.9 4 4.4 4.5V39c0 2.8 1.5 5 4 5h9c2.5 0 4-2.2 4-5v-5.9" />
+      <path d="M16 27.2c1 1.8 4.2 1.8 5.2 0M26.8 27.2c1 1.8 4.2 1.8 5.2 0" />
+      <path d="M22.5 34c2.5 0 2.5 2.5 0 2.5 2.5 0 2.5 2.5 0 2.5" strokeWidth="2.2" />
+      <path d="M40.5 45c-4-2.6-6-4.6-6-6.9 0-3 3.9-3.9 6-1.1 2.1-2.8 6-1.9 6 1.1 0 2.3-2 4.3-6 6.9Z" fill={ACCENT} stroke="none" />
+    </>
+  ),
+  salt: (
+    <>
+      <g transform="rotate(-38 25 21)">
+        <path d="M16 14.5h18l2.5 23c.2 2-1.3 3.5-3.3 3.5H16.8c-2 0-3.5-1.5-3.3-3.5Z" />
+        <path d="M16 14.5c0-6 3.5-9.5 9-9.5s9 3.5 9 9.5Z" />
+        <circle cx="20.8" cy="26" r="3.2" fill="currentColor" stroke="none" />
+        <circle cx="29.2" cy="26" r="3.2" fill="currentColor" stroke="none" />
+        <path d="M20.5 33h9" />
+      </g>
+      <circle cx="6" cy="27" r="2.2" fill={ACCENT} stroke="none" />
+      <circle cx="10.5" cy="32" r="2.2" fill={ACCENT} stroke="none" />
+      <circle cx="5" cy="37" r="2.2" fill={ACCENT} stroke="none" />
+    </>
+  ),
+  rip: (
+    <>
+      <path d="M17.5 3.5h13L38.5 15.5 31.5 44.5h-15L9.5 15.5Z" />
+      <circle cx="19.4" cy="17.5" r="3" fill="currentColor" stroke="none" />
+      <circle cx="28.6" cy="17.5" r="3" fill="currentColor" stroke="none" />
+      <path d="M20 23.5h8" />
+      <path d="M24 28v10M20.5 31.5h7" stroke={ACCENT} />
+    </>
+  ),
+}
+
 interface CommentEmojiProps {
   kind: EmojiKind
   /** The original text; read out again when the text is copied */
   source?: string
+  /** Big (32px, emoji-only comments): the detailed drawing. Inline in text: the small, heavier one. */
   large?: boolean
 }
 
 const BASE = '[--emoji-accent:var(--color-accent-600)] dark:[--emoji-accent:var(--color-accent-400)] relative inline-block shrink-0 '
+const SVG_PROPS = { viewBox: '0 0 48 48', fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
-/** One drawing. In text it is about 1.35em and sits on the line without making it taller. */
+/** One drawing. In text it is 1.3em (small set) and sits on the line without making it taller; large is 32px (large set). */
 export function CommentEmoji({ kind, source, large = false }: CommentEmojiProps) {
   return (
     <span
       role="img"
       aria-label={NAME_OF[kind]}
-      className={BASE + (large ? 'size-8 align-middle' : 'size-[1.35em] align-[-0.3em] -my-[0.2em]')}
+      className={BASE + (large ? 'size-8 align-middle' : 'size-[1.3em] align-[-0.3em] -my-[0.2em]')}
     >
-      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="block size-full">
-        {DRAWINGS[kind]}
+      <svg {...SVG_PROPS} strokeWidth={large ? 2.8 : 3.8} className="block size-full">
+        {(large ? LARGE : SMALL)[kind]}
       </svg>
       {source && <span className="sr-only">{source}</span>}
     </span>
   )
 }
 
-/** A drawing for the picker buttons (no copy text) */
+/** A drawing for the picker buttons (no copy text); 22px, so the large set */
 export function EmojiIcon({ kind, className = '' }: { kind: EmojiKind; className?: string }) {
   return (
-    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+    <svg {...SVG_PROPS} strokeWidth={2.8}
       className={`[--emoji-accent:var(--color-accent-600)] dark:[--emoji-accent:var(--color-accent-400)] ${className}`}>
-      {DRAWINGS[kind]}
+      {LARGE[kind]}
     </svg>
   )
 }
