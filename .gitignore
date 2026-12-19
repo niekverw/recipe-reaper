@@ -11,6 +11,7 @@ dist/
 .build/
 /.cache/
 frontend/dist/
+frontend/dist-e2e/
 
 # Vite environment helper
 vite-env.d.ts
