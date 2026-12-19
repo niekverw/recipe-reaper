@@ -93,7 +93,7 @@ describe('Recipe Scraper API', () => {
 
       expect(response.body).toHaveProperty('recipeData')
       expect(response.body.recipeData).toMatchObject({
-        name: 'AI Recipe',
+        name: 'AI',
         description: 'AI enhanced description',
         ingredients: ['AI flour', 'AI salt'],
         instructions: ['AI step 1', 'AI step 2'],
@@ -122,7 +122,7 @@ describe('Recipe Scraper API', () => {
         .expect(200)
 
       expect(response.body.recipeData).toMatchObject({
-        name: 'Minimal Recipe',
+        name: 'Minimal',
         description: 'Recipe imported from web',
         ingredients: ['1 ingredient'],
         instructions: ['1 instruction'],
@@ -308,7 +308,7 @@ describe('Recipe Scraper API', () => {
         .expect(200)
 
       expect(response.body.recipeData).toMatchObject({
-        name: 'Test Recipe',
+        name: 'Test',
         ingredients: ['2 cups flour', '1 tsp salt'],
         instructions: ['Mix ingredients', 'Bake for 30 minutes']
       })

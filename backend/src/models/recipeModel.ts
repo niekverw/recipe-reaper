@@ -4,6 +4,7 @@ import { Recipe, CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, Ingred
 import { ingredientParser } from '../utils/ingredientParser'
 import { IngredientCategoryParser } from '../utils/ingredientCategoryParser'
 import { TagHelper } from '../utils/tagHelper'
+import { cleanDescription, cleanSourceUrl } from '../utils/recipeCleanup'
 
 // Database row interface (snake_case)
 interface RecipeRow {
@@ -204,7 +205,7 @@ export const recipeModel = {
     if (filters.tags && filters.tags.length > 0) {
       // Check if the JSON array contains any of the provided tags
       sql += ` AND tags::jsonb ?| $${params.length + 1}`
-      params.push(filters.tags)
+      params.push(TagHelper.normalizeTags(filters.tags))
     }
 
     return { where: sql, params }
@@ -366,7 +367,7 @@ export const recipeModel = {
     const params = [
       id,
       data.name.trim(),
-      data.description.trim(),
+      cleanDescription(data.description.trim()),
       prepTimeMinutes,
       data.cookTimeMinutes || null,
       data.totalTimeMinutes || null,
@@ -376,7 +377,7 @@ export const recipeModel = {
       data.image || null,
       data.imageSizes ? JSON.stringify(data.imageSizes) : null,
       data.blurDataUrl || null,
-      data.sourceUrl || null,
+      data.sourceUrl ? cleanSourceUrl(data.sourceUrl) : null,
       isPublic,
       data.userId || null,
       householdId,
@@ -407,7 +408,7 @@ export const recipeModel = {
     }
     if (data.description !== undefined) {
       updates.push(`description = $${params.length + 1}`)
-      params.push(data.description.trim())
+      params.push(cleanDescription(data.description.trim()))
     }
     if (data.prepTimeMinutes !== undefined) {
       updates.push(`prep_time_minutes = $${params.length + 1}`)
@@ -450,7 +451,7 @@ export const recipeModel = {
     }
     if (data.sourceUrl !== undefined) {
       updates.push(`source_url = $${params.length + 1}`)
-      params.push(data.sourceUrl || null)
+      params.push(data.sourceUrl ? cleanSourceUrl(data.sourceUrl) : null)
     }
     if (data.isPublic !== undefined) {
       updates.push(`is_public = $${params.length + 1}`)

@@ -28,7 +28,7 @@ import { getRandomLoadingHumor } from '../utils/humor'
 import TextWithHeaders from '../components/TextWithHeaders'
 import AlertBanner from '../components/AlertBanner'
 import { TextHeaderParser } from '../utils/textHeaderParser'
-import { stripStepMarker } from '../utils/instructionNormalizer'
+import { stripStepMarker, splitLeadIn } from '../utils/instructionNormalizer'
 import ResponsiveImage from '../components/ResponsiveImage'
 import { useQueryClient } from '@tanstack/react-query'
 import { scaleIngredient } from '../utils/scaleIngredient'
@@ -161,6 +161,8 @@ interface InstructionStepProps {
 }
 
 function InstructionStep({ instruction, stepNumber, isCompleted, onToggle }: InstructionStepProps) {
+  const textClass = `max-w-[65ch] text-base leading-7 sm:text-[1.0625rem] ${isCompleted ? 'text-stone-400 line-through decoration-stone-300 dark:text-stone-500 dark:decoration-stone-600' : 'text-stone-800 group-hover:text-stone-950 dark:text-stone-200 dark:group-hover:text-stone-50'}`
+  const leadIn = splitLeadIn(instruction)
   return (
     <button
       type="button"
@@ -176,10 +178,13 @@ function InstructionStep({ instruction, stepNumber, isCompleted, onToggle }: Ins
       >
         {isCompleted ? <CheckIcon className="mt-1 size-5 stroke-2 text-accent-600 dark:text-accent-400" /> : stepNumber}
       </span>
-      <TextWithHeaders
-        text={instruction}
-        className={`max-w-[65ch] text-base leading-7 sm:text-[1.0625rem] ${isCompleted ? 'text-stone-400 line-through decoration-stone-300 dark:text-stone-500 dark:decoration-stone-600' : 'text-stone-800 group-hover:text-stone-950 dark:text-stone-200 dark:group-hover:text-stone-50'}`}
-      />
+      {leadIn ? (
+        <p className={textClass}>
+          <strong className="font-semibold text-stone-900 dark:text-stone-50">{leadIn.lead}</strong> {leadIn.body}
+        </p>
+      ) : (
+        <TextWithHeaders text={instruction} className={textClass} />
+      )}
     </button>
   )
 }

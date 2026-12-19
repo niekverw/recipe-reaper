@@ -125,3 +125,16 @@ describe('RecipeDetailPage mixed numbered steps', () => {
     expect(screen.queryByText(/^2\. Bake/)).not.toBeInTheDocument()
   })
 })
+
+describe('RecipeDetailPage bold lead-ins', () => {
+  it('renders an unclosed `*Lead-in: body` step as a numbered step with only the lead-in bold', async () => {
+    mockGetRecipe.mockResolvedValue(createMockRecipe({
+      instructions: ['*Prepare Stock: Preheat the oven to 300F.', '**Brown Meats:** Heat the oil.']
+    }))
+    renderRecipeDetailPage()
+    const lead = await screen.findByText('Prepare Stock:')
+    expect(lead.tagName).toBe('STRONG')
+    expect(lead.parentElement?.textContent).toBe('Prepare Stock: Preheat the oven to 300F.')
+    expect(screen.getByText('Brown Meats:').tagName).toBe('STRONG')
+  })
+})

@@ -40,7 +40,7 @@ describe('recipeModel.findPage (paged/filtered list)', () => {
     expect(r.originalScrapedData).toBeUndefined()
     expect(r.originalTextInput).toBeUndefined()
     expect(r.aiEnhancedNotes).toBeUndefined()
-    expect(r.tags).toEqual(['Italian'])
+    expect(r.tags).toEqual(['italian'])
     expect(r.canEdit).toBe(true)
     expect((recipes.find(x => x.name === 'Bravo') as any).canEdit).toBe(false)
   })

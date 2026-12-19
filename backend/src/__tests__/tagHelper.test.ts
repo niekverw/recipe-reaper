@@ -2,21 +2,21 @@ import { TagHelper } from '../utils/tagHelper'
 
 describe('TagHelper', () => {
   describe('normalizeTag', () => {
-    it('should capitalize the first letter of each word', () => {
-      expect(TagHelper.normalizeTag('italian cuisine')).toBe('Italian Cuisine')
-      expect(TagHelper.normalizeTag('VEGETARIAN')).toBe('Vegetarian')
-      expect(TagHelper.normalizeTag('quick-meals')).toBe('Quick-meals')
-      expect(TagHelper.normalizeTag('30 minute meals')).toBe('30 Minute Meals')
+    it('should lowercase and collapse whitespace', () => {
+      expect(TagHelper.normalizeTag('italian cuisine')).toBe('italian cuisine')
+      expect(TagHelper.normalizeTag('VEGETARIAN')).toBe('vegetarian')
+      expect(TagHelper.normalizeTag('quick-meals')).toBe('quick-meals')
+      expect(TagHelper.normalizeTag('30 minute meals')).toBe('30 minute meals')
     })
 
     it('should handle single words', () => {
-      expect(TagHelper.normalizeTag('dessert')).toBe('Dessert')
-      expect(TagHelper.normalizeTag('BREAKFAST')).toBe('Breakfast')
+      expect(TagHelper.normalizeTag('dessert')).toBe('dessert')
+      expect(TagHelper.normalizeTag('BREAKFAST')).toBe('breakfast')
     })
 
     it('should trim whitespace', () => {
-      expect(TagHelper.normalizeTag('  spicy   ')).toBe('Spicy')
-      expect(TagHelper.normalizeTag('  comfort food  ')).toBe('Comfort Food')
+      expect(TagHelper.normalizeTag('  spicy   ')).toBe('spicy')
+      expect(TagHelper.normalizeTag('  comfort food  ')).toBe('comfort food')
     })
 
     it('should handle empty or invalid input', () => {
@@ -30,19 +30,19 @@ describe('TagHelper', () => {
   describe('normalizeTags', () => {
     it('should normalize multiple tags', () => {
       const input = ['italian cuisine', 'VEGETARIAN', 'quick meals']
-      const expected = ['Italian Cuisine', 'Vegetarian', 'Quick Meals']
+      const expected = ['italian cuisine', 'vegetarian', 'quick meals']
       expect(TagHelper.normalizeTags(input)).toEqual(expected)
     })
 
     it('should remove duplicates', () => {
       const input = ['italian', 'ITALIAN', 'Italian', 'vegetarian']
-      const expected = ['Italian', 'Vegetarian']
+      const expected = ['italian', 'vegetarian']
       expect(TagHelper.normalizeTags(input)).toEqual(expected)
     })
 
     it('should filter out empty tags', () => {
       const input = ['italian', '', '  ', 'vegetarian']
-      const expected = ['Italian', 'Vegetarian']
+      const expected = ['italian', 'vegetarian']
       expect(TagHelper.normalizeTags(input)).toEqual(expected)
     })
 

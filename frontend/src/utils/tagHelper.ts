@@ -3,7 +3,7 @@
  */
 export class TagHelper {
   /**
-   * Normalize a tag by capitalizing the first letter of each word
+   * Normalize a tag: trim, collapse whitespace, lowercase
    * @param tag - The tag string to normalize
    * @returns The normalized tag string
    */
@@ -12,10 +12,8 @@ export class TagHelper {
     
     return tag
       .trim()
+      .replace(/\s+/g, ' ')
       .toLowerCase()
-      .split(' ')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ')
   }
 
   /**

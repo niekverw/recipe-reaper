@@ -1,4 +1,4 @@
-import { stripStepMarker, normalizeInstructions } from '../utils/instructionNormalizer'
+import { stripStepMarker, normalizeInstructions, isHeaderStep, splitLeadIn } from '../utils/instructionNormalizer'
 
 describe('stripStepMarker', () => {
   it.each([
@@ -38,5 +38,31 @@ describe('stripStepMarker', () => {
 
   it('normalizes arrays', () => {
     expect(normalizeInstructions(['*Hdr*', '1. A', 'B'])).toEqual(['*Hdr*', 'A', 'B'])
+  })
+})
+
+describe('bold lead-ins', () => {
+  it.each([
+    ['*Prepare Stock and Tomatoes: Adjust oven rack.', '*Prepare Stock and Tomatoes:* Adjust oven rack.'],
+    ['*Lead-in:* body text', '*Lead-in:* body text'],
+    ['**Lead-in:** body text', '*Lead-in:* body text'],
+    ['1. *Brown Meats: Heat oil.', '*Brown Meats:* Heat oil.'],
+  ])('canonicalizes %j', (input, out) => expect(stripStepMarker(input)).toBe(out))
+
+  it.each([
+    ['*Tagliatelle (noodles):', true],
+    ['*Mixing the Granola', true],
+    ['*Header*', true],
+    ['* Mix well', true],
+    ['*Prepare Stock: Adjust oven rack.', false],
+    ['*Lead-in:* body text', false],
+    ['*Mix everything. Then bake until golden brown and set', false],
+  ])('isHeaderStep(%j) = %s', (input, expected) => expect(isHeaderStep(input)).toBe(expected))
+
+  it('splitLeadIn separates lead and body', () => {
+    expect(splitLeadIn('*Prepare Stock: Adjust oven')).toEqual({ lead: 'Prepare Stock:', body: 'Adjust oven' })
+    expect(splitLeadIn('**Lead:** body')).toEqual({ lead: 'Lead:', body: 'body' })
+    expect(splitLeadIn('*Header*')).toBeNull()
+    expect(splitLeadIn('Plain step')).toBeNull()
   })
 })

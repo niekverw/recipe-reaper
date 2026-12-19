@@ -2,7 +2,7 @@ import { getGeminiClient, GEMINI_MODEL, isRateLimitError, AiRateLimitError } fro
 import { RECIPE_PARSER_PROMPT } from '../config/prompts'
 import sharp from 'sharp'
 import { logger } from '../utils/logger'
-import { normalizeInstructions } from '../utils/instructionNormalizer'
+import { cleanImportedRecipe } from '../utils/recipeCleanup'
 
 interface ParsedRecipeData {
   name: string
@@ -84,7 +84,7 @@ class GeminiService {
       if (!Array.isArray(parsedData.instructions)) {
         parsedData.instructions = []
       }
-      parsedData.instructions = normalizeInstructions(parsedData.instructions)
+      cleanImportedRecipe(parsedData)
 
       // Set default description if missing
       if (!parsedData.description) {
@@ -190,7 +190,7 @@ class GeminiService {
       if (!Array.isArray(parsedData.instructions)) {
         parsedData.instructions = []
       }
-      parsedData.instructions = normalizeInstructions(parsedData.instructions)
+      cleanImportedRecipe(parsedData)
 
       // Set default description if missing
       if (!parsedData.description) {

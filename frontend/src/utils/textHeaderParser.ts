@@ -1,3 +1,5 @@
+import { isHeaderStep } from './instructionNormalizer'
+
 export interface TextSegment {
   type: 'header' | 'text'
   content: string
@@ -22,7 +24,8 @@ export class TextHeaderParser {
       // Collapse lines that are wrapped in one-or-more asterisks into *Header*
       .replace(/^[ \t]*\*+\s*([^*\n]+?)\s*\*+[ \t]*$/gm, '*$1*')
       // Also convert lines that start with a single '*' and have no other asterisks
-      .replace(/^[ \t]*\*\s*([^\n*]+)$/gm, '*$1*')
+      // (only short lines without a sentence body; `*Lead-in: body` is not a header)
+      .replace(/^[ \t]*\*\s*([^\n*]+)$/gm, (line, inner) => (isHeaderStep(line) ? `*${inner}*` : line))
 
     const segments: TextSegment[] = []
     const regex = /\*([^*]+)\*/g
@@ -98,8 +101,8 @@ export class TextHeaderParser {
    */
   static isPureHeader(text: string): boolean {
     const trimmed = text.trim()
-    // Match either *header* or a line that starts with *header (no closing asterisk)
-    const headerMatch = trimmed.match(/^\*([^*]+)\*?$/)
-    return headerMatch !== null
+    // A header is `*header*`, or a short unclosed `*header` line without a sentence body.
+    // `*Lead-in: body` / `*Lead-in:* body` are regular steps with a bold lead-in.
+    return isHeaderStep(trimmed)
   }
 }

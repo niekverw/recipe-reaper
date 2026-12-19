@@ -293,9 +293,9 @@ describe('Recipe Model Tests', () => {
       })
 
       // Check that recipes were created with tags
-      expect(italianRecipe.tags).toEqual(['Italian', 'Pasta'])
-      expect(mexicanRecipe.tags).toEqual(['Mexican', 'Beef'])
-      expect(vegetarianRecipe.tags).toEqual(['Vegetarian', 'Healthy'])
+      expect(italianRecipe.tags).toEqual(['italian', 'pasta'])
+      expect(mexicanRecipe.tags).toEqual(['mexican', 'beef'])
+      expect(vegetarianRecipe.tags).toEqual(['vegetarian', 'healthy'])
 
       // Check that all recipes are visible without filters
       const allRecipes = await recipeModel.findAll()

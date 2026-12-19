@@ -21,6 +21,10 @@ PARSING RULES:
 - Process exactly one recipe per input. If multiple recipes are present, parse only the first one.
 - Fix typos
 - Include  helpful headers (using * like *header*) to indicate logical sections in the description, instructions and ingredients to indicate structure .
+- A section header is a line that consists only of "*Header*" (closed with a second asterisk). Never start the description with a "*Description*" header, and never put instruction steps in the description.
+- To bold a short lead-in at the start of an instruction step, write it closed with the colon inside: "*Prepare the tomatoes:* Preheat the oven...". Never leave an asterisk unclosed (not "*Prepare the tomatoes: Preheat...") and don't use "**double**" asterisks.
+- Instruction steps must not include step numbers or bullets (no "1.", "Step 1:", "-").
+- Recipe name: do not append the word "Recipe" (e.g. "Slow-Cooked Bolognese Sauce", not "Slow-Cooked Bolognese Sauce Recipe").
 - If a field cannot be determined from the text, use your best guess based on context and knowledge as professional chef and culinary expert, but please mark it with [AI].
 - When (parts of the) description, ingredients, or instructions  weren't explicitly stated in the original text, clearly mark them with [AI] (except for integers), but try to copy as much as possible from the input.
 - Return ONLY the JSON object, no additional text or explanations.

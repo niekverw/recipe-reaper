@@ -18,6 +18,7 @@ import {
   parseImageUrl
 } from '../utils/recipeHelpers'
 import { normalizeInstructions } from '../utils/instructionNormalizer'
+import { cleanTitle, cleanDescription, cleanSourceUrl } from '../utils/recipeCleanup'
 
 const isAiRateLimit = (error: Error): boolean =>
   error instanceof AiRateLimitError || /rate limit|quota/i.test(error.message)
@@ -360,9 +361,10 @@ export const recipeController = {
       }
 
       const transformedData = {
-        name: parsedDataFromGemini?.name?.trim() || scrapedData.name || 'Imported Recipe',
-        description:
-          parsedDataFromGemini?.description?.trim() || scrapedData.description || 'Recipe imported from web',
+        name: cleanTitle(parsedDataFromGemini?.name?.trim() || scrapedData.name || 'Imported Recipe'),
+        description: cleanDescription(
+          parsedDataFromGemini?.description?.trim() || scrapedData.description || 'Recipe imported from web'
+        ),
         ingredients:
           parsedDataFromGemini?.ingredients?.length
             ? parsedDataFromGemini.ingredients
@@ -372,7 +374,7 @@ export const recipeController = {
             ? parsedDataFromGemini.instructions
             : instructions,
         ...imageData,
-        sourceUrl: url,
+        sourceUrl: cleanSourceUrl(url),
         prepTimeMinutes:
           parsedDataFromGemini?.prepTimeMinutes ?? scrapedData.prepTimeMinutes ?? undefined,
         cookTimeMinutes:
