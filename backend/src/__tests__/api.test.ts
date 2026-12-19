@@ -449,3 +449,31 @@ describe('Recipe API Tests', () => {
     })
   })
 })
+describe('GET /api/recipes query validation', () => {
+  it('unknown scope does not leak private recipes', async () => {
+    const db = PostgreSQLDatabase.getInstance()
+    await db.run(`INSERT INTO users (id, email, password_hash, display_name, google_id)
+      VALUES ('scope-owner', 'scope-owner@example.com', 'x', 'scope-owner', 'scope-owner') ON CONFLICT (id) DO NOTHING`)
+    const { recipeModel } = await import('../models/recipeModel')
+    const r = await recipeModel.create({
+      name: 'Secret scope recipe', description: 'd', ingredients: ['1 cup flour'], instructions: ['mix'],
+      isPublic: false, userId: 'scope-owner'
+    } as any)
+    try {
+      const res = await request(app).get('/api/recipes?scope=bogus&search=Secret%20scope').expect(200)
+      expect(res.body.recipes.map((x: any) => x.id)).not.toContain(r.id)
+    } finally {
+      await recipeModel.delete(r.id).catch(() => {})
+    }
+  })
+
+  it('accepts repeated tags params', async () => {
+    const res = await request(app).get('/api/recipes?tags=a,b&tags=c').expect(200)
+    expect(Array.isArray(res.body.recipes)).toBe(true)
+  })
+
+  it('sends private no-store on API responses', async () => {
+    const res = await request(app).get('/api/recipes').expect(200)
+    expect(res.headers['cache-control']).toBe('private, no-store')
+  })
+})

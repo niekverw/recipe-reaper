@@ -10,7 +10,7 @@ import cors from 'cors'
 import session from 'express-session'
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit'
 import compression from 'compression'
-import { PostgreSQLDatabase } from './models/database-pg'
+import { PostgreSQLDatabase, resolveDbName } from './models/database-pg'
 import { recipeRoutes } from './routes/recipes'
 import { ingredientRoutes } from './routes/ingredients'
 import { authRoutes } from './routes/auth'
@@ -178,7 +178,7 @@ app.use(express.urlencoded({ extended: true }))
 // Session configuration
 app.use(session({
   store: new PgStore({
-    conString: `postgresql://${process.env.DB_USER || 'recipeapp_user'}:${process.env.DB_PASSWORD || 'recipeapp123'}@${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || '5432'}/${process.env.DB_NAME || 'recipeapp'}`,
+    conString: `postgresql://${process.env.DB_USER || 'recipeapp_user'}:${process.env.DB_PASSWORD || 'recipeapp123'}@${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || '5432'}/${resolveDbName()}`,
     tableName: 'session',
     createTableIfMissing: true,
     ttl: 400 * 24 * 60 * 60 // 400 days (browser max)
@@ -264,8 +264,11 @@ const apiRateLimiter = rateLimit({
 })
 
 // Serve uploaded images statically
-// Filenames are random UUIDs and never rewritten, so a URL's content is immutable
-app.use('/uploads', express.static(join(process.cwd(), 'data', 'uploads'), { maxAge: '30d', immutable: true }))
+// Filenames are random UUIDs and never rewritten, so a URL's content never changes
+app.use('/uploads', express.static(join(process.cwd(), 'data', 'uploads'), {
+  // private: browsers may cache, shared caches (Cloudflare) must not store possibly-private recipe images
+  setHeaders: (res) => res.setHeader('Cache-Control', 'private, max-age=2592000')
+}))
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -275,6 +278,10 @@ app.get('/health', (req, res) => {
 
 // Routes
 app.use('/api/auth', authRoutes)
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'private, no-store')
+  next()
+})
 app.use('/api', requireSignedInForApi)
 app.use('/api', apiRateLimiter)
 app.use('/api/recipes', recipeRoutes)
@@ -370,6 +377,7 @@ if (true) { // Always apply whitelist - was: process.env.NODE_ENV === 'productio
       // The service worker script, its registration helper and the manifest must
       // always be revalidated or clients can get stuck on a stale SW.
       if (NO_CACHE_PATHS.has(req.path)) res.setHeader('Cache-Control', 'no-cache')
+      else if (req.path.startsWith('/assets/')) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
       return res.sendFile(filePath)
     }
 
@@ -394,6 +402,9 @@ app.use((req, res) => {
 // Initialize database and start server
 async function startServer() {
   try {
+    if (process.env.NODE_ENV === 'test' && !resolveDbName().endsWith('_test')) {
+      throw new Error('Refusing to start with NODE_ENV=test against a non-test database')
+    }
     await PostgreSQLDatabase.getInstance().initialize()
 
     app.listen(PORT, () => {

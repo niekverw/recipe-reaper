@@ -41,14 +41,14 @@ describe('Server Basic Tests', () => {
   })
 
   describe('/uploads caching', () => {
-    it('serves uploaded files as immutable for 30 days', async () => {
+    it('serves uploaded files with private 30 day caching', async () => {
       const dir = join(process.cwd(), 'data', 'uploads')
       const name = `test-cache-${Date.now()}.txt`
       await fs.mkdir(dir, { recursive: true })
       await fs.writeFile(join(dir, name), 'x')
       try {
         const response = await request(app).get(`/uploads/${name}`).expect(200)
-        expect(response.headers['cache-control']).toBe('public, max-age=2592000, immutable')
+        expect(response.headers['cache-control']).toBe('private, max-age=2592000')
       } finally {
         await fs.rm(join(dir, name), { force: true })
       }
