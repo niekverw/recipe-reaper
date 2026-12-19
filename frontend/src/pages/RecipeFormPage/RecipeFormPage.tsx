@@ -590,10 +590,9 @@ function RecipeFormPage() {
       )
       const recipeData = response.recipeData
 
-      if (!(await confirmOverwriteIfNeeded())) {
-        if (isEdit) discardUnusedScrapedImage(recipeData.image)
-        return
-      }
+      // Re-import (edit mode) skips the overwrite confirm: nothing is saved until Update,
+      // and the "Re-imported" banner offers Undo
+      if (!isEdit && !(await confirmOverwriteIfNeeded())) return
 
       if (isEdit) {
         applyReimport(recipeData, targetUrl)

@@ -118,8 +118,9 @@ describe('re-import from source: edit page', () => {
     await waitFor(() => expect(m.scrape).toHaveBeenCalledTimes(1))
     expect(m.scrape).toHaveBeenCalledWith('https://www.example.com/pasta', 'nl', undefined, true, expect.any(AbortSignal))
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Overwrite' }))
+    // No overwrite confirm on re-import: the change is applied directly (Undo is offered)
     expect(await screen.findByText(/Re-imported from example\.com/)).toBeInTheDocument()
+    expect(screen.queryByText('Overwrite current form?')).not.toBeInTheDocument()
     expect(screen.getByDisplayValue('New name')).toBeInTheDocument()
     // scraped image is not used -> deleted
     await waitFor(() => expect(m.deleteImage).toHaveBeenCalledWith('scraped.jpg'))
@@ -138,7 +139,6 @@ describe('re-import from source: edit page', () => {
 
   it('Undo restores the previously loaded values and the save does not send provenance', async () => {
     renderEdit()
-    await userEvent.click(await screen.findByRole('button', { name: 'Overwrite' }))
     await screen.findByText(/Re-imported from example\.com/)
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(screen.getByDisplayValue('Old name')).toBeInTheDocument()
@@ -159,7 +159,6 @@ describe('re-import from source: edit page', () => {
   it('uses the scraped image when the recipe has none', async () => {
     m.getRecipe.mockResolvedValue(recipe({ image: undefined }))
     renderEdit()
-    await userEvent.click(await screen.findByRole('button', { name: 'Overwrite' }))
     await screen.findByText(/Re-imported from/)
     expect(m.deleteImage).not.toHaveBeenCalled()
     await userEvent.click(screen.getAllByRole('button', { name: /save|update/i })[0])
@@ -214,7 +213,6 @@ describe('show changes (edit form)', () => {
 
   it('after a re-import the banner link shows the description diff', async () => {
     renderEdit()
-    await userEvent.click(await screen.findByRole('button', { name: 'Overwrite' }))
     await screen.findByText(/Re-imported from example\.com/)
     const buttons = screen.getAllByRole('button', { name: 'Show changes' })
     await userEvent.click(buttons[0])
