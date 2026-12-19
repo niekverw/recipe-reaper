@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from 'react'
 import { User, Household, LoginData, RegisterData, CreateHouseholdData, JoinHouseholdData } from '../types/user'
-import { ensureOwner, getOwner, wipeAll } from '../offline/db'
-import { isNetworkError } from '../offline/errors'
+import { ensureOwner, expireSession, getOwner, wipeAll } from '../offline/db'
+import { NetworkError, isNetworkError } from '../offline/errors'
 import * as outbox from '../offline/outbox'
 import { activate as activateShoppingList } from '../offline/shoppingListStore'
 import { queryClient } from '../query/client'
@@ -82,7 +82,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const response = await fetch(`${API_BASE_URL}/auth/status`, {
         credentials: 'include'
       })
-      const data = await response.json()
+      // 5xx / gateway HTML (e.g. Cloudflare 502 during a restart) says nothing about the session:
+      // handle it like being offline instead of logging the user out.
+      if (!response.ok) throw new NetworkError(`Auth status unavailable (${response.status})`)
+      let data: { authenticated?: boolean; user?: User }
+      try {
+        data = await response.json()
+      } catch (e) {
+        throw new NetworkError('Auth status response was not JSON', { cause: e })
+      }
 
       if (data.authenticated && data.user) {
         offlineSession.current = false
@@ -90,16 +98,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setUser(data.user)
         outbox.resume()
         await loadHousehold()
-      } else if (offlineSession.current) {
-        offlineSession.current = false
-        setUser(null)
+      } else {
+        // Explicit authenticated:false (2xx JSON): the session is gone.
+        if (offlineSession.current) {
+          offlineSession.current = false
+          setUser(null)
+        }
+        await expireSession()
+        if (!(await getOwner())) queryClient.clear()
       }
     } catch (error) {
       if (error instanceof TypeError || isNetworkError(error)) {
         // Server unreachable (offline): keep the persisted user so cached data stays usable.
         // authenticated:false / 401 responses are NOT network errors and do not reach this branch.
         const owner = await getOwner()
-        if (owner) {
+        if (owner && !owner.sessionExpired) {
           offlineSession.current = true
           setUser({
             id: owner.userId,

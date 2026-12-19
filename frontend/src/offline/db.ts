@@ -14,6 +14,8 @@ export interface OwnerRecord {
   householdId: string | null
   email?: string
   displayName?: string
+  /** Server said the session ended (not an explicit logout) while unsynced ops were kept; never rebuild a session from it. */
+  sessionExpired?: boolean
 }
 
 export type OutboxOpType = 'add' | 'toggle' | 'delete'
@@ -123,4 +125,24 @@ export async function ensureOwner(user: {
     householdChanged,
     previousHouseholdId: householdChanged ? existing!.householdId ?? null : undefined,
   }
+}
+
+/**
+ * The server reported `authenticated:false` without an explicit logout (session expired).
+ * Drop the cached session so an offline start can't resurrect this user. Offline data is wiped,
+ * unless the user has unsynced shopping-list ops: those are kept (still scoped to that user's
+ * `sl:<userId>:*` key, and ensureOwner wipes them when a *different* user signs in) so they
+ * aren't lost silently; the owner record stays but is flagged `sessionExpired`.
+ */
+export async function expireSession(): Promise<void> {
+  const owner = await getOwner()
+  if (!owner) return
+  let unsynced = false
+  for (const k of await dbKeys()) {
+    if (!k.startsWith('sl:')) continue
+    const rec = await dbGet<ShoppingListRecord>(k)
+    if ((rec?.ops?.length ?? 0) + (rec?.failed?.length ?? 0) > 0) { unsynced = true; break }
+  }
+  if (unsynced) await dbSet(OWNER_KEY, { ...owner, sessionExpired: true } satisfies OwnerRecord)
+  else await wipeAll()
 }
