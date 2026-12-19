@@ -43,8 +43,8 @@ export interface Recipe {
   savedRecipeId?: string // detail view of someone else's recipe: the caller's household's saved copy, if any
   canComment?: boolean // detail view: only present (true) for viewers who may see and write comments
   commentCount?: number // detail view: only with canComment
-  authorUsername?: string // detail view (with canComment) and feed items: "by @username · Household"
-  authorHouseholdName?: string
+  authorUsername?: string // detail view (housemates and friends only, not the owner) and feed items
+  authorHouseholdName?: string // feed items only
   ownerUsername?: string // friends-scope list tiles only
   // Feed items only (with authorUsername, authorHouseholdName and commentCount)
   lastActivityAt?: string

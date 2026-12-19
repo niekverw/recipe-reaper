@@ -738,7 +738,7 @@ function RecipeDetailPage() {
   const tags = recipe.tags ?? []
   const metaItems: ReactNode[] = []
   if (recipe.authorUsername) {
-    metaItems.push(<span>by @{recipe.authorUsername}{recipe.authorHouseholdName && ` · ${recipe.authorHouseholdName}`}</span>)
+    metaItems.push(<span className="[overflow-wrap:anywhere]">by @{recipe.authorUsername}</span>)
   }
   if (recipe.sourceUrl) metaItems.push(<SourceAttribution sourceUrl={recipe.sourceUrl} />)
   if (recipe.copiedFrom && recipe.copiedFromName) {

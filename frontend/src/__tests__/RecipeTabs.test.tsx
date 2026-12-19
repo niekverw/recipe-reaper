@@ -55,18 +55,18 @@ beforeEach(() => {
 })
 
 describe('recipe tabs', () => {
-  it('starts on My recipes, with Public after it and no Friends tab without friends', () => {
+  it('starts on Recipes, with Public after it and no Friends tab without friends', () => {
     renderAt('/')
     const tabs = screen.getAllByRole('tab').map(t => t.textContent)
-    expect(tabs).toEqual(['My recipes', 'Public'])
-    expect(screen.getByRole('tab', { name: 'My recipes' })).toHaveAttribute('aria-selected', 'true')
+    expect(tabs).toEqual(['Recipes', 'Public'])
+    expect(screen.getByRole('tab', { name: 'Recipes' })).toHaveAttribute('aria-selected', 'true')
     expect(lastScope()).toBe('my')
   })
 
   it('shows the Friends tab once there is a friend, and it loads the friends scope', async () => {
     s.friends = [{ id: 'h2' }]
     renderAt('/')
-    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['My recipes', 'Friends', 'Public'])
+    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Recipes', 'Friends', 'Public'])
     await userEvent.click(screen.getByRole('tab', { name: 'Friends' }))
     expect(screen.getByTestId('where')).toHaveTextContent('/?scope=friends')
     expect(lastScope()).toBe('friends')
@@ -83,7 +83,7 @@ describe('recipe tabs', () => {
     expect(lastParams()).toMatchObject({ scope: 'public', tags: ['Dinner'], search: 'soup' })
   })
 
-  it('treats the old scope=all and unknown scopes as My recipes; signed-out visitors only see public, without tabs', () => {
+  it('treats the old scope=all and unknown scopes as Recipes; signed-out visitors only see public, without tabs', () => {
     const { unmount } = renderAt('/?scope=all')
     expect(lastScope()).toBe('my')
     unmount()
@@ -93,7 +93,7 @@ describe('recipe tabs', () => {
     expect(screen.queryByRole('tab')).not.toBeInTheDocument()
   })
 
-  it('"Created by me" exists on My recipes only', async () => {
+  it('"Created by me" exists on Recipes only', async () => {
     s.friends = [{ id: 'h2' }]
     renderAt('/')
     await userEvent.click(screen.getByRole('button', { name: 'Created by me' }))
@@ -117,12 +117,12 @@ describe('recipe tabs', () => {
 })
 
 describe('recipe tab empty states', () => {
-  it('My recipes: add a recipe', () => {
+  it('Recipes: add a recipe', () => {
     renderAt('/')
     expect(screen.getByRole('link', { name: 'Add recipe' })).toBeInTheDocument()
   })
 
-  it('My recipes, no matches: offers to search friends and public', async () => {
+  it('Recipes, no matches: offers to search friends and public', async () => {
     s.friends = [{ id: 'h2' }]
     renderAt('/?tag=Dinner')
     expect(screen.getByText('No matches in your recipes.')).toBeInTheDocument()
@@ -131,7 +131,7 @@ describe('recipe tab empty states', () => {
     expect(screen.getByTestId('where').textContent).toMatch(/tag=Dinner/)
   })
 
-  it('My recipes, no matches without friends: no friends button', () => {
+  it('Recipes, no matches without friends: no friends button', () => {
     renderAt('/?tag=Dinner')
     expect(screen.queryByRole('button', { name: "Search friends' recipes" })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search public recipes' })).toBeInTheDocument()

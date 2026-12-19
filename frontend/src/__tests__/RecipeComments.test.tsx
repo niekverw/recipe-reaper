@@ -312,21 +312,29 @@ describe('recipe detail page', () => {
       </MemoryRouter>
     )
 
-  it("a friend's recipe: icon with count, and the author line", async () => {
+  it("a friend's recipe: icon with count, and the author without the household name", async () => {
     getRecipe.mockResolvedValue(recipe({ canComment: true, commentCount: 2, authorUsername: 'ann', authorHouseholdName: 'The Annes' }))
     renderPage()
     expect(await screen.findByRole('button', { name: 'Comments (2)' })).toBeInTheDocument()
-    expect(screen.getByText('by @ann · The Annes')).toBeInTheDocument()
+    expect(screen.getByText('by @ann')).toBeInTheDocument()
+    expect(screen.queryByText(/The Annes/)).not.toBeInTheDocument()
   })
 
-  it('your own household recipe: icon but no author line', async () => {
+  it("a housemate's recipe: the author is shown, and the recipe can still be edited", async () => {
+    getRecipe.mockResolvedValue(recipe({ canEdit: true, canComment: true, commentCount: 0, authorUsername: 'ann' }))
+    renderPage()
+    expect(await screen.findByText('by @ann')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Comments' })).toBeInTheDocument()
+  })
+
+  it('a recipe you added yourself: icon but no author', async () => {
     getRecipe.mockResolvedValue(recipe({ canEdit: true, canComment: true, commentCount: 0 }))
     renderPage()
     expect(await screen.findByRole('button', { name: 'Comments' })).toBeInTheDocument()
     expect(screen.queryByText(/^by @/)).not.toBeInTheDocument()
   })
 
-  it('a stranger on a public recipe: no icon, no author line, nothing about comments', async () => {
+  it('a stranger or signed-out visitor on a public recipe: no icon, no author, nothing about comments', async () => {
     getRecipe.mockResolvedValue(recipe({ visibility: 'public' }))
     renderPage()
     await screen.findByRole('heading', { name: 'Soup' })

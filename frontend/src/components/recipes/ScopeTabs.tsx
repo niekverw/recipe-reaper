@@ -13,7 +13,7 @@ interface ScopeTabsProps {
 
 export function ScopeTabs({ scope, count, showFriends, onSelect }: ScopeTabsProps) {
   const tabs: { id: RecipeTab; label: string }[] = [
-    { id: 'my', label: 'My recipes' },
+    { id: 'my', label: 'Recipes' },
     ...(showFriends || scope === 'friends' ? [{ id: 'friends' as const, label: 'Friends' }] : []),
     { id: 'public', label: 'Public' }
   ]

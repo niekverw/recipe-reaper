@@ -170,11 +170,12 @@ export const recipeController = {
         recipe.savedRecipeId = await recipeModel.findSavedCopyId(id, user)
       }
 
-      // Comments: only people who may comment learn anything about them (count, author line)
+      // Comments: only people who may comment learn anything about them (count, author)
       if (user && await authorizationService.canCommentOnRecipe(user, access)) {
         recipe.canComment = true
         recipe.commentCount = await commentModel.count(id)
-        if (!recipe.canEdit) Object.assign(recipe, await recipeModel.findAuthor(id))
+        // Author: housemates and friends see who added it; the owner knows, so nothing is sent
+        if (access.userId !== user.id) Object.assign(recipe, await recipeModel.findAuthor(id))
       }
 
       res.json({ recipe })

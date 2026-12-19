@@ -327,16 +327,23 @@ describe('recipe comments', () => {
     const detail = async (id: string, who?: string, query = '') =>
       (await as(request(app).get(`/api/recipes/${id}${query}`), who)).body.recipe
 
-    it('gives count and canComment to household and friends, and the author line only to friends', async () => {
+    it('gives count and canComment to household and friends, and the author to housemates and friends, not the owner', async () => {
       const r = await makeRecipe('friends')
       await post(r.id, 'owner', 'one')
       await post(r.id, 'friend', 'two')
       expect(await detail(r.id, 'owner')).toMatchObject({ canComment: true, commentCount: 2 })
       expect((await detail(r.id, 'owner')).authorUsername).toBeUndefined()
-      expect((await detail(r.id, 'mate')).authorUsername).toBeUndefined()
-      expect(await detail(r.id, 'friend')).toMatchObject({
-        canComment: true, commentCount: 2, authorUsername: 'cm-owner', authorHouseholdName: 'House cm-h1'
-      })
+      expect(await detail(r.id, 'mate')).toMatchObject({ canComment: true, authorUsername: 'cm-owner' })
+      const friend = await detail(r.id, 'friend')
+      expect(friend).toMatchObject({ canComment: true, commentCount: 2, authorUsername: 'cm-owner' })
+      expect(friend).not.toHaveProperty('authorHouseholdName')
+    })
+
+    it('sends no author on a Public recipe to a stranger or a signed-out visitor, but does to a friend', async () => {
+      const r = await makeRecipe('public')
+      expect(await detail(r.id, 'stranger')).not.toHaveProperty('authorUsername')
+      expect(await detail(r.id)).not.toHaveProperty('authorUsername')
+      expect((await detail(r.id, 'friend')).authorUsername).toBe('cm-owner')
     })
 
     it('says nothing about comments to anyone else', async () => {

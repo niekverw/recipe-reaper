@@ -22,7 +22,7 @@ const STYLES: Record<ToggleButtonVariant, { base: string; active: string; inacti
   },
   // Editorial section tabs: serif words, accent rule under the active one
   tab: {
-    base: '-mb-px whitespace-nowrap border-b-2 px-0.5 pb-2 pt-1 font-serif text-xl font-semibold min-[400px]:text-2xl tracking-tight transition-colors motion-reduce:transition-none sm:text-[1.75rem]',
+    base: '-mb-px whitespace-nowrap border-b-2 px-0.5 pb-2 pt-1 font-serif text-xl font-semibold text-2xl tracking-tight transition-colors motion-reduce:transition-none sm:text-[1.75rem]',
     active: 'border-accent-600 text-stone-900 dark:border-accent-400 dark:text-stone-50',
     inactive: 'border-transparent text-stone-400 hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200'
   }
