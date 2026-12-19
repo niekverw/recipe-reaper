@@ -263,24 +263,10 @@ export class PostgreSQLDatabase {
       `)
 
       // Share links (also in migrations/20261219_03_recipe_share_links.sql):
-      // share_token: secret that lets anyone with the link view a non-public recipe.
-      // legacy_link_access: recipes that existed before share tokens stay viewable by plain id link,
-      // so links shared earlier keep working. Added with DEFAULT true once (existing rows), then default false.
+      // secret that lets anyone with the link view a non-public recipe
       await client.query(`
         ALTER TABLE recipes
         ADD COLUMN IF NOT EXISTS share_token TEXT NOT NULL DEFAULT replace(gen_random_uuid()::text, '-', '')
-      `)
-      await client.query(`
-        DO $$
-        BEGIN
-          IF NOT EXISTS (
-            SELECT 1 FROM information_schema.columns
-            WHERE table_schema = current_schema() AND table_name = 'recipes' AND column_name = 'legacy_link_access'
-          ) THEN
-            ALTER TABLE recipes ADD COLUMN legacy_link_access BOOLEAN NOT NULL DEFAULT true;
-            ALTER TABLE recipes ALTER COLUMN legacy_link_access SET DEFAULT false;
-          END IF;
-        END $$;
       `)
 
       // copied_from must not block deleting the original: make the FK ON DELETE SET NULL (idempotent)

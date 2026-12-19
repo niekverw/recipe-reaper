@@ -67,11 +67,10 @@ describe('recipe visibility and share links', () => {
     await db().run(`DELETE FROM users WHERE id IN ('sl-owner','sl-mate','sl-stranger')`)
   })
 
-  it('new recipes get a share token and no legacy plain-link access', async () => {
+  it('recipes get a share token', async () => {
     const r = await makeRecipe()
     const access = await recipeModel.getAccessInfo(r.id)
     expect(access.shareToken).toMatch(/^[0-9a-f]{32}$/)
-    expect(access.legacyLinkAccess).toBe(false)
   })
 
   it('private recipe: visible to owner and household, 404 for strangers and anonymous', async () => {
@@ -114,13 +113,6 @@ describe('recipe visibility and share links', () => {
     expect(anon.body.recipe.shareToken).toBeUndefined()
     const stranger = await get(r.id, 'stranger').expect(200)
     expect(stranger.body.recipe.shareToken).toBeUndefined()
-  })
-
-  it('legacy recipes (from before share links) stay viewable by plain link', async () => {
-    const r = await makeRecipe()
-    await db().run('UPDATE recipes SET legacy_link_access = true WHERE id = $1', [r.id])
-    await get(r.id).expect(200)
-    await get(r.id, 'stranger').expect(200)
   })
 
   it('hides "copied from" when the viewer cannot see the original', async () => {

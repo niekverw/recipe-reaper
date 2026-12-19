@@ -69,7 +69,6 @@ export class AuthorizationService {
 
   /**
    * Check if a (possibly anonymous) user can view a recipe. Allowed when the recipe is public,
-   * was created before share links existed (legacy: plain id links keep working),
    * the caller presents the recipe's share token ("anyone with the link"),
    * or the caller is the owner or in the owner's household.
    */
@@ -78,7 +77,7 @@ export class AuthorizationService {
     recipe: RecipeAccessInfo,
     shareToken?: unknown
   ): Promise<boolean> {
-    if (recipe.isPublic || recipe.legacyLinkAccess) {
+    if (recipe.isPublic) {
       return true
     }
     if (recipe.shareToken && typeof shareToken === 'string' && tokensMatch(shareToken, recipe.shareToken)) {

@@ -229,8 +229,11 @@ function TruncatedDescription({ text, maxLength = 1000 }: TruncatedDescriptionPr
 function RecipeDetailPage() {
   const { id } = useParams<{ id: string }>()
   // Share token from an "anyone with the link" share URL (/recipe/:id?s=...)
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const shareToken = searchParams.get('s') || undefined
+  // Read by the loader without making it refetch when we add ?s= to the address bar ourselves
+  const shareTokenRef = useRef(shareToken)
+  shareTokenRef.current = shareToken
   const navigate = useNavigate()
   const confirm = useConfirm()
   const { toast } = useToast()
@@ -311,7 +314,7 @@ function RecipeDetailPage() {
         setLoading(true)
         setError(null)
         setCachedAt(null)
-        const fetchedRecipe = await apiService.getRecipe(id, shareToken)
+        const fetchedRecipe = await apiService.getRecipe(id, shareTokenRef.current)
         setRecipe(fetchedRecipe)
         if (userId) void recent.touch(userId, fetchedRecipe)
       } catch (err) {
@@ -337,7 +340,19 @@ function RecipeDetailPage() {
 
     loadRecipe()
     loadAvailableTags()
-  }, [id, userId, shareToken])
+  }, [id, userId])
+
+  // Keep the address bar shareable: for a non-public recipe that the viewer can edit,
+  // put its share token in the URL so copying the address bar gives a working link
+  useEffect(() => {
+    if (!recipe || recipe.isPublic || !recipe.shareToken || shareToken === recipe.shareToken) return
+    const token = recipe.shareToken
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      next.set('s', token)
+      return next
+    }, { replace: true })
+  }, [recipe, shareToken, setSearchParams])
 
   useEffect(() => {
     if (showTagInput && newTag) {
@@ -443,19 +458,23 @@ function RecipeDetailPage() {
     setCompletedSteps(newCompleted)
   }
 
+  // One Share button: phones get the native share sheet (which includes Copy); computers copy the link
+  const showShareSheet = typeof navigator.share === 'function' &&
+    (window.matchMedia?.('(pointer: coarse)').matches ?? false)
+
   const handleShare = () => {
     // Non-public recipes are shared as "anyone with the link" URLs: editors get the recipe's
     // share token from the API; someone who opened a share link passes on the token they used.
     const token = recipe.isPublic ? undefined : recipe.shareToken || shareToken
     const url = `${window.location.origin}/recipe/${recipe.id}${token ? `?s=${encodeURIComponent(token)}` : ''}`
-    if (navigator.share) {
-      navigator.share({
-        title: recipe.name,
-        text: recipe.description,
-        url,
-      })
+    if (showShareSheet) {
+      // Phone share sheet (includes "Copy"); dismissing it rejects, which is fine
+      navigator.share({ title: recipe.name, text: recipe.description, url }).catch(() => {})
     } else {
-      navigator.clipboard.writeText(url)
+      navigator.clipboard.writeText(url).then(
+        () => toast({ variant: 'success', message: 'Link copied' }),
+        () => toast({ variant: 'error', message: "Couldn't copy the link" })
+      )
     }
   }
 

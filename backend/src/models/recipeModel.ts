@@ -35,7 +35,6 @@ interface RecipeRow {
   copied_from?: string | null
   copied_from_name?: string | null  // joined in findById
   share_token?: string | null
-  legacy_link_access?: boolean
   created_at: string
   updated_at: string
   is_household_member?: boolean  // Computed field to check if creator is in user's household
@@ -146,14 +145,13 @@ export interface RecipeAccessInfo {
   userId?: string
   householdId?: string
   shareToken?: string
-  legacyLinkAccess: boolean
 }
 
 export const recipeModel = {
   async getAccessInfo(id: string): Promise<RecipeAccessInfo | null> {
     const db = PostgreSQLDatabase.getInstance()
-    const row = await db.get<Pick<RecipeRow, 'is_public' | 'user_id' | 'household_id' | 'share_token' | 'legacy_link_access'>>(
-      'SELECT is_public, user_id, household_id, share_token, legacy_link_access FROM recipes WHERE id = $1',
+    const row = await db.get<Pick<RecipeRow, 'is_public' | 'user_id' | 'household_id' | 'share_token'>>(
+      'SELECT is_public, user_id, household_id, share_token FROM recipes WHERE id = $1',
       [id]
     )
     if (!row) return null
@@ -161,8 +159,7 @@ export const recipeModel = {
       isPublic: row.is_public === true,
       userId: row.user_id || undefined,
       householdId: row.household_id || undefined,
-      shareToken: row.share_token || undefined,
-      legacyLinkAccess: row.legacy_link_access === true
+      shareToken: row.share_token || undefined
     }
   },
 
