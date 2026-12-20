@@ -26,6 +26,7 @@ import { User } from './types/user'
 import passport from './config/passport'
 import { logger } from './utils/logger'
 import { getUploadsDir } from './services/imageService'
+import { getCategorizer, SUPPORTED_LANGUAGES } from 'ingredient-categorizer'
 
 // Import connect-pg-simple and create session store
 const connectPgSimple = require('connect-pg-simple')
@@ -456,6 +457,10 @@ async function startServer() {
     app.listen(PORT, () => {
       logger.info(`Server running on port ${PORT}`)
       logger.info(`Health check available at http://localhost:${PORT}/health`)
+      // Build the lazily-initialised categorizers after listening so the first shopping-list request is fast.
+      setImmediate(() => {
+        for (const language of SUPPORTED_LANGUAGES) getCategorizer(language).categorizeIngredient('warmup')
+      })
     })
   } catch (error) {
     logger.error('Failed to start server:', error)

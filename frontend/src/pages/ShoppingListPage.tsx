@@ -271,8 +271,9 @@ export default function ShoppingListPage() {
         return
       }
 
-      const categoryId = item.category || 'OTHER'
-      const category = getCategoryById(categoryId)
+      // Unknown/legacy ids resolve to OTHER, so they share one "Other" section
+      const category = getCategoryById(item.category || 'OTHER')
+      const categoryId = category.id
 
       if (!grouped[categoryId]) {
         grouped[categoryId] = { category, items: [] }

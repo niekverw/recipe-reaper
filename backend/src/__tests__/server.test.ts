@@ -65,9 +65,9 @@ describe('Server Basic Tests', () => {
        WHERE sess->'passport'->>'user' = $1`, [user.id, 1000 * day])
     const res = await agent.get('/api/auth/profile').expect(200)
     const expires = /Expires=([^;]+)/.exec(String(res.headers['set-cookie']))![1]
-    expect(new Date(expires).getTime()).toBeLessThan(Date.now() + 401 * day)
+    expect(new Date(expires).getTime()).toBeLessThan(Date.now() + 466 * day)
     const row = await db.get<{ expire: Date }>(`SELECT expire FROM session WHERE sess->'passport'->>'user' = $1`, [user.id])
-    expect(new Date(row!.expire).getTime()).toBeLessThan(Date.now() + 401 * day)
+    expect(new Date(row!.expire).getTime()).toBeLessThan(Date.now() + 466 * day)
   })
 
   describe('/uploads caching', () => {

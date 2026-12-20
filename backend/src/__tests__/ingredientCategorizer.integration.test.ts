@@ -41,7 +41,7 @@ describe('Ingredient Categorizer Integration', () => {
   it('should provide all categories', () => {
     const categories = ingredientCategorizer.getAllCategories()
 
-    expect(categories.length).toBe(10)
+    expect(categories.length).toBe(14)
     expect(categories[0]).toHaveProperty('id')
     expect(categories[0]).toHaveProperty('name')
     expect(categories[0]).toHaveProperty('emoji')

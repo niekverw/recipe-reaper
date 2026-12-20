@@ -2,7 +2,8 @@
   {
     "displayName": "Onions",
     "category": "PRODUCE",
-    "keywords": [  "onion","yellow onion","white onion","red onion","sweet onion","vidalia onion"]
+    "keywords": [  "onion","yellow onion","white onion","red onion","sweet onion","vidalia onion"],
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Green Onions",
@@ -12,7 +13,8 @@
   {
     "displayName": "Garlic",
     "category": "PRODUCE",
-    "keywords": [  "garlic","garlic clove","fresh garlic"]
+    "keywords": [  "garlic","garlic clove","fresh garlic"],
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Tomatoes",
@@ -85,18 +87,19 @@
     "displayName": "Basil",
     "category": "PRODUCE",
     "keywords": [  "basil","fresh basil","sweet basil","basil leaves"],
-    "excludeKeywords": [  "dried"]
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Parsley",
     "category": "PRODUCE",
     "keywords": [  "parsley","fresh parsley","flat leaf parsley","curly parsley","italian parsley"],
-    "excludeKeywords": [  "dried"]
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Cilantro",
     "category": "PRODUCE",
-    "keywords": [  "cilantro","fresh cilantro","coriander leaves","cilantro bunch"]
+    "keywords": [  "cilantro","fresh cilantro","coriander leaves","cilantro bunch"],
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Clementines",
@@ -222,12 +225,13 @@
   {
     "displayName": "Bell Pepper",
     "category": "PRODUCE",
-    "keywords": [  "bell pepper","bell peppers","red bell pepper","yellow bell pepper","green bell pepper","orange bell pepper"]
+    "keywords": [  "bell pepper","bell peppers","red bell pepper","yellow bell pepper","green bell pepper","orange bell pepper","red pepper","green pepper"]
   },
   {
     "displayName": "Jalapeño",
     "category": "PRODUCE",
-    "keywords": [  "jalapeno","jalapeño","jalapenos","jalapeños","fresh jalapeno"]
+    "keywords": [  "jalapeno","jalapeño","jalapenos","jalapeños","fresh jalapeno"],
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Cubanelle Pepper",
@@ -257,7 +261,8 @@
   {
     "displayName": "Ginger",
     "category": "PRODUCE",
-    "keywords": [  "ginger","fresh ginger","ginger root"]
+    "keywords": [  "ginger","fresh ginger","ginger root"],
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Shallots",
@@ -447,7 +452,7 @@
   {
     "displayName": "Fresh Thyme",
     "category": "PRODUCE",
-    "keywords": [  "fresh thyme","fresh thyme sprigs","thyme sprigs"],
+    "keywords": [  "fresh thyme","fresh thyme sprigs","thyme sprigs","sprigs thyme","sprigs of thyme","sprig of thyme","thyme sprig","minced thyme","chopped thyme","thyme leaves"],
     "excludeKeywords": [  "dried","ground"]
   },
   {
@@ -459,12 +464,14 @@
   {
     "displayName": "Rosemary",
     "category": "PRODUCE",
-    "keywords": [  "rosemary","fresh rosemary","rosemary sprigs"]
+    "keywords": [  "rosemary","fresh rosemary","rosemary sprigs"],
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Dill",
     "category": "PRODUCE",
-    "keywords": [  "dill","fresh dill","dill weed","dill sprigs"]
+    "keywords": [  "dill","fresh dill","dill weed","dill sprigs"],
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Dates",
@@ -484,12 +491,14 @@
   {
     "displayName": "Mint",
     "category": "PRODUCE",
-    "keywords": [  "mint","fresh mint","spearmint","peppermint","mint leaves"]
+    "keywords": [  "mint","fresh mint","spearmint","peppermint","mint leaves"],
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Chives",
     "category": "PRODUCE",
-    "keywords": [  "chives","fresh chives"]
+    "keywords": [  "chives","fresh chives"],
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Cranberries",
@@ -504,22 +513,26 @@
   {
     "displayName": "Sage",
     "category": "PRODUCE",
-    "keywords": [  "sage","fresh sage","sage leaves"]
+    "keywords": [  "sage","fresh sage","sage leaves"],
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Tarragon",
     "category": "PRODUCE",
-    "keywords": [  "tarragon","fresh tarragon","french tarragon"]
+    "keywords": [  "tarragon","fresh tarragon","french tarragon"],
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Marjoram",
     "category": "PRODUCE",
-    "keywords": [  "marjoram","fresh marjoram","sweet marjoram"]
+    "keywords": [  "marjoram","fresh marjoram","sweet marjoram"],
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Savory",
     "category": "PRODUCE",
-    "keywords": [  "savory","summer savory","winter savory"]
+    "keywords": [  "savory","summer savory","winter savory"],
+    "driedCategory": "SPICES_HERBS"
   },
   {
     "displayName": "Artichokes",
@@ -621,7 +634,7 @@
   {
     "displayName": "Beef",
     "category": "MEAT_SEAFOOD",
-    "keywords": [  "beef","beef steak","sirloin","ribeye","filet mignon","ribeye steak","sirloin steak","brisket","flank steak","skirt steak","tenderloin","beef roast","chuck roast","top round","bottom round","eye of round","beef stew meat","corned beef","short ribs","beef ribs","prime rib","tri-tip","tomahawk","hanger steak","flat iron steak"]
+    "keywords": [  "beef","beef steak","sirloin","ribeye","filet mignon","ribeye steak","sirloin steak","brisket","flank steak","skirt steak","tenderloin","beef roast","chuck roast","top round","bottom round","eye of round","beef stew meat","corned beef","short ribs","beef ribs","prime rib","tri-tip","tomahawk","hanger steak","flat iron steak","steak"]
   },
   {
     "displayName": "Chicken",
@@ -752,7 +765,7 @@
   {
     "displayName": "Parmesan",
     "category": "DAIRY_EGGS",
-    "keywords": [  "parmesan","parmesan cheese","grated parmesan"]
+    "keywords": [  "parmesan","parmesan cheese","grated parmesan","parmigiano reggiano","parmigiano-reggiano","parmigiano","grana padano","reggiano"]
   },
   {
     "displayName": "Feta",
@@ -845,11 +858,6 @@
     "keywords": [  "hemp milk","hemp seed milk","unsweetened hemp milk"]
   },
   {
-    "displayName": "Coconut Milk",
-    "category": "DAIRY_EGGS",
-    "keywords": [  "coconut milk","unsweetened coconut milk","vanilla coconut milk"]
-  },
-  {
     "displayName": "Greek Yogurt Flavors",
     "category": "DAIRY_EGGS",
     "keywords": [  "vanilla greek yogurt","strawberry greek yogurt","honey greek yogurt","chobani","fage","siggi's"]
@@ -897,109 +905,109 @@
   {
     "displayName": "Vegetable Oil",
     "category": "PANTRY",
-    "keywords": [  "vegetable oil","canola oil","cooking oil"]
+    "keywords": [  "vegetable oil","canola oil","cooking oil","neutral oil","neutral-flavored oil","neutral flavored oil","neutral cooking oil","neutral-tasting oil","frying oil"]
   },
   {
     "displayName": "Salt",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "salt","table salt","kosher salt","sea salt"]
   },
   {
     "displayName": "Black Pepper",
-    "category": "PANTRY",
-    "keywords": [  "black pepper","ground black pepper","freshly ground pepper","pepper"]
+    "category": "SPICES_HERBS",
+    "keywords": [  "black pepper","ground black pepper","freshly ground pepper","pepper","peppercorn","black peppercorn"]
   },
   {
     "displayName": "Garlic Powder",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "garlic powder","powdered garlic"]
   },
   {
     "displayName": "Paprika",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "paprika","sweet paprika","smoked paprika"]
   },
   {
     "displayName": "Cumin",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "cumin","ground cumin","cumin powder"]
   },
   {
     "displayName": "Oregano",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "oregano","dried oregano","ground oregano"],
     "excludeKeywords": [  "fresh"]
   },
   {
     "displayName": "Thyme",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "thyme","dried thyme","ground thyme"],
     "excludeKeywords": [  "fresh"]
   },
   {
     "displayName": "Bay Leaves",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "bay leaf","bay leaves","dried bay leaves"]
   },
   {
     "displayName": "Chili Powder",
-    "category": "PANTRY",
-    "keywords": [  "chili powder","chile powder","ground chili"]
+    "category": "SPICES_HERBS",
+    "keywords": [  "chili powder","chile powder","chilli powder","red chilli powder","ground chili"]
   },
   {
     "displayName": "Cayenne",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "cayenne","cayenne pepper","ground cayenne","cayenne powder"]
   },
   {
     "displayName": "Sumac",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": ["sumac","ground sumac"]
   },
   {
     "displayName": "Crushed Red Pepper",
-    "category": "PANTRY",
-    "keywords": [  "crushed red pepper","red pepper flakes","chili flakes"]
+    "category": "SPICES_HERBS",
+    "keywords": [  "crushed red pepper","red pepper flakes","chili flakes","chilli flakes","gochugaru","korean chile flakes","korean chili flakes"]
   },
   {
     "displayName": "Curry Powder",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "curry powder","curry","madras curry powder"]
   },
   {
     "displayName": "Garam Masala",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "garam masala","garam masala spice","ground garam masala"]
   },
   {
     "displayName": "Onion Powder",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "onion powder","dried onion powder","powdered onion"]
   },
   {
     "displayName": "Ground Ginger",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "ground ginger","ginger powder","powdered ginger"]
   },
   {
     "displayName": "Baking Soda",
-    "category": "PANTRY",
-    "keywords": [  "baking soda","sodium bicarbonate"]
+    "category": "BAKING",
+    "keywords": [  "baking soda","sodium bicarbonate","bicarbonate of soda","bicarbonate","bicarb"]
   },
   {
     "displayName": "Baking Powder",
-    "category": "PANTRY",
+    "category": "BAKING",
     "keywords": [  "baking powder"]
   },
   {
     "displayName": "Vanilla Extract",
-    "category": "PANTRY",
+    "category": "BAKING",
     "keywords": [  "vanilla extract","pure vanilla extract","vanilla","vanilla essence"]
   },
   {
     "displayName": "Soy Sauce",
-    "category": "PANTRY",
-    "keywords": [  "soy sauce","low sodium soy sauce","tamari","light soy sauce","dark soy sauce"]
+    "category": "WORLD_FOODS",
+    "keywords": [  "soy sauce","low sodium soy sauce","tamari","ketjap","kecap manis","sweet soy sauce","light soy sauce","dark soy sauce"]
   },
   {
     "displayName": "Hot Sauce",
@@ -1013,7 +1021,7 @@
   },
   {
     "displayName": "Kimchi",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "kimchi","fermented cabbage"]
   },
   {
@@ -1023,27 +1031,27 @@
   },
   {
     "displayName": "Sugar",
-    "category": "PANTRY",
+    "category": "BAKING",
     "keywords": [  "sugar","white sugar","granulated sugar","cane sugar"]
   },
   {
     "displayName": "Brown Sugar",
-    "category": "PANTRY",
+    "category": "BAKING",
     "keywords": [  "brown sugar","light brown sugar","dark brown sugar"]
   },
   {
     "displayName": "Cornstarch",
-    "category": "PANTRY",
+    "category": "BAKING",
     "keywords": [  "cornstarch","corn starch","cornflour"]
   },
   {
     "displayName": "Cocoa Powder",
-    "category": "PANTRY",
+    "category": "BAKING",
     "keywords": [  "cocoa powder","unsweetened cocoa powder","cocoa"]
   },
   {
     "displayName": "Powdered Sugar",
-    "category": "PANTRY",
+    "category": "BAKING",
     "keywords": [  "powdered sugar","confectioners sugar","icing sugar","10x sugar"]
   },
   {
@@ -1053,22 +1061,22 @@
   },
   {
     "displayName": "Active Dry Yeast",
-    "category": "PANTRY",
+    "category": "BAKING",
     "keywords": [  "active dry yeast","dry yeast","yeast"]
   },
   {
     "displayName": "Instant Yeast",
-    "category": "PANTRY",
+    "category": "BAKING",
     "keywords": [  "instant yeast","rapid rise yeast","quick rise yeast"]
   },
   {
     "displayName": "Maple Syrup",
-    "category": "PANTRY",
+    "category": "BREAKFAST_SPREADS",
     "keywords": [  "maple syrup","pure maple syrup","pancake syrup"]
   },
   {
     "displayName": "Honey",
-    "category": "PANTRY",
+    "category": "BREAKFAST_SPREADS",
     "keywords": [  "honey","raw honey","wildflower honey"]
   },
   {
@@ -1088,7 +1096,7 @@
   },
   {
     "displayName": "Fish Sauce",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "fish sauce","asian fish sauce"]
   },
   {
@@ -1098,7 +1106,7 @@
   },
   {
     "displayName": "Sambal",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "sambal","sambal oelek","chinese chili paste","chili paste","sambal badjak","sambal ulek"]
   },
   {
@@ -1108,7 +1116,7 @@
   },
   {
     "displayName": "Tahini",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "tahini","sesame paste","tahini sauce"]
   },
   {
@@ -1123,7 +1131,7 @@
   },
   {
     "displayName": "Jam",
-    "category": "PANTRY",
+    "category": "BREAKFAST_SPREADS",
     "keywords": [  "jam","jelly","strawberry jam","grape jelly","raspberry jam"]
   },
   {
@@ -1153,58 +1161,59 @@
   },
   {
     "displayName": "Coconut Aminos",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "coconut aminos","coconut amino"]
   },
   {
     "displayName": "Turmeric",
-    "category": "PANTRY",
-    "keywords": [  "turmeric","ground turmeric"]
+    "category": "SPICES_HERBS",
+    "keywords": [  "turmeric","ground turmeric"],
+    "excludeKeywords": [  "fresh"]
   },
   {
     "displayName": "Coriander",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "coriander","ground coriander","cilantro seeds"],
     "excludeKeywords": [  "fresh","leaves"]
   },
   {
     "displayName": "Cardamom",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "cardamom","ground cardamom","cardamom pods"]
   },
   {
     "displayName": "Nutmeg",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "nutmeg","ground nutmeg","fresh nutmeg"]
   },
   {
     "displayName": "Cinnamon",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "cinnamon","ground cinnamon","cinnamon stick","cinnamon sticks"]
   },
   {
     "displayName": "Allspice",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "allspice","ground allspice"]
   },
   {
     "displayName": "Cloves",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "cloves","ground cloves","whole cloves"]
   },
   {
     "displayName": "Miso Paste",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "miso","miso paste","white miso","red miso"]
   },
   {
     "displayName": "Gochujang",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "gochujang","korean chili paste"]
   },
   {
     "displayName": "Harissa",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "harissa","harissa paste","north african chili paste"]
   },
   {
@@ -1214,8 +1223,8 @@
   },
   {
     "displayName": "Seaweed",
-    "category": "PANTRY",
-    "keywords": [  "seaweed","nori","seaweed sheets","dried seaweed"]
+    "category": "WORLD_FOODS",
+    "keywords": [  "seaweed","nori","seaweed sheets","dried seaweed","kombu","shio kombu","wakame"]
   },
   {
     "displayName": "Salad Dressing",
@@ -1229,47 +1238,47 @@
   },
   {
     "displayName": "Teriyaki Sauce",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "teriyaki sauce","teriyaki"]
   },
   {
     "displayName": "Saffron",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "saffron","saffron threads","spanish saffron"]
   },
   {
     "displayName": "Star Anise",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "star anise","star anise pods","chinese star anise"]
   },
   {
     "displayName": "Fennel Seeds",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "fennel seeds","ground fennel","fennel seed"]
   },
   {
     "displayName": "Mustard Seeds",
-    "category": "PANTRY",
+    "category": "SPICES_HERBS",
     "keywords": [  "mustard seeds","yellow mustard seeds","brown mustard seeds"]
   },
   {
     "displayName": "Almond Extract",
-    "category": "PANTRY",
+    "category": "BAKING",
     "keywords": [  "almond extract","pure almond extract"]
   },
   {
     "displayName": "Lemon Extract",
-    "category": "PANTRY",
+    "category": "BAKING",
     "keywords": [  "lemon extract","pure lemon extract"]
   },
   {
     "displayName": "Peppermint Extract",
-    "category": "PANTRY",
+    "category": "BAKING",
     "keywords": [  "peppermint extract","pure peppermint extract"]
   },
   {
     "displayName": "Maple Extract",
-    "category": "PANTRY",
+    "category": "BAKING",
     "keywords": [  "maple extract","pure maple extract"]
   },
   {
@@ -1289,32 +1298,32 @@
   },
   {
     "displayName": "Hoisin Sauce",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "hoisin sauce","hoisin","chinese hoisin"]
   },
   {
     "displayName": "Oyster Sauce",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "oyster sauce","oyster flavored sauce"]
   },
   {
     "displayName": "Plum Sauce",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "plum sauce","duck sauce","sweet plum sauce"]
   },
   {
     "displayName": "Ponzu Sauce",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "ponzu","ponzu sauce","citrus ponzu"]
   },
   {
     "displayName": "Mirin",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "mirin","sweet rice wine","japanese mirin"]
   },
   {
     "displayName": "Rice Wine",
-    "category": "PANTRY",
+    "category": "WORLD_FOODS",
     "keywords": [  "rice wine","shaoxing wine","chinese rice wine"]
   },
   {
@@ -1335,7 +1344,7 @@
   {
     "displayName": "Canned Beans",
     "category": "CANNED_JARRED",
-    "keywords": [  "canned beans","black beans","kidney beans","pinto beans","canned black beans","canned kidney beans","canned chickpeas","canned pinto beans"]
+    "keywords": [  "canned beans","black beans","kidney beans","pinto beans","canned black beans","canned kidney beans","canned chickpeas","canned pinto beans","butter beans"]
   },
   {
     "displayName": "Chicken Broth",
@@ -1349,17 +1358,17 @@
   },
   {
     "displayName": "Coconut Milk",
-    "category": "CANNED_JARRED",
-    "keywords": [  "coconut milk","canned coconut milk","full fat coconut milk"]
+    "category": "WORLD_FOODS",
+    "keywords": [  "coconut milk","canned coconut milk","full fat coconut milk","unsweetened coconut milk","vanilla coconut milk"]
   },
   {
     "displayName": "Peanut Butter",
-    "category": "CANNED_JARRED",
+    "category": "BREAKFAST_SPREADS",
     "keywords": [  "peanut butter","creamy peanut butter","chunky peanut butter","natural peanut butter"]
   },
   {
     "displayName": "Almond Butter",
-    "category": "CANNED_JARRED",
+    "category": "BREAKFAST_SPREADS",
     "keywords": [  "almond butter","raw almond butter"]
   },
   {
@@ -1484,8 +1493,8 @@
   },
   {
     "displayName": "Tortillas",
-    "category": "BAKERY",
-    "keywords": [  "tortilla","tortillas","flour tortilla","corn tortilla","flour tortillas","corn tortillas"]
+    "category": "WORLD_FOODS",
+    "keywords": [  "tortilla","tortillas","flour tortilla","corn tortilla","flour tortillas","corn tortillas","taco shells","taco shell","tostada shells"]
   },
   {
     "displayName": "Pita Bread",
@@ -1550,7 +1559,7 @@
   {
     "displayName": "Pasta",
     "category": "GRAINS_PASTA",
-    "keywords": [  "pasta","spaghetti","penne","rigatoni","fettuccine","linguine","penne pasta","lasagna","angel hair","rotini","cavatappi","ziti","orzo","gemelli","bucatini","pappardelle","ravioli","canneloni","Orechiette","farfalle","manicotti","gnocchi","tortellini","tortelloni","agnolotti","soba noodles","udon noodles","ramen noodles","somen noodles","rice noodles","glass noodles","cellophane noodles","bean thread noodles","tagliatelle","tagliolini","capellini","vermicelli","ditalini","acini di pepe","pastina","conchiglie","fusilli","radiatore","campanelle","casarecce","paccheri","paccheri rigati"]
+    "keywords": [  "pasta","spaghetti","penne","rigatoni","fettuccine","linguine","penne pasta","lasagna","angel hair","rotini","cavatappi","ziti","orzo","gemelli","bucatini","pappardelle","ravioli","canneloni","Orechiette","farfalle","manicotti","gnocchi","tortellini","tortelloni","agnolotti","soba noodles","udon noodles","ramen noodles","somen noodles","rice noodles","glass noodles","cellophane noodles","bean thread noodles","tagliatelle","tagliolini","capellini","vermicelli","ditalini","acini di pepe","pastina","conchiglie","fusilli","radiatore","campanelle","casarecce","paccheri","paccheri rigati","squid ink pasta"]
   },
   {
     "displayName": "Quinoa",
@@ -1559,12 +1568,12 @@
   },
   {
     "displayName": "Oats",
-    "category": "GRAINS_PASTA",
+    "category": "BREAKFAST_SPREADS",
     "keywords": [  "oats","rolled oats","old fashioned oats","quick oats"]
   },
   {
     "displayName": "Oat Bran",
-    "category": "GRAINS_PASTA",
+    "category": "BREAKFAST_SPREADS",
     "keywords": [  "oat bran","bran","oat bran cereal"]
   },
   {
@@ -1578,7 +1587,7 @@
   },
   {
   "displayName": "Flour",
-  "category": "GRAINS_PASTA",
+  "category": "BAKING",
   "keywords": [  "flour","all purpose flour","wheat flour","bread flour","semolina","cake flour","self rising flour","gluten free flour"]
   },
   {
@@ -1614,12 +1623,12 @@
   {
     "displayName": "Lentils",
     "category": "GRAINS_PASTA",
-    "keywords": [  "lentils","green lentils","brown lentils","red lentils"]
+    "keywords": [  "lentils","green lentils","brown lentils","red lentils"], "legume": true
   },
   {
     "displayName": "Chickpeas",
     "category": "GRAINS_PASTA",
-    "keywords": [  "chickpeas","garbanzo beans","chick peas"]
+    "keywords": [  "chickpeas","garbanzo beans","chick peas"], "legume": true
   },
   {
     "displayName": "Tofu",
@@ -1744,7 +1753,7 @@
   },
   {
     "displayName": "Granola",
-    "category": "SNACKS_BEVERAGES",
+    "category": "BREAKFAST_SPREADS",
     "keywords": [  "granola","homemade granola","oat granola"]
   },
   {
@@ -1754,7 +1763,7 @@
   },
   {
     "displayName": "Chocolate Chips",
-    "category": "SNACKS_BEVERAGES",
+    "category": "BAKING",
     "keywords": [  "chocolate chips","semi-sweet chocolate chips","dark chocolate chips"]
   },
   {
@@ -1844,7 +1853,7 @@
   },
   {
     "displayName": "Breakfast Cereal",
-    "category": "SNACKS_BEVERAGES",
+    "category": "BREAKFAST_SPREADS",
     "keywords": [  "cereal","breakfast cereal","corn flakes","rice krispies","cheerios"]
   },
   {
@@ -1901,5 +1910,452 @@
     "displayName": "Water",
     "category": "SNACKS_BEVERAGES",
     "keywords": [  "water","bottled water","spring water","mineral water","warm water","cold water","ice water"]
-  }
+  },
+  {
+    "displayName": "Tomato Juice",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": [  "tomato juice","v8 juice"]
+  },
+  {
+    "displayName": "Beef Broth",
+    "category": "CANNED_JARRED",
+    "keywords": [  "beef broth","beef stock","low sodium beef broth"]
+  },
+  {
+    "displayName": "Tomato Puree",
+    "category": "CANNED_JARRED",
+    "keywords": [  "tomato puree","tomato purée","pureed tomatoes"]
+  },
+  {
+    "displayName": "Pork Tenderloin",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "pork tenderloin","pork loin","pork roast"]
+  },
+  {
+    "displayName": "Pork Shoulder",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "pork shoulder","pork butt","boston butt"]
+  },
+  {
+    "displayName": "Pork Belly",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "pork belly"]
+  },
+  {
+    "displayName": "Ham",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "ham","deli ham","honey ham","ham steak","cooked ham","sliced ham","ham slices"]
+  },
+  {
+    "displayName": "Lamb",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "lamb","lamb chops","ground lamb","leg of lamb","lamb shoulder"]
+  },
+  {
+    "displayName": "Turkey",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "turkey","whole turkey","turkey breast","boneless turkey breast","turkey cutlets"]
+  },
+  {
+    "displayName": "Duck",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "duck","duck breast","duck legs"]
+  },
+  {
+    "displayName": "Sausage",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "sausage","sausages","italian sausage","breakfast sausage","sausage links","kielbasa","pork sausage"]
+  },
+  {
+    "displayName": "Chorizo",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "chorizo","chorizo sausage"]
+  },
+  {
+    "displayName": "Hot Dogs",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "hot dog","hot dogs","frankfurters","wieners","franks"]
+  },
+  {
+    "displayName": "Salami",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "salami","sliced salami"]
+  },
+  {
+    "displayName": "Prosciutto",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "prosciutto","prosciutto di parma"]
+  },
+  {
+    "displayName": "Deli Meat",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "deli meat","sliced deli meat","lunch meat","cold cuts","sliced turkey","sliced roast beef"]
+  },
+  {
+    "displayName": "Crab",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "crab","crab meat","lump crab","imitation crab"]
+  },
+  {
+    "displayName": "Lobster",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "lobster","lobster tail","lobster meat"]
+  },
+  {
+    "displayName": "Scallops",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "scallop","scallops","sea scallops","bay scallops"]
+  },
+  {
+    "displayName": "Mussels",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "mussel","mussels"]
+  },
+  {
+    "displayName": "Clams",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "clam","clams"]
+  },
+  {
+    "displayName": "Squid",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "squid","calamari"]
+  },
+  {
+    "displayName": "Octopus",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "octopus"]
+  },
+  {
+    "displayName": "Trout",
+    "category": "MEAT_SEAFOOD",
+    "keywords": [  "trout","rainbow trout","trout fillet"]
+  },
+  {
+    "displayName": "Anchovies",
+    "category": "CANNED_JARRED",
+    "keywords": [  "anchovy","anchovies","anchovy fillets"]
+  },
+  {
+    "displayName": "Sardines",
+    "category": "CANNED_JARRED",
+    "keywords": [  "sardine","sardines"]
+  },
+  {
+    "displayName": "Cream of Mushroom Soup",
+    "category": "CANNED_JARRED",
+    "keywords": [  "cream of mushroom soup","cream of chicken soup","cream of celery soup","condensed soup"]
+  },
+  {
+    "displayName": "Relish",
+    "category": "CANNED_JARRED",
+    "keywords": [  "relish","sweet relish","dill relish"]
+  },
+  {
+    "displayName": "Coconut Cream",
+    "category": "WORLD_FOODS",
+    "keywords": [  "coconut cream","cream of coconut"]
+  },
+  {
+    "displayName": "Raisins",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": [  "raisin","raisins","golden raisins","dark raisins","sultanas"]
+  },
+  {
+    "displayName": "Dried Cranberries",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": [  "dried cranberries","craisins","sweetened dried cranberries"]
+  },
+  {
+    "displayName": "Marshmallows",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": [  "marshmallow","marshmallows","mini marshmallows","marshmallow fluff"]
+  },
+  {
+    "displayName": "Chocolate",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": [  "chocolate","dark chocolate","milk chocolate","white chocolate"]
+  },
+  {
+    "displayName": "Espresso",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": [  "espresso","espresso shot"]
+  },
+  {
+    "displayName": "Tonic Water",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": [  "tonic water","tonic"]
+  },
+  {
+    "displayName": "Cider",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": [  "cider","hard cider","sweet cider"]
+  },
+  {
+    "displayName": "Rice Cakes",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": [  "rice cake","rice cakes"]
+  },
+  {
+    "displayName": "Sprinkles",
+    "category": "BAKING",
+    "keywords": [  "sprinkles","jimmies","nonpareils"]
+  },
+  {
+    "displayName": "Hummus",
+    "category": "DAIRY_EGGS",
+    "keywords": [  "hummus","chickpea dip"]
+  },
+  {
+    "displayName": "Guacamole",
+    "category": "DAIRY_EGGS",
+    "keywords": [  "guacamole"]
+  },
+  {
+    "displayName": "Margarine",
+    "category": "DAIRY_EGGS",
+    "keywords": [  "margarine","butter substitute"]
+  },
+  {
+    "displayName": "Shredded Coconut",
+    "category": "BAKING",
+    "keywords": [  "shredded coconut","desiccated coconut","coconut flakes","sweetened coconut"]
+  },
+  {
+    "displayName": "Shortening",
+    "category": "PANTRY",
+    "keywords": [  "shortening","vegetable shortening"]
+  },
+  {
+    "displayName": "Lard",
+    "category": "PANTRY",
+    "keywords": [  "lard"]
+  },
+  {
+    "displayName": "Bouillon Cubes",
+    "category": "PANTRY",
+    "keywords": [  "bouillon cube","bouillon cubes","stock cube","stock cubes"]
+  },
+  {
+    "displayName": "Italian Seasoning",
+    "category": "SPICES_HERBS",
+    "keywords": [  "italian seasoning","italian herbs","herbes de provence","italian herb blend"]
+  },
+  {
+    "displayName": "Taco Seasoning",
+    "category": "SPICES_HERBS",
+    "keywords": [  "taco seasoning","taco seasoning mix","fajita seasoning","taco spice"]
+  },
+  {
+    "displayName": "Pumpkin Pie Spice",
+    "category": "SPICES_HERBS",
+    "keywords": [  "pumpkin pie spice","pie spice"]
+  },
+  {
+    "displayName": "Garlic Salt",
+    "category": "SPICES_HERBS",
+    "keywords": [  "garlic salt"]
+  },
+  {
+    "displayName": "Tamarind",
+    "category": "WORLD_FOODS",
+    "keywords": [  "tamarind","tamarind paste"]
+  },
+  {
+    "displayName": "Molasses",
+    "category": "PANTRY",
+    "keywords": [  "molasses","blackstrap molasses"]
+  },
+  {
+    "displayName": "Corn Syrup",
+    "category": "PANTRY",
+    "keywords": [  "corn syrup","light corn syrup","dark corn syrup"]
+  },
+  {
+    "displayName": "Cream of Tartar",
+    "category": "BAKING",
+    "keywords": [  "cream of tartar"]
+  },
+  {
+    "displayName": "Gelatin",
+    "category": "BAKING",
+    "keywords": [  "gelatin","unflavored gelatin","gelatin powder"]
+  },
+  {
+    "displayName": "Pancake Mix",
+    "category": "BAKING",
+    "keywords": [  "pancake mix","pancake batter mix"]
+  },
+  {
+    "displayName": "Almond Flour",
+    "category": "BAKING",
+    "keywords": [  "almond flour","almond meal","blanched almond flour"]
+  },
+  {
+    "displayName": "Egg Noodles",
+    "category": "GRAINS_PASTA",
+    "keywords": [  "egg noodles","wide egg noodles"]
+  },
+  {
+    "displayName": "Rice Paper",
+    "category": "WORLD_FOODS",
+    "keywords": [  "rice paper","rice paper wrappers","spring roll wrappers"]
+  },
+  {
+    "displayName": "Tapioca",
+    "category": "GRAINS_PASTA",
+    "keywords": [  "tapioca","tapioca pearls","tapioca starch"]
+  },
+  {
+    "displayName": "Split Peas",
+    "category": "GRAINS_PASTA",
+    "keywords": [  "split peas","yellow split peas","green split peas"]
+  },
+  {
+    "displayName": "Pizza Dough",
+    "category": "BAKERY",
+    "keywords": [  "pizza dough","pizza crust"]
+  },
+  {
+    "displayName": "Pie Crust",
+    "category": "BAKING",
+    "keywords": [  "pie crust","pie shell","refrigerated pie crust","shortcrust pastry","shortcrust","pie dough"]
+  },
+  {
+    "displayName": "Puff Pastry",
+    "category": "BAKING",
+    "keywords": [  "puff pastry","puff pastry sheets","puff pastry dough"]
+  },
+  {
+    "displayName": "Wonton Wrappers",
+    "category": "WORLD_FOODS",
+    "keywords": [  "wonton wrappers","wonton wrapper"]
+  },
+  {
+    "displayName": "Naan",
+    "category": "BAKERY",
+    "keywords": [  "naan","naan bread"]
+  },
+  {
+    "displayName": "Prunes",
+    "category": "PRODUCE",
+    "keywords": [  "prune","prunes","dried plums"]
+  },
+  {
+    "displayName": "Peas",
+    "category": "PRODUCE",
+    "keywords": [  "peas","green peas","fresh peas","garden peas"]
+  },
+  {
+    "displayName": "Bean Sprouts",
+    "category": "PRODUCE",
+    "keywords": [  "bean sprouts","mung bean sprouts","bean sprout"]
+  },
+  {
+    "displayName": "Lemongrass",
+    "category": "PRODUCE",
+    "keywords": [  "lemongrass","lemon grass","lemongrass stalk"],
+    "driedCategory": "SPICES_HERBS"
+  },
+  {
+    "displayName": "Swiss Chard",
+    "category": "PRODUCE",
+    "keywords": [  "swiss chard","chard","rainbow chard"]
+  },
+  {
+    "displayName": "Collard Greens",
+    "category": "PRODUCE",
+    "keywords": [  "collard greens","collards"]
+  },
+  {
+    "displayName": "Okra",
+    "category": "PRODUCE",
+    "keywords": [  "okra"]
+  },
+  {
+    "displayName": "Tomatillos",
+    "category": "PRODUCE",
+    "keywords": [  "tomatillo","tomatillos"]
+  },
+  {
+    "displayName": "Plantains",
+    "category": "PRODUCE",
+    "keywords": [  "plantain","plantains","green plantain"]
+  },
+  {
+    "displayName": "Thai Chili",
+    "category": "PRODUCE",
+    "keywords": [  "thai chili","thai chile","bird's eye chili","bird eye chili","thai bird chile","thai bird chili","bird chile","chile de arbol"],
+    "driedCategory": "SPICES_HERBS"
+  },
+  {
+    "displayName": "Kaffir Lime Leaves",
+    "category": "PRODUCE",
+    "keywords": [  "kaffir lime leaves","kaffir lime leaf","kaffir lime","makrut lime leaves"],
+    "driedCategory": "SPICES_HERBS"
+  },
+  {
+    "displayName": "Horseradish",
+    "category": "PRODUCE",
+    "keywords": [  "horseradish"]
+  },
+  {
+    "displayName": "Yuca",
+    "category": "PRODUCE",
+    "keywords": [  "yuca","cassava"]
+  },
+  {
+    "displayName": "Chayote",
+    "category": "PRODUCE",
+    "keywords": [  "chayote"]
+  },
+  {
+    "displayName": "Guava",
+    "category": "PRODUCE",
+    "keywords": [  "guava","guavas"]
+  },
+    { "displayName": "Chocolate Spread", "category": "BREAKFAST_SPREADS", "keywords": ["nutella", "chocolate spread", "chocolate hazelnut spread", "hazelnut spread"] },
+    { "displayName": "Hagelslag", "category": "BREAKFAST_SPREADS", "keywords": ["hagelslag", "chocolate vermicelli"] },
+    { "displayName": "Curry Paste", "category": "WORLD_FOODS", "keywords": ["curry paste", "red curry paste", "green curry paste", "yellow curry paste", "massaman curry paste", "thai curry paste"] },
+    { "displayName": "Mixed Herbs", "category": "SPICES_HERBS", "keywords": ["mixed herbs", "dried herbs", "herb mix", "mixed dried herbs", "herb blend", "herbs de provence"] },
+    { "displayName": "Bouquet Garni", "category": "SPICES_HERBS", "keywords": ["bouquet garni", "bouquet garnis"] },
+    { "displayName": "Baking Chocolate", "category": "BAKING", "keywords": ["baking chocolate", "unsweetened chocolate", "bittersweet chocolate", "cooking chocolate", "couverture chocolate", "chocolate for baking"] },
+    { "displayName": "Almond Paste", "category": "BAKING", "keywords": ["almond paste", "marzipan"] },
+    { "displayName": "Vanilla Sugar", "category": "BAKING", "keywords": ["vanilla sugar", "vanillin sugar"] },
+  {
+    "displayName": "Fresh Turmeric",
+    "category": "PRODUCE",
+    "keywords": [  "fresh turmeric","turmeric root","fresh turmeric root"]
+  },
+  {
+    "displayName": "Wasabi",
+    "category": "WORLD_FOODS",
+    "keywords": [  "wasabi","wasabi paste","wasabi powder"]
+  },
+  {
+    "displayName": "Dashi",
+    "category": "WORLD_FOODS",
+    "keywords": [  "dashi","dashi stock","dashi powder","dashi packet","bonito flakes","katsuobushi"]
+  },
+  {
+    "displayName": "Chili Paste",
+    "category": "WORLD_FOODS",
+    "keywords": [  "doubanjiang","chili bean sauce","chili crisp","chile crisp","chili garlic sauce"]
+  },
+  {
+    "displayName": "Muesli",
+    "category": "BREAKFAST_SPREADS",
+    "keywords": [  "muesli","müsli","bircher muesli","swiss muesli"]
+  },
+  {
+    "displayName": "Wraps",
+    "category": "BAKERY",
+    "keywords": [  "wraps","tortilla wraps","flour wraps","wrap bread"]
+  },
+  {
+    "displayName": "Dried Chilies",
+    "category": "SPICES_HERBS",
+    "keywords": [  "dried chili","dried chilies","dried chile","dried chiles","dried red chili","dried red chilies"]
+  },
+  { "displayName": "Pepperoni", "category": "MEAT_SEAFOOD", "keywords": ["pepperoni"] }
 ]

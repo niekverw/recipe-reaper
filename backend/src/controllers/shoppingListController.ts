@@ -2,7 +2,6 @@ import { Request, Response, NextFunction } from 'express'
 import { PostgreSQLDatabase } from '../models/database-pg'
 import { createError } from '../middleware/errorHandler'
 import { ingredientParser } from '../utils/ingredientParser'
-import { ingredientCategorizer } from 'ingredient-categorizer'
 import { ShoppingListService, ShoppingListItem } from '../services/shoppingListService'
 import { randomUUID } from 'crypto'
 import { User } from '../types/user'
@@ -119,7 +118,19 @@ export const shoppingListController = {
         const existingParams = user.householdId ? [user.householdId] : [user.id]
         const existingItems = (await client.query(existingQuery, existingParams)).rows as ShoppingListItem[]
 
-        const result = await ShoppingListService.processIngredientsForAddition(ingredients, existingItems, scale)
+        // Categorize in the recipe's language when the items come from a recipe
+        let recipeLanguage: string | null = null
+        if (recipeId && UUID_RE.test(recipeId)) {
+          const recipeRow = await client.query('SELECT language FROM recipes WHERE id = $1', [recipeId])
+          recipeLanguage = recipeRow.rows[0]?.language ?? null
+        }
+
+        const result = await ShoppingListService.processIngredientsForAddition(
+          ingredients,
+          existingItems,
+          scale,
+          { recipeLanguage, userLanguage: user.defaultTranslationLanguage }
+        )
 
         const addedItems: any[] = []
         const updatedItems: any[] = []

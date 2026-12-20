@@ -85,7 +85,7 @@ const complexExampleCases: TestCase[] = [
 	{
 		input: 'semolina pasta flour',
 		expectedDisplayName: 'Flour',
-		expectedCategory: INGREDIENT_CATEGORIES.GRAINS_PASTA,
+		expectedCategory: INGREDIENT_CATEGORIES.BAKING,
 		minConfidence: 0.6,
 		description: 'multi-word ingredient with specific type'
 	}

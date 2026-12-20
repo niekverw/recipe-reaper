@@ -1,6 +1,14 @@
 import pluralize from 'pluralize'
-import { INGREDIENT_CATEGORIES } from './categories'
-import ingredientMappingsData from './data/ingredients.json'
+import { DRY_GOODS_CATEGORIES, INGREDIENT_CATEGORIES, TIE_BREAK_RANK } from './categories'
+import {
+  PATTERN_CONFIDENCE,
+  SUPPORTED_LANGUAGES,
+  getLanguageData,
+  isSupportedLanguage,
+  resolveLanguage
+} from './languages'
+import type { IngredientLanguage, LanguageData } from './languages'
+import { findCompoundRanges, findWholeWordIndex, isWordCharBefore, findWholeWordRanges, foldText, foldWithMap } from './text'
 import type {
   CategoryId,
   IngredientCategorizerOptions,
@@ -12,6 +20,12 @@ import type {
   MatchType,
   PatternMatch
 } from './types'
+
+/** Compound matching only applies to pattern words of at least this length ("pot", "tk", "glas" stay whole-word only). */
+const MIN_COMPOUND_PATTERN_LENGTH = 5
+
+/** Shorter keywords may only match inside a longer word at its start (non-compound languages). */
+const MIN_INNER_PARTIAL_LENGTH = 5
 
 const hasOwn = (obj: object, key: string): boolean =>
   Object.prototype.hasOwnProperty.call(obj, key)
@@ -45,6 +59,16 @@ function validateMappings(mappings: unknown, optionName: string): asserts mappin
         (!Array.isArray(mapping.excludeKeywords) || mapping.excludeKeywords.some((k: unknown) => typeof k !== 'string'))) {
       throw new TypeError(`IngredientCategorizer: ${where}.excludeKeywords must be an array of strings`)
     }
+    if (mapping.weakKeywords !== undefined &&
+        (!Array.isArray(mapping.weakKeywords) || mapping.weakKeywords.some((k: unknown) => typeof k !== 'string'))) {
+      throw new TypeError(`IngredientCategorizer: ${where}.weakKeywords must be an array of strings`)
+    }
+    if (mapping.driedCategory !== undefined && !isCategoryId(mapping.driedCategory)) {
+      throw new RangeError(
+        `IngredientCategorizer: ${where} ("${mapping.displayName}") has unknown driedCategory ${JSON.stringify(mapping.driedCategory)}. ` +
+        `Valid categories: ${Object.keys(INGREDIENT_CATEGORIES).join(', ')}`
+      )
+    }
   })
 }
 
@@ -53,24 +77,40 @@ function cloneMapping(mapping: IngredientMapping): IngredientMapping {
     displayName: mapping.displayName,
     category: mapping.category,
     keywords: [...mapping.keywords],
-    ...(mapping.excludeKeywords ? { excludeKeywords: [...mapping.excludeKeywords] } : {})
+    ...(mapping.excludeKeywords ? { excludeKeywords: [...mapping.excludeKeywords] } : {}),
+    ...(mapping.weakKeywords ? { weakKeywords: [...mapping.weakKeywords] } : {}),
+    ...(mapping.driedCategory ? { driedCategory: mapping.driedCategory } : {}),
+    ...(mapping.legume ? { legume: true } : {})
   }
 }
 
-// The JSON import is typed as `category: string`; the data is checked by tests/data-integrity.test.ts.
-const BUILT_IN_MAPPINGS = ingredientMappingsData as IngredientMapping[]
+const ENGLISH = getLanguageData('en')
 
 /**
  * The built-in English ingredient mappings (deeply frozen). Read-only; use
- * `extendMappings` or `mappings` to customize.
+ * `extendMappings` or `mappings` to customize. For other languages see
+ * {@link getBuiltInMappings}.
  */
-export const DEFAULT_INGREDIENT_MAPPINGS: readonly IngredientMapping[] = Object.freeze(
-  BUILT_IN_MAPPINGS.map(mapping => {
-    Object.freeze(mapping.keywords)
-    if (mapping.excludeKeywords) Object.freeze(mapping.excludeKeywords)
-    return Object.freeze(mapping)
-  })
-)
+export const DEFAULT_INGREDIENT_MAPPINGS: readonly IngredientMapping[] = ENGLISH.mappings
+
+/**
+ * The built-in mappings of a language (deeply frozen).
+ * @throws RangeError for an unsupported language code
+ */
+export function getBuiltInMappings(language: IngredientLanguage = 'en'): readonly IngredientMapping[] {
+  return getLanguageData(requireLanguage(language)).mappings
+}
+
+function requireLanguage(language: unknown): IngredientLanguage {
+  const code = typeof language === 'string' ? language.trim().toLowerCase() : language
+  if (!isSupportedLanguage(code)) {
+    throw new RangeError(
+      `IngredientCategorizer: unsupported language ${JSON.stringify(language)}. ` +
+      `Supported languages: ${SUPPORTED_LANGUAGES.join(', ')}`
+    )
+  }
+  return code
+}
 
 /**
  * Categorizes free-text ingredient lines into grocery categories.
@@ -92,33 +132,33 @@ export const DEFAULT_INGREDIENT_MAPPINGS: readonly IngredientMapping[] = Object.
  * `extendMappings` entries placed before the base list.
  */
 export class IngredientCategorizer {
-  private baseMappings: IngredientMapping[]
+  /** The language whose built-in data, pattern words and matching rules are used. */
+  readonly language: IngredientLanguage
+  private languageData: LanguageData
+  private baseMappings: readonly IngredientMapping[]
   private extensionMappings: IngredientMapping[]
   private normalizedMappings: NormalizedMapping[] | null = null
+  private patterns: { category: CategoryId, confidence: number, keywords: string[] }[] | null = null
 
   /**
+   * @param options.language Language of the built-in data: `'en'` (default), `'nl'`, `'de'`, `'fr'`, `'es'` or `'it'`.
+   *   Throws a `RangeError` for any other value. Also selects the pattern words
+   *   ("canned", "frozen", ...) used with `mappings` / `extendMappings`.
    * @param options.mappings Replaces the built-in mapping list entirely.
    * @param options.extendMappings Added to the base list (the built-in data, or
    *   `mappings` when given). Their keywords override the same keywords in the base list.
    */
   constructor(options: IngredientCategorizerOptions = {}) {
-    const { mappings, extendMappings } = options
+    const { mappings, extendMappings, language } = options
+    this.language = language === undefined ? 'en' : requireLanguage(language)
+    this.languageData = getLanguageData(this.language)
     if (mappings !== undefined) validateMappings(mappings, 'mappings')
     if (extendMappings !== undefined) validateMappings(extendMappings, 'extendMappings')
     // Copy custom entries so later mutation by the caller cannot bypass validation
     // (normalization is lazy).
-    this.baseMappings = mappings ? mappings.map(cloneMapping) : BUILT_IN_MAPPINGS
+    this.baseMappings = mappings ? mappings.map(cloneMapping) : this.languageData.mappings
     this.extensionMappings = (extendMappings ?? []).map(cloneMapping)
   }
-
-  // Basic term patterns for quick matching
-  private basicPatterns: { keywords: string[], category: CategoryId, confidence: number }[] = [
-    { keywords: ['can', 'canned', 'tinned','cans'], category: 'CANNED_JARRED', confidence: 0.8 },
-    { keywords: ['frozen', 'freeze'], category: 'FROZEN', confidence: 0.9 },
-    { keywords: ['ground', 'dried','powder'], category: 'PANTRY', confidence: 0.7 },
-    { keywords: ['fresh'], category: 'PRODUCE', confidence: 0.6 },
-    { keywords: ['jar', 'jarred'], category: 'CANNED_JARRED', confidence: 0.8 }
-  ]
 
   /**
    * Categorize an ingredient line and provide a display name.
@@ -130,11 +170,10 @@ export class IngredientCategorizer {
    */
   categorizeIngredient(ingredientText: string): CategorizedIngredient {
     const originalText = (typeof ingredientText === 'string' ? ingredientText : '').trim()
-    const lowerText = originalText.toLowerCase()
+    const lowerText = foldText(originalText)
 
     const normalizedMappings = this.getNormalizedMappings()
-    const words = lowerText.split(/\s+/).filter(Boolean)
-    const patternMatches = this.getPatternMatches(lowerText, words)
+    const patternMatches = this.getPatternMatches(lowerText)
     const patternBoosts = new Map<string, number>()
     for (const match of patternMatches) {
       const existing = patternBoosts.get(match.category) ?? 0
@@ -143,19 +182,15 @@ export class IngredientCategorizer {
       }
     }
 
-    let bestMatch: {
+    type Candidate = {
       mapping: NormalizedMapping
       variant: VariantInfo
       matchType: MatchType
       score: number
-    } | null = null
-
-    let skippedFreshMatch: {
-      mapping: NormalizedMapping
-      variant: VariantInfo
-      matchType: MatchType
-      score: number
-    } | null = null
+      index: number
+      skip: boolean
+    }
+    const candidates: Candidate[] = []
 
     for (const mapping of normalizedMappings) {
       if (this.matchesExcludeKeyword(mapping, lowerText)) {
@@ -163,7 +198,7 @@ export class IngredientCategorizer {
       }
 
       // Check if this fresh ingredient should be skipped due to preservation keywords
-      const shouldSkip = this.shouldSkipFreshIngredient(mapping, patternMatches)
+      const skip = this.shouldSkipFreshIngredient(mapping, patternMatches)
 
       for (const variant of mapping.variants) {
         const match = this.getVariantMatch(lowerText, variant)
@@ -178,34 +213,37 @@ export class IngredientCategorizer {
           matchIndex: match.index,
           categorySortOrder: mapping.categorySortOrder
         })
-        const boost = patternBoosts.get(mapping.category)
+        const boost = this.getPatternBoost(mapping.category, patternBoosts)
         if (boost) {
           score += boost
         }
 
-        const currentMatch = { mapping, variant, matchType: match.matchType, score }
+        candidates.push({ mapping, variant, matchType: match.matchType, score, index: match.index, skip })
+      }
+    }
 
-        // If this should be skipped, track it separately for potential use
-        if (shouldSkip) {
-          if (!skippedFreshMatch || score > skippedFreshMatch.score) {
-            skippedFreshMatch = currentMatch
-          }
-        } else {
-          // Normal matching - use for bestMatch
-          if (!bestMatch || score > bestMatch.score) {
-            bestMatch = currentMatch
-          }
-        }
+    let bestMatch: Candidate | null = null
+    let skippedFreshMatch: Candidate | null = null
+
+    for (const candidate of candidates) {
+      if (candidate.variant.weak && this.isOutweighed(candidate, candidates, lowerText)) {
+        continue
+      }
+      // Skipped entries are tracked separately for potential use
+      if (candidate.skip) {
+        if (!skippedFreshMatch || candidate.score > skippedFreshMatch.score) skippedFreshMatch = candidate
+      } else if (!bestMatch || candidate.score > bestMatch.score) {
+        bestMatch = candidate
       }
     }
 
     if (bestMatch) {
-      const category = INGREDIENT_CATEGORIES[bestMatch.mapping.category]
+      const override = this.getPackagingOverride(bestMatch.mapping, patternMatches)
       return {
         originalText,
         displayName: bestMatch.mapping.displayName,
-        category,
-        confidence: this.getConfidence(bestMatch.matchType)
+        category: INGREDIENT_CATEGORIES[override ? override.category : bestMatch.mapping.category],
+        confidence: override ? override.confidence : this.getConfidence(bestMatch.matchType)
       }
     }
 
@@ -218,7 +256,12 @@ export class IngredientCategorizer {
       return {
         originalText,
         displayName: skippedFreshMatch.mapping.displayName,  // Use the fresh ingredient's name
-        category: INGREDIENT_CATEGORIES[strongestPattern.category],  // But use pattern's category
+        // But use pattern's category ("dried basil" is a spice, "dried mushrooms" pantry)
+        category: INGREDIENT_CATEGORIES[
+          strongestPattern.category === 'PANTRY' && skippedFreshMatch.mapping.driedCategory
+            ? skippedFreshMatch.mapping.driedCategory
+            : strongestPattern.category
+        ],
         confidence: strongestPattern.confidence
       }
     }
@@ -268,16 +311,14 @@ export class IngredientCategorizer {
     const variantSet = new Set<string>()
     const variants: VariantInfo[] = []
 
-    const addVariant = (value: string) => {
-      const trimmed = value.trim().toLowerCase()
+    const addVariant = (value: string, weak = false) => {
+      const trimmed = foldText(value).trim()
       if (!trimmed || variantSet.has(trimmed) || overridden?.has(trimmed)) {
         return
       }
 
       const tokens = trimmed.split(/\s+/).filter(Boolean)
       const charCount = trimmed.replace(/\s+/g, '').length
-      const useRegex = tokens.length === 1 && charCount <= 4
-      const boundaryRegex = useRegex ? new RegExp(`\\b${this.escapeRegExp(trimmed)}\\b`) : undefined
 
       variantSet.add(trimmed)
       variants.push({
@@ -285,41 +326,68 @@ export class IngredientCategorizer {
         tokens,
         wordCount: tokens.length,
         charCount,
-        useRegex,
-        boundaryRegex
+        ...(weak ? { weak: true } : {})
       })
     }
 
     normalizedKeywords.forEach(keyword => {
-      const base = keyword.toLowerCase()
+      const base = foldText(keyword)
       addVariant(base)
-      addVariant(pluralize.singular(base))
-      addVariant(pluralize.plural(base))
+      if (this.languageData.pluralize) {
+        addVariant(pluralize.singular(base))
+        addVariant(pluralize.plural(base))
+      }
     })
 
-    const excludeRegexes = (mapping.excludeKeywords ?? [])
-      .map(keyword => keyword.trim().toLowerCase())
+    // Weak keywords come last so a duplicate in `keywords` stays strong.
+    ;(mapping.weakKeywords ?? []).forEach(keyword => addVariant(keyword, true))
+
+    const excludeValues = (mapping.excludeKeywords ?? [])
+      .map(keyword => foldText(keyword).trim())
       .filter(keyword => keyword.length > 0)
-      .map(keyword => this.createWordBoundaryRegex(keyword))
-    const categorySortOrder = INGREDIENT_CATEGORIES[mapping.category].sortOrder
+    const categorySortOrder = TIE_BREAK_RANK[mapping.category]
 
     return {
       ...mapping,
       normalizedKeywords,
       variantSet,
       variants,
-      excludeRegexes,
+      excludeValues,
       categorySortOrder
     }
   }
 
-  private getPatternMatches(lowerText: string, words: string[]): PatternMatch[] {
+  /** Boost of the pattern words for an entry: "dried"/"ground"/"powder" favour all dry-goods sections. */
+  private getPatternBoost(category: CategoryId, boosts: Map<string, number>): number {
+    const own = boosts.get(category) ?? 0
+    if (!DRY_GOODS_CATEGORIES.includes(category)) return own
+    return Math.max(own, boosts.get('PANTRY') ?? 0, boosts.get('SPICES_HERBS') ?? 0)
+  }
+
+  private getPatterns(): { category: CategoryId, confidence: number, keywords: string[] }[] {
+    if (!this.patterns) {
+      this.patterns = (Object.keys(PATTERN_CONFIDENCE) as CategoryId[]).flatMap(category => {
+        const words = this.languageData.patterns[category] ?? []
+        const keywords = [...new Set(words.map(word => foldText(word).trim()).filter(word => word.length > 0))]
+        return keywords.length > 0
+          ? [{ category, confidence: PATTERN_CONFIDENCE[category] as number, keywords }]
+          : []
+      })
+    }
+    return this.patterns
+  }
+
+  private getPatternMatches(lowerText: string): PatternMatch[] {
     const matches: PatternMatch[] = []
 
-    for (const pattern of this.basicPatterns) {
-      const matchedKeywords = pattern.keywords
-        .map(keyword => keyword.trim().toLowerCase())
-        .filter(keyword => keyword.length > 0 && this.containsPatternKeyword(lowerText, words, keyword))
+    for (const pattern of this.getPatterns()) {
+      // "fresh" words are too common as word parts (Frischkäse, vers-) for compound matching.
+      const compound = pattern.category !== 'PRODUCE'
+      const matchedKeywords = pattern.keywords.filter(keyword =>
+        findWholeWordIndex(lowerText, keyword) !== -1 ||
+        (compound && this.languageData.compounds && keyword.length >= MIN_COMPOUND_PATTERN_LENGTH &&
+          !/[\s']/.test(keyword) && findCompoundRanges(lowerText, keyword).length > 0)
+      )
 
       if (matchedKeywords.length > 0) {
         matches.push({
@@ -334,36 +402,57 @@ export class IngredientCategorizer {
     return matches
   }
 
-  private containsPatternKeyword(lowerText: string, words: string[], keyword: string): boolean {
-    if (!keyword.includes(' ')) {
-      return words.includes(keyword)
-    }
-
-    return this.findWholeWordIndex(lowerText, keyword) !== -1
-  }
-
   private getVariantMatch(lowerText: string, variant: VariantInfo): { matchType: MatchType, index: number } | null {
     if (variant.value === lowerText) {
       return { matchType: 'EXACT', index: 0 }
     }
 
-    const wholeWordIndex = this.findWholeWordIndex(lowerText, variant.value, variant)
+    const wholeWordIndex = findWholeWordIndex(lowerText, variant.value)
     if (wholeWordIndex !== -1) {
       return { matchType: 'WHOLE_WORD', index: wholeWordIndex }
     }
 
-    const partialIndex = lowerText.indexOf(variant.value)
-    if (partialIndex !== -1) {
-      return { matchType: 'PARTIAL', index: partialIndex }
+    // Weak (ambiguous) keywords only count as whole words.
+    if (variant.weak) {
+      return null
     }
 
-    return null
+    // Short single-word keywords match inside unrelated words ("chia" in "cucchiaio"),
+    // so outside English they only match as whole words. Dutch/German build compounds,
+    // so their limit is lower.
+    if (this.language !== 'en' && variant.wordCount === 1 && variant.charCount <= (this.languageData.compounds ? 3 : 4)) {
+      return null
+    }
+
+    // Without compounds a partial match must start a word ("tomato" in "tomatoes"),
+    // unless the keyword is long enough to be unlikely inside another word. This
+    // keeps "egg" out of "reggiano", "ale" out of "gemalen" and "oj" out of "sojasaus".
+    const requireWordStart = !this.languageData.compounds && variant.charCount < MIN_INNER_PARTIAL_LENGTH
+    let from = 0
+    for (;;) {
+      const partialIndex = lowerText.indexOf(variant.value, from)
+      if (partialIndex === -1) return null
+      if (!requireWordStart || !isWordCharBefore(lowerText, partialIndex)) {
+        return { matchType: 'PARTIAL', index: partialIndex }
+      }
+      from = partialIndex + 1
+    }
   }
 
-  private findWholeWordIndex(text: string, value: string, variant?: VariantInfo): number {
-    const regex = variant?.boundaryRegex ?? new RegExp(`\\b${this.escapeRegExp(value)}\\b`)
-    const match = regex.exec(text)
-    return match ? match.index : -1
+  /**
+   * A weak keyword loses when another entry matches (whole word or better)
+   * earlier in the line with no digit in between: in "chocolade, grof gehakt" the
+   * chocolate is the ingredient and "gehakt" a preparation, while
+   * "1 ui, 500 g gehakt" and "500 g gehakt met ui" keep the minced meat.
+   */
+  private isOutweighed(weak: { mapping: NormalizedMapping, index: number }, candidates: Array<{ mapping: NormalizedMapping, variant: VariantInfo, matchType: MatchType, index: number }>, lowerText: string): boolean {
+    return candidates.some(other =>
+      other.mapping !== weak.mapping &&
+      !other.variant.weak &&
+      other.matchType !== 'PARTIAL' &&
+      other.index < weak.index &&
+      !/\d/.test(lowerText.slice(other.index, weak.index))
+    )
   }
 
   private calculateScore(params: { matchType: MatchType, wordCount: number, charCount: number, matchIndex: number, categorySortOrder: number }): number {
@@ -394,20 +483,40 @@ export class IngredientCategorizer {
     }
   }
 
-  private escapeRegExp(value: string): string {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  }
-
   private buildPatternDisplayName(originalText: string, keywords: string[]): string {
-    let result = originalText
+    const { folded, starts, ends } = foldWithMap(originalText)
+    const removals: Array<[number, number]> = []
+    const canCompound = this.languageData.compounds
 
     for (const keyword of keywords) {
-      const escaped = this.escapeRegExp(keyword)
-      const regex = new RegExp(`\\b${escaped}\\b`, 'ig')
-      result = result.replace(regex, ' ')
+      removals.push(...findWholeWordRanges(folded, keyword))
+      if (canCompound && keyword.length >= MIN_COMPOUND_PATTERN_LENGTH && !/[\s']/.test(keyword)) {
+        removals.push(...findCompoundRanges(folded, keyword))
+      }
     }
 
-    result = result.replace(/\s+/g, ' ').trim()
+    // Merge overlapping ranges so each piece is removed once.
+    removals.sort((a, b) => a[0] - b[0])
+    const merged: Array<[number, number]> = []
+    for (const range of removals) {
+      const last = merged[merged.length - 1]
+      if (last && range[0] < last[1]) last[1] = Math.max(last[1], range[1])
+      else merged.push([range[0], range[1]])
+    }
+
+    let result = originalText
+    merged
+      .reverse()
+      .forEach(([start, end]) => {
+        result = result.slice(0, starts[start]) + ' ' + result.slice(ends[end - 1])
+      })
+
+    result = result
+      .replace(/\s+/g, ' ')
+      .replace(/\s+([,;.)])/g, '$1')
+      .replace(/\(\s*\)/g, '')
+      .replace(/^[\s,;:.\-–()]+|[\s,;:\-–(]+$/g, '')
+      .trim()
     return result.length > 0 ? result : originalText
   }
 
@@ -419,11 +528,13 @@ export class IngredientCategorizer {
 
   private normalizeKeywords(keywords: string[] = []): string[] {
     const normalized: string[] = []
+    const seen = new Set<string>()
     keywords.forEach(keyword => {
       const trimmed = keyword.trim()
       if (!trimmed) return
-      const exists = normalized.some(existing => existing.toLowerCase() === trimmed.toLowerCase())
-      if (!exists) {
+      const folded = foldText(trimmed)
+      if (!seen.has(folded)) {
+        seen.add(folded)
         normalized.push(trimmed)
       }
     })
@@ -431,8 +542,7 @@ export class IngredientCategorizer {
   }
 
   private matchesExcludeKeyword(mapping: NormalizedMapping, lowerText: string): boolean {
-    if (!mapping.excludeRegexes.length) return false
-    return mapping.excludeRegexes.some(regex => regex.test(lowerText))
+    return mapping.excludeValues.some(value => findWholeWordIndex(lowerText, value) !== -1)
   }
 
   private shouldSkipFreshIngredient(mapping: NormalizedMapping, patternMatches: PatternMatch[]): boolean {
@@ -447,13 +557,31 @@ export class IngredientCategorizer {
       return false  // Don't skip - "fresh" keyword takes precedence
     }
 
-    // Check if any preservation patterns were detected (canned, frozen, dried)
-    const preservationCategories = ['CANNED_JARRED', 'FROZEN', 'PANTRY']
+    // Canned and frozen words re-categorize produce and meat. "Dried"/"ground"/"powder"
+    // words only re-categorize produce: "ground beef", "carne molida" and
+    // "carne macinata" are minced meat and stay in MEAT_SEAFOOD.
+    const preservationCategories = mapping.category === 'PRODUCE'
+      ? ['CANNED_JARRED', 'FROZEN', 'PANTRY', 'SPICES_HERBS']
+      : ['CANNED_JARRED', 'FROZEN']
     return patternMatches.some(pm => preservationCategories.includes(pm.category))
   }
 
-  private createWordBoundaryRegex(term: string): RegExp {
-    return new RegExp(`\\b${this.escapeRegExp(term)}\\b`, 'i')
+  /**
+   * Packaging/preservation words that move the winning entry to another aisle
+   * without changing its name: "1 jar salsa" and "1 Glas Sauerkraut" are
+   * jarred goods, "frozen puff pastry" is a frozen product. Fresh produce and
+   * meat are handled earlier (see shouldSkipFreshIngredient).
+   */
+  private getPackagingOverride(mapping: NormalizedMapping, patternMatches: PatternMatch[]): PatternMatch | null {
+    // A jar of sambal or jam stays in its own section (spices, baking, spreads
+    // and world foods are not touched); only the general pantry moves to the
+    // jars. Pastry dough (baking) and bakery items follow the frozen word.
+    const from = mapping.category === 'PANTRY' || (mapping.category === 'GRAINS_PASTA' && mapping.legume)
+      ? 'CANNED_JARRED'
+      : mapping.category === 'BAKERY' || mapping.category === 'BAKING' ? 'FROZEN' : null
+    // An explicit "fresh" wins, as in shouldSkipFreshIngredient.
+    if (!from || patternMatches.some(pm => pm.category === 'PRODUCE')) return null
+    return patternMatches.find(pm => pm.category === from) ?? null
   }
 
   /**
@@ -481,4 +609,23 @@ export const ingredientCategorizer = new IngredientCategorizer()
  */
 export function categorizeIngredient(ingredientText: string): CategorizedIngredient {
   return ingredientCategorizer.categorizeIngredient(ingredientText)
+}
+
+const categorizerCache = new Map<IngredientLanguage, IngredientCategorizer>()
+
+/**
+ * Shared, cached categorizer for a language with the built-in data.
+ *
+ * Accepts loose language tags (`'nl'`, `'NL'`, `'nl-BE'`). A missing or
+ * unsupported language falls back to English instead of throwing, which
+ * suits data like a recipe's optional `language` field.
+ */
+export function getCategorizer(language?: string | null): IngredientCategorizer {
+  const code = resolveLanguage(language) ?? 'en'
+  let instance = categorizerCache.get(code)
+  if (!instance) {
+    instance = code === 'en' ? ingredientCategorizer : new IngredientCategorizer({ language: code })
+    categorizerCache.set(code, instance)
+  }
+  return instance
 }

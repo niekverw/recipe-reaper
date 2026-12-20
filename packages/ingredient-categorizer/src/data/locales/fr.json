@@ -1,0 +1,2373 @@
+{
+  "language": "fr",
+  "patterns": {
+    "CANNED_JARRED": ["boîte","boite","en boîte","en boite","en conserve","conserve","bocal","en bocal"],
+    "FROZEN": ["surgelé","surgelée","surgelés","surgelées","congelé","congelée","congelés","congelées"],
+    "PANTRY": ["séché","séchée","séchés","séchées","en poudre","poudre"],
+    "SPICES_HERBS": ["moulu","moulue","moulus","moulues"],
+    "PRODUCE": ["frais","fraîche","fraiche","fraîches","fraiches"]
+  },
+  "ingredients": [
+  {
+    "displayName": "Oignons",
+    "category": "PRODUCE",
+    "keywords": ["oignon","oignons","oignon jaune","oignons jaunes","oignon blanc","oignons blancs","oignon rouge","oignons rouges","oignon doux","oignons doux","oignon vidalia","oignons vidalia"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Oignons verts",
+    "category": "PRODUCE",
+    "keywords": ["oignon vert","oignons verts","ciboule","ciboules","cébette","cebette","cébettes","cebettes","échalote verte","echalote verte","échalotes vertes","echalotes vertes"]
+  },
+  {
+    "displayName": "Ail",
+    "category": "PRODUCE",
+    "keywords": ["ail","ail frais","gousse d'ail","gousse d’ail","gousses d'ail","gousses d’ail"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Tomates",
+    "category": "PRODUCE",
+    "keywords": ["tomate","tomates","tomate cerise","tomates cerises","tomate grappe","tomates grappes","tomate raisin","tomates raisin","tomate roma","tomates roma","tomate italienne","tomates italiennes","tomate fraîche","tomate fraiche","tomates fraîches","tomates fraiches","tomate cocktail","tomates cocktail","tomate hachée","tomate hachee","tomates hachées","tomates hachees"],
+    "excludeKeywords": ["boîte","boite","boites","en boîte","en boite","conserve","en conserve","concentré","concentre","sauce","coulis"]
+  },
+  {
+    "displayName": "Pommes de terre",
+    "category": "PRODUCE",
+    "keywords": ["pomme de terre","pommes de terre","patate","patates","pomme de terre russet","pommes de terre russet","pomme de terre rouge","pommes de terre rouges","pomme de terre yukon gold","pommes de terre yukon gold","pomme de terre grelot","pommes de terre grelots","pomme de terre nouvelle","pommes de terre nouvelles"]
+  },
+  {
+    "displayName": "Carottes",
+    "category": "PRODUCE",
+    "keywords": ["carotte","carottes","carotte fraîche","carotte fraiche","carottes fraîches","carottes fraiches","carotte bébé","carotte bebe","carottes bébé","carottes bebe","mini-carotte","mini-carottes"]
+  },
+  {
+    "displayName": "Céleri",
+    "category": "PRODUCE",
+    "keywords": ["céleri","celeri","céleri branche","celeri branche","céleris branches","celeris branches","branche de céleri","branche de celeri","branches de céleri","branches de celeri","céleri frais","celeri frais"]
+  },
+  {
+    "displayName": "Céleri-rave",
+    "category": "PRODUCE",
+    "keywords": ["céleri-rave","celeri-rave","céleris-raves","celeris-raves","racine de céleri","racine de celeri","céleri frais rave","celeri frais rave"]
+  },
+  {
+    "displayName": "Champignons",
+    "category": "PRODUCE",
+    "keywords": ["champignon","champignons","champignon de paris","champignons de paris","champignon blanc","champignons blancs","champignon brun","champignons bruns","crimini","champignon crimini","champignons crimini","shiitaké","shiitake","shiitakés","shiitakes","portobello","portobellos","champignon frais","champignons frais"]
+  },
+  {
+    "displayName": "Laitue",
+    "category": "PRODUCE",
+    "keywords": ["laitue","laitues","laitue romaine","laitues romaines","romaine","salade romaine","salades romaines","laitue iceberg","laitues iceberg","laitue beurre","laitues beurre","salade verte","mélange de salades","melange de salades","salade mélangée","salade melangee"]
+  },
+  {
+    "displayName": "Laitue Bibb",
+    "category": "PRODUCE",
+    "keywords": ["laitue bibb","laitues bibb","bibb","bibb frais","laitue bibb frais"]
+  },
+  {
+    "displayName": "Laitue feuille de chêne",
+    "category": "PRODUCE",
+    "keywords": ["laitue feuille de chêne","laitue feuille de chene","laitues feuilles de chêne","laitues feuilles de chene","feuille de chêne","feuille de chene","feuilles de chêne","feuilles de chene","feuille de chêne frais","feuille de chene frais"]
+  },
+  {
+    "displayName": "Laitue feuille rouge",
+    "category": "PRODUCE",
+    "keywords": ["laitue feuille rouge","laitues feuilles rouges","feuille rouge","feuilles rouges","laitue rouge","laitues rouges","feuille rouge frais"]
+  },
+  {
+    "displayName": "Laitue feuille verte",
+    "category": "PRODUCE",
+    "keywords": ["laitue feuille verte","laitues feuilles vertes","feuille verte","feuilles vertes","laitue verte","laitues vertes","feuille verte frais"]
+  },
+  {
+    "displayName": "Mesclun",
+    "category": "PRODUCE",
+    "keywords": ["mesclun","mesclun frais","mélange printanier","melange printanier","mélange de jeunes pousses","melange de jeunes pousses","jeunes pousses","mélange de jeunes feuilles","melange de jeunes feuilles"]
+  },
+  {
+    "displayName": "Épinards",
+    "category": "PRODUCE",
+    "keywords": ["épinard","epinard","épinards","epinards","épinard frais","epinard frais","épinards frais","epinards frais","jeunes pousses d'épinards","jeunes pousses d’épinards","jeunes pousses d'epinards","jeunes pousses d’epinards","jeune pousse d'épinard","jeune pousse d’épinard","jeune pousse d'epinard","jeune pousse d’epinard","épinards en branches","epinards en branches","baby épinards","baby epinards"],
+    "excludeKeywords": ["surgelé","surgele","surgelés","surgeles","surgelée","surgelee","surgelées","surgelees","congelé","congele","congelés","congeles","congelée","congelee","congelées","congelees"]
+  },
+  {
+    "displayName": "Basilic",
+    "category": "PRODUCE",
+    "keywords": ["basilic","basilic frais","feuilles de basilic","feuille de basilic","basilic doux","brin de basilic","brins de basilic"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Persil",
+    "category": "PRODUCE",
+    "keywords": ["persil","persil frais","persil plat","persil frisé","persil frise","persil italien"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Coriandre fraîche",
+    "category": "PRODUCE",
+    "keywords": ["coriandre","coriandre fraîche","coriandre fraiche","feuilles de coriandre","feuille de coriandre","bouquet de coriandre"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Clémentines",
+    "category": "PRODUCE",
+    "keywords": ["clémentine","clementine","clémentines","clementines","mandarine","mandarines","clémentines fraîches","clementines fraiches"]
+  },
+  {
+    "displayName": "Citron",
+    "category": "PRODUCE",
+    "keywords": ["citron","citrons","citron frais","citrons frais","citron jaune","citrons jaunes"]
+  },
+  {
+    "displayName": "Citron vert",
+    "category": "PRODUCE",
+    "keywords": ["citron vert","citrons verts","lime","limes","citron vert frais","citrons verts frais"]
+  },
+  {
+    "displayName": "Avocats",
+    "category": "PRODUCE",
+    "keywords": ["avocat","avocats","avocat mûr","avocat mur","avocats mûrs","avocats murs"]
+  },
+  {
+    "displayName": "Bananes",
+    "category": "PRODUCE",
+    "keywords": ["banane","bananes","banane mûre","banane mure","bananes mûres","bananes mures"]
+  },
+  {
+    "displayName": "Fraises",
+    "category": "PRODUCE",
+    "keywords": ["fraise","fraises","fraise fraîche","fraise fraiche","fraises fraîches","fraises fraiches"],
+    "excludeKeywords": ["surgelé","surgele","surgelés","surgeles","surgelée","surgelee","surgelées","surgelees","congelé","congele","congelés","congeles","congelée","congelee","congelées","congelees"]
+  },
+  {
+    "displayName": "Myrtilles",
+    "category": "PRODUCE",
+    "keywords": ["myrtille","myrtilles","myrtille fraîche","myrtille fraiche","myrtilles fraîches","myrtilles fraiches","bleuet","bleuets","bleuet frais","bleuets frais"],
+    "excludeKeywords": ["surgelé","surgele","surgelés","surgeles","surgelée","surgelee","surgelées","surgelees","congelé","congele","congelés","congeles","congelée","congelee","congelées","congelees"]
+  },
+  {
+    "displayName": "Framboises",
+    "category": "PRODUCE",
+    "keywords": ["framboise","framboises","framboise fraîche","framboise fraiche","framboises fraîches","framboises fraiches"],
+    "excludeKeywords": ["surgelé","surgele","surgelés","surgeles","surgelée","surgelee","surgelées","surgelees","congelé","congele","congelés","congeles","congelée","congelee","congelées","congelees"]
+  },
+  {
+    "displayName": "Mûres",
+    "category": "PRODUCE",
+    "keywords": ["mûre","mure","mûres","mures","mûre sauvage","mure sauvage","mûres sauvages","mures sauvages","mûres fraîches","mures fraiches"],
+    "excludeKeywords": ["surgelé","surgele","surgelés","surgeles","surgelée","surgelee","surgelées","surgelees","congelé","congele","congelés","congeles","congelée","congelee","congelées","congelees"]
+  },
+  {
+    "displayName": "Fruits rouges",
+    "category": "PRODUCE",
+    "keywords": ["fruit rouge","fruits rouges","fruits rouges frais","baie","baies","baies mélangées","baies melangees","baies fraîches","baies fraiches"],
+    "excludeKeywords": ["surgelé","surgele","surgelés","surgeles","surgelée","surgelee","surgelées","surgelees","congelé","congele","congelés","congeles","congelée","congelee","congelées","congelees"]
+  },
+  {
+    "displayName": "Courgettes",
+    "category": "PRODUCE",
+    "keywords": ["courgette","courgettes","courgette fraîche","courgette fraiche","courgettes fraîches","courgettes fraiches"]
+  },
+  {
+    "displayName": "Aubergines",
+    "category": "PRODUCE",
+    "keywords": ["aubergine","aubergines","aubergine fraîche","aubergine fraiche","aubergines fraîches","aubergines fraiches"]
+  },
+  {
+    "displayName": "Edamame",
+    "category": "PRODUCE",
+    "keywords": ["edamame","edamames","gousse de soja","gousses de soja","fèves edamame","feves edamame","edamame frais"]
+  },
+  {
+    "displayName": "Brocoli",
+    "category": "PRODUCE",
+    "keywords": ["brocoli","brocolis","bouquet de brocoli","bouquets de brocoli","fleurette de brocoli","fleurettes de brocoli","brocoli frais","brocolis frais"],
+    "excludeKeywords": ["surgelé","surgele","surgelés","surgeles","surgelée","surgelee","surgelées","surgelees","congelé","congele","congelés","congeles","congelée","congelee","congelées","congelees"]
+  },
+  {
+    "displayName": "Chou-fleur",
+    "category": "PRODUCE",
+    "keywords": ["chou-fleur","choux-fleurs","chou fleur","choux fleurs","fleurette de chou-fleur","fleurettes de chou-fleur","chou-fleur frais","choux-fleurs frais"]
+  },
+  {
+    "displayName": "Choux de Bruxelles",
+    "category": "PRODUCE",
+    "keywords": ["chou de bruxelles","choux de bruxelles","choux bruxelles","chou bruxelles","choux de bruxelles frais"]
+  },
+  {
+    "displayName": "Chou frisé",
+    "category": "PRODUCE",
+    "keywords": ["chou frisé","chou frise","choux frisés","choux frises","chou kale","choux kale","kale","chou de toscane","chou toscan","chou frisé frais","chou frise frais"]
+  },
+  {
+    "displayName": "Roquette",
+    "category": "PRODUCE",
+    "keywords": ["roquette","roquettes","rucola","roquette fraîche","roquette fraiche","jeunes pousses de roquette"]
+  },
+  {
+    "displayName": "Endives",
+    "category": "PRODUCE",
+    "keywords": ["endive","endives","endive belge","endives belges","chicon","chicons","chicorée","chicoree","chicorées","chicorees","endive fraîche","endive fraiche","endives fraîches","endives fraiches"]
+  },
+  {
+    "displayName": "Frisée",
+    "category": "PRODUCE",
+    "keywords": ["frisée","frisee","frisées","frisees","chicorée frisée","chicoree frisee","chicorées frisées","chicorees frisees","endive frisée","endive frisee","endives frisées","endives frisees","frisée fraîche","frisee fraiche"]
+  },
+  {
+    "displayName": "Cresson",
+    "category": "PRODUCE",
+    "keywords": ["cresson","cressons","cresson frais"]
+  },
+  {
+    "displayName": "Scarole",
+    "category": "PRODUCE",
+    "keywords": ["scarole","scaroles","endive à larges feuilles","endive a larges feuilles","endives à larges feuilles","endives a larges feuilles","chicorée scarole","chicoree scarole","scarole fraîche","scarole fraiche"]
+  },
+  {
+    "displayName": "Concombres",
+    "category": "PRODUCE",
+    "keywords": ["concombre","concombres","concombre anglais","concombres anglais","concombre frais","concombres frais"]
+  },
+  {
+    "displayName": "Poivrons",
+    "category": "PRODUCE",
+    "keywords": ["poivron","poivrons","poivron rouge","poivrons rouges","poivron jaune","poivrons jaunes","poivron vert","poivrons verts","poivron orange","poivrons oranges"]
+  },
+  {
+    "displayName": "Jalapeños",
+    "category": "PRODUCE",
+    "keywords": ["jalapeño","jalapeno","jalapeños","jalapenos","piment jalapeño","piment jalapeno","piments jalapeños","piments jalapenos","jalapeño frais","jalapeno frais","jalapeños frais","jalapenos frais"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Piments italiens",
+    "category": "PRODUCE",
+    "keywords": ["cubanelle","cubanelles","piment cubanelle","piments cubanelles","piment italien","piments italiens","piment italien à frire","piment italien a frire","piments italiens à frire","piments italiens a frire","poivron italien","poivrons italiens"]
+  },
+  {
+    "displayName": "Piment Anaheim",
+    "category": "PRODUCE",
+    "keywords": ["anaheim","piment anaheim","piments anaheim","piment californien","piments californiens","piment vert doux","piments verts doux"]
+  },
+  {
+    "displayName": "Piment poblano",
+    "category": "PRODUCE",
+    "keywords": ["poblano","piment poblano","piments poblanos","piment poblano frais"]
+  },
+  {
+    "displayName": "Piment serrano",
+    "category": "PRODUCE",
+    "keywords": ["serrano","piment serrano","piments serranos","piment serrano frais"]
+  },
+  {
+    "displayName": "Piment habanero",
+    "category": "PRODUCE",
+    "keywords": ["habanero","piment habanero","piments habaneros","piment habanero frais"]
+  },
+  {
+    "displayName": "Gingembre",
+    "category": "PRODUCE",
+    "keywords": ["gingembre","gingembre frais","racine de gingembre","morceau de gingembre"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Échalotes",
+    "category": "PRODUCE",
+    "keywords": ["échalote","echalote","échalotes","echalotes","échalote française","echalote francaise","échalotes françaises","echalotes francaises","échalote fraîche","echalote fraiche","échalotes fraîches","echalotes fraiches"]
+  },
+  {
+    "displayName": "Pommes",
+    "category": "PRODUCE",
+    "keywords": ["pomme","pommes","pomme granny smith","pommes granny smith","pomme gala","pommes gala","pomme golden","pommes golden","pomme honeycrisp","pommes honeycrisp","pomme fuji","pommes fuji","pomme fraîche","pomme fraiche","pommes fraîches","pommes fraiches","pomme rouge","pommes rouges"]
+  },
+  {
+    "displayName": "Abricots",
+    "category": "PRODUCE",
+    "keywords": ["abricot","abricots","abricot frais","abricots frais"]
+  },
+  {
+    "displayName": "Oranges",
+    "category": "PRODUCE",
+    "keywords": ["orange","oranges","orange navel","oranges navel","orange sanguine","oranges sanguines","orange fraîche","orange fraiche","oranges fraîches","oranges fraiches"]
+  },
+  {
+    "displayName": "Poires",
+    "category": "PRODUCE",
+    "keywords": ["poire","poires","poire bartlett","poires bartlett","poire anjou","poires anjou","poire fraîche","poire fraiche","poires fraîches","poires fraiches"]
+  },
+  {
+    "displayName": "Pêches",
+    "category": "PRODUCE",
+    "keywords": ["pêche","peche","pêches","peches","pêche jaune","peche jaune","pêches jaunes","peches jaunes","pêche blanche","peche blanche","pêches blanches","peches blanches","pêche fraîche","peche fraiche","pêches fraîches","peches fraiches"]
+  },
+  {
+    "displayName": "Nectarines",
+    "category": "PRODUCE",
+    "keywords": ["nectarine","nectarines","nectarine fraîche","nectarine fraiche","nectarines fraîches","nectarines fraiches"]
+  },
+  {
+    "displayName": "Prunes",
+    "category": "PRODUCE",
+    "keywords": ["prune","prunes","prune rouge","prunes rouges","prune noire","prunes noires","prune fraîche","prune fraiche","prunes fraîches","prunes fraiches"]
+  },
+  {
+    "displayName": "Cerises",
+    "category": "PRODUCE",
+    "keywords": ["cerise","cerises","cerise bing","cerises bing","cerise rainier","cerises rainier","cerise fraîche","cerise fraiche","cerises fraîches","cerises fraiches"]
+  },
+  {
+    "displayName": "Raisins",
+    "category": "PRODUCE",
+    "keywords": ["raisin","raisins","raisin rouge","raisins rouges","raisin vert","raisins verts","raisin sans pépins","raisin sans pepins","raisins sans pépins","raisins sans pepins","raisin frais","raisins frais"],
+    "excludeKeywords": ["sec","secs","séché","seche","séchés","seches"]
+  },
+  {
+    "displayName": "Pamplemousse",
+    "category": "PRODUCE",
+    "keywords": ["pamplemousse","pamplemousses","pamplemousse rose","pamplemousses roses","pamplemousse rouge","pamplemousses rouges","pamplemousse frais"]
+  },
+  {
+    "displayName": "Mangues",
+    "category": "PRODUCE",
+    "keywords": ["mangue","mangues","mangue fraîche","mangue fraiche","mangues fraîches","mangues fraiches","mangue mûre","mangue mure","mangues mûres","mangues mures"]
+  },
+  {
+    "displayName": "Papayes",
+    "category": "PRODUCE",
+    "keywords": ["papaye","papayes","papaye mûre","papaye mure","papayes mûres","papayes mures","papaye fraîche","papaye fraiche","papayes fraîches","papayes fraiches"]
+  },
+  {
+    "displayName": "Ananas",
+    "category": "PRODUCE",
+    "keywords": ["ananas","ananas frais","ananas entier","ananas entiers"]
+  },
+  {
+    "displayName": "Kiwis",
+    "category": "PRODUCE",
+    "keywords": ["kiwi","kiwis","kiwi frais","kiwis frais"]
+  },
+  {
+    "displayName": "Pastèque",
+    "category": "PRODUCE",
+    "keywords": ["pastèque","pasteque","pastèques","pasteques","melon d'eau","melon d’eau","melons d'eau","melons d’eau","pastèque sans pépins","pasteque sans pepins","pastèques sans pépins","pasteques sans pepins","pastèque fraîche","pasteque fraiche","pastèques fraîches","pasteques fraiches","pastèque entière","pasteque entiere"]
+  },
+  {
+    "displayName": "Cantaloup",
+    "category": "PRODUCE",
+    "keywords": ["cantaloup","cantaloups","melon","melons","melon cantaloup","melons cantaloups","melon brodé","melon brode","melons brodés","melons brodes","cantaloup frais"]
+  },
+  {
+    "displayName": "Melon miel",
+    "category": "PRODUCE",
+    "keywords": ["melon miel","melons miel","honeydew","melon honeydew"]
+  },
+  {
+    "displayName": "Haricots verts",
+    "category": "PRODUCE",
+    "keywords": ["haricot vert","haricots verts","haricot vert frais","haricots verts frais","haricots verts fins","haricot vert fin"]
+  },
+  {
+    "displayName": "Asperges",
+    "category": "PRODUCE",
+    "keywords": ["asperge","asperges","asperge fraîche","asperge fraiche","asperges fraîches","asperges fraiches","pointe d'asperge","pointe d’asperge","pointes d'asperges","pointes d’asperges"]
+  },
+  {
+    "displayName": "Pois gourmands",
+    "category": "PRODUCE",
+    "keywords": ["pois gourmand","pois gourmands","pois sucré","pois sucre","pois sucrés","pois sucres","pois mange-tout gourmands","pois mangetout gourmands"]
+  },
+  {
+    "displayName": "Pois mange-tout",
+    "category": "PRODUCE",
+    "keywords": ["pois mange-tout","pois mangetout","pois mange-tout frais","pois mangetouts","mange-tout","mangetout","mange-tout frais","mangetout frais"]
+  },
+  {
+    "displayName": "Betteraves",
+    "category": "PRODUCE",
+    "keywords": ["betterave","betteraves","betterave rouge","betteraves rouges","betterave dorée","betterave doree","betteraves dorées","betteraves dorees","betterave fraîche","betterave fraiche","betteraves fraîches","betteraves fraiches"]
+  },
+  {
+    "displayName": "Radis",
+    "category": "PRODUCE",
+    "keywords": ["radis","radis rose","radis roses","radis frais"]
+  },
+  {
+    "displayName": "Trévise",
+    "category": "PRODUCE",
+    "keywords": ["radicchio","radicchios","trévise","trevise","chicorée de trévise","chicoree de trevise","chicorée rouge","chicoree rouge","chicorées rouges","chicorees rouges","chicorée italienne","chicoree italienne"]
+  },
+  {
+    "displayName": "Patates douces",
+    "category": "PRODUCE",
+    "keywords": ["patate douce","patates douces","igname","ignames","patate douce fraîche","patate douce fraiche","patates douces fraîches","patates douces fraiches"]
+  },
+  {
+    "displayName": "Navets",
+    "category": "PRODUCE",
+    "keywords": ["navet","navets","navet pourpre","navets pourpres","navet frais","navets frais"]
+  },
+  {
+    "displayName": "Panais",
+    "category": "PRODUCE",
+    "keywords": ["panais","panais frais"]
+  },
+  {
+    "displayName": "Rutabaga",
+    "category": "PRODUCE",
+    "keywords": ["rutabaga","rutabagas","navet de suède","navet de suede","navets de suède","navets de suede","navet jaune","navets jaunes"]
+  },
+  {
+    "displayName": "Daikon",
+    "category": "PRODUCE",
+    "keywords": ["daikon","daikons","radis daikon","radis daïkon","radis japonais","daikon frais"]
+  },
+  {
+    "displayName": "Épis de maïs",
+    "category": "PRODUCE",
+    "keywords": ["épi de maïs","epi de mais","épis de maïs","epis de mais","maïs en épi","mais en epi","maïs en épis","mais en epis","maïs","mais","maïs frais","mais frais","maïs doux","mais doux","maïs sucré","mais sucre","blé d'inde","blé d’inde","ble d'inde","ble d’inde","épi de blé d'inde","épi de blé d’inde","epi de ble d'inde","epi de ble d’inde","épis de blé d'inde","épis de blé d’inde","epis de ble d'inde","epis de ble d’inde"],
+    "excludeKeywords": ["boîte","boite","conserve","en conserve"]
+  },
+  {
+    "displayName": "Poireaux",
+    "category": "PRODUCE",
+    "keywords": ["poireau","poireaux","poireau frais","poireaux frais"]
+  },
+  {
+    "displayName": "Chou",
+    "category": "PRODUCE",
+    "keywords": ["chou","choux","chou vert","choux verts","chou rouge","choux rouges","chou blanc","choux blancs","chou pommé","chou pomme","choux pommés","choux pommes","chou chinois","choux chinois","chou napa","choux napa"]
+  },
+  {
+    "displayName": "Pak choï",
+    "category": "PRODUCE",
+    "keywords": ["pak choï","pak choi","pak choy","bok choy","bok choi","pak-choï","pak-choi","pak choï frais","pak choi frais","bok choy frais"]
+  },
+  {
+    "displayName": "Courge butternut",
+    "category": "PRODUCE",
+    "keywords": ["courge butternut","courges butternut","butternut","courge musquée","courge musquee","courges musquées","courges musquees","courge poivrée","courge poivree","courges poivrées","courges poivrees","courge glands","courges glands","courge spaghetti","courges spaghetti"]
+  },
+  {
+    "displayName": "Courges",
+    "category": "PRODUCE",
+    "keywords": ["courge","courges","courge fraîche","courge fraiche","courges fraîches","courges fraiches","courge d'été","courge d’été","courge d'ete","courge d’ete","courges d'été","courges d’été","courges d'ete","courges d’ete","courge à cou courbé","courge a cou courbe","courges à cou courbé","courges a cou courbe"]
+  },
+  {
+    "displayName": "Citrouille",
+    "category": "PRODUCE",
+    "keywords": ["citrouille","citrouilles","potiron","potirons","courge citrouille","citrouille sucrée","citrouille sucree","citrouille à tarte","citrouille a tarte","citrouilles à tarte","citrouilles a tarte","petite citrouille","petits potirons"]
+  },
+  {
+    "displayName": "Thym frais",
+    "category": "PRODUCE",
+    "keywords": ["thym frais","brin de thym frais","brins de thym frais","branche de thym","branches de thym","brin de thym","brins de thym"],
+    "excludeKeywords": ["séché","seche","séchée","sechee","séchés","seches","séchées","sechees","moulu","moulue","en poudre"]
+  },
+  {
+    "displayName": "Origan frais",
+    "category": "PRODUCE",
+    "keywords": ["origan frais","feuille d'origan","feuille d’origan","feuilles d'origan","feuilles d’origan","branche d'origan","branche d’origan","branches d'origan","branches d’origan","origan frais feuilles"],
+    "excludeKeywords": ["séché","seche","séchée","sechee","moulu","en poudre"]
+  },
+  {
+    "displayName": "Romarin",
+    "category": "PRODUCE",
+    "keywords": ["romarin","romarin frais","brin de romarin","brins de romarin","branche de romarin","branches de romarin"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Aneth",
+    "category": "PRODUCE",
+    "keywords": ["aneth","aneth frais","brin d'aneth","brin d’aneth","brins d'aneth","brins d’aneth","aneth en branche"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Dattes",
+    "category": "PRODUCE",
+    "keywords": ["datte","dattes","datte medjool","dattes medjool","datte deglet noor","dattes deglet noor"]
+  },
+  {
+    "displayName": "Figues",
+    "category": "PRODUCE",
+    "keywords": ["figue","figues","figue fraîche","figue fraiche","figues fraîches","figues fraiches","figue séchée","figue sechee","figues séchées","figues sechees"]
+  },
+  {
+    "displayName": "Grenades",
+    "category": "PRODUCE",
+    "keywords": ["grenade","grenades","grenade fraîche","grenade fraiche","grenades fraîches","grenades fraiches"]
+  },
+  {
+    "displayName": "Menthe",
+    "category": "PRODUCE",
+    "keywords": ["menthe","menthe fraîche","menthe fraiche","feuille de menthe","feuilles de menthe","menthe verte","menthe douce","menthe poivrée","menthe poivree"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Ciboulette",
+    "category": "PRODUCE",
+    "keywords": ["ciboulette","ciboulettes","ciboulette fraîche","ciboulette fraiche","ciboulettes fraîches","ciboulettes fraiches"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Canneberges",
+    "category": "PRODUCE",
+    "keywords": ["canneberge","canneberges","cranberry","cranberries","airelle","airelles","airelle rouge","airelles rouges","canneberge fraîche","canneberge fraiche","canneberges fraîches","canneberges fraiches"]
+  },
+  {
+    "displayName": "Groseilles",
+    "category": "PRODUCE",
+    "keywords": ["groseille","groseilles","groseille rouge","groseilles rouges","groseille noire","groseilles noires","cassis"]
+  },
+  {
+    "displayName": "Sauge",
+    "category": "PRODUCE",
+    "keywords": ["sauge","sauge fraîche","sauge fraiche","feuille de sauge","feuilles de sauge","brin de sauge","brins de sauge"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Estragon",
+    "category": "PRODUCE",
+    "keywords": ["estragon","estragon frais","estragon français","estragon francais","brin d'estragon","brin d’estragon","brins d'estragon","brins d’estragon"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Marjolaine",
+    "category": "PRODUCE",
+    "keywords": ["marjolaine","marjolaine fraîche","marjolaine fraiche","marjolaine douce"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Sarriette",
+    "category": "PRODUCE",
+    "keywords": ["sarriette","sarriette d'été","sarriette d’été","sarriette d'ete","sarriette d’ete","sarriette d'hiver","sarriette d’hiver"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Artichauts",
+    "category": "PRODUCE",
+    "keywords": ["artichaut","artichauts","artichaut globe","artichauts globes","artichaut frais","artichauts frais"]
+  },
+  {
+    "displayName": "Fenouil",
+    "category": "PRODUCE",
+    "keywords": ["fenouil","fenouils","bulbe de fenouil","bulbes de fenouil","fenouil frais"]
+  },
+  {
+    "displayName": "Pachyrhize",
+    "category": "PRODUCE",
+    "keywords": ["pachyrhize","pachyrhizes","patate mexicaine","patates mexicaines","jicama","jicamas","jicama frais"]
+  },
+  {
+    "displayName": "Chou-rave",
+    "category": "PRODUCE",
+    "keywords": ["chou-rave","choux-raves","chou rave","choux raves","navet allemand","navets allemands","chou-rave frais"]
+  },
+  {
+    "displayName": "Groseilles à maquereau",
+    "category": "PRODUCE",
+    "keywords": ["groseille à maquereau","groseille a maquereau","groseilles à maquereau","groseilles a maquereau","groseille verte","groseilles vertes","groseille à maquereau fraîche","groseille a maquereau fraiche"]
+  },
+  {
+    "displayName": "Baies de sureau",
+    "category": "PRODUCE",
+    "keywords": ["baie de sureau","baies de sureau","sureau","sureau frais"]
+  },
+  {
+    "displayName": "Pomelo",
+    "category": "PRODUCE",
+    "keywords": ["pomelo","pomelos","pummelo","pummelos","pamplemousse pomelo"]
+  },
+  {
+    "displayName": "Fruit de la passion",
+    "category": "PRODUCE",
+    "keywords": ["fruit de la passion","fruits de la passion","maracudja","maracudjas","maracuja","maracujas","lilikoi"]
+  },
+  {
+    "displayName": "Pitaya",
+    "category": "PRODUCE",
+    "keywords": ["pitaya","pitayas","pitahaya","pitahayas","fruit du dragon","fruits du dragon"]
+  },
+  {
+    "displayName": "Carambole",
+    "category": "PRODUCE",
+    "keywords": ["carambole","caramboles","carambola","carambolas","fruit étoile","fruit etoile","fruits étoiles","fruits etoiles"]
+  },
+  {
+    "displayName": "Bœuf haché",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["bœuf haché","boeuf haché","bœuf hache","boeuf hache","bœufs hachés","boeufs hachés","bœufs haches","boeufs haches","viande hachée","viande hachee","viandes hachées","viandes hachees","viande hachée de bœuf","viande hachée de boeuf","viande hachee de bœuf","viande hachee de boeuf","steak haché","steak hache","steaks hachés","steaks haches","hamburger","paleron haché","paleron hache","palerons hachés","palerons haches","bœuf haché maigre","boeuf haché maigre","bœuf hache maigre","boeuf hache maigre","viande hachée maigre","viande hachee maigre","viande hachée 80/20","viande hachee 80/20"]
+  },
+  {
+    "displayName": "Blanc de poulet",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["blanc de poulet","blancs de poulet","filet de poulet","filets de poulet","poitrine de poulet","poitrines de poulet","blanc de volaille","blancs de volaille","blanc de poulet désossé","blanc de poulet desosse","blancs de poulet désossés","blancs de poulet desosses","filet de poulet désossé","filet de poulet desosse","filets de poulet désossés","filets de poulet desosses","blanc de poulet sans peau","blancs de poulet sans peau","filet de poulet sans peau","filets de poulet sans peau","blanc de poulet désossé sans peau","blanc de poulet desosse sans peau","blancs de poulet désossés sans peau","blancs de poulet desosses sans peau","blanc de poulet avec os","blancs de poulet avec os","blanc de poulet avec peau","blancs de poulet avec peau","blanc de poulet avec os et peau","blancs de poulet avec os et peau"]
+  },
+  {
+    "displayName": "Cuisses de poulet",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["cuisse de poulet","cuisses de poulet","cuisse de poulet désossée","cuisse de poulet desossee","cuisses de poulet désossées","cuisses de poulet desossees","cuisse désossée","cuisse desossee","cuisses désossées","cuisses desossees","cuisse de poulet sans os","cuisses de poulet sans os","haut de cuisse","hauts de cuisse","cuisses de poulet désossées sans peau","cuisses de poulet desossees sans peau"]
+  },
+  {
+    "displayName": "Dinde hachée",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["dinde hachée","dinde hachee","dindes hachées","dindes hachees","dinde hachée maigre","dinde hachee maigre","viande de dinde hachée","viande de dinde hachee","viande de dinde"]
+  },
+  {
+    "displayName": "Saumon",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["saumon","saumons","filet de saumon","filets de saumon","pavé de saumon","pave de saumon","pavés de saumon","paves de saumon","saumon atlantique","saumon de l'atlantique","saumon de l’atlantique","saumon frais"],
+    "excludeKeywords": ["en conserve","conserve","boîte","boite","en boîte","en boite"]
+  },
+  {
+    "displayName": "Crevettes",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["crevette","crevettes","crevettes géantes","crevettes geantes","crevette géante","crevette geante","grosses crevettes","grosse crevette","crevettes crues","crevettes décortiquées","crevettes decortiquees","gambas","gamba","grosses gambas","crevette crue"],
+    "excludeKeywords": ["surgelé","surgele","surgelés","surgeles","surgelée","surgelee","surgelées","surgelees","congelé","congele","congelés","congeles","congelée","congelee","congelées","congelees"]
+  },
+  {
+    "displayName": "Bacon",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["bacon","bacons","tranches de bacon","tranche de bacon","bacon en tranches","bacon fumé","bacon fume","bacon épais","bacon epais","bacon tranché épais","bacon tranche epais","bacon de dinde","bacons de dinde"]
+  },
+  {
+    "displayName": "Lardons",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["lardon","lardons","lardons fumés","lardons fumes","lardon fumé","lardon fume","petits lardons","lard fumé","lard fume"]
+  },
+  {
+    "displayName": "Porc haché",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["porc haché","porc hache","viande de porc hachée","viande de porc hachee","chair à saucisse","chair a saucisse","chair à saucisses","chair a saucisses","porc haché maigre","porc hache maigre","viande de porc haché","viande de porc hache"]
+  },
+  {
+    "displayName": "Côtes de porc",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["côte de porc","cote de porc","côtes de porc","cotes de porc","côtelette de porc","cotelette de porc","côtelettes de porc","cotelettes de porc","côte de porc désossée","cote de porc desossee","côtes de porc désossées","cotes de porc desossees","côte de porc avec os","cote de porc avec os","côtes de porc avec os","cotes de porc avec os","côtelette de porc désossée","cotelette de porc desossee","côtelettes de porc désossées","cotelettes de porc desossees"]
+  },
+  {
+    "displayName": "Bœuf",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["bœuf","boeuf","bœufs","boeufs","viande de bœuf","viande de boeuf","steak de bœuf","steak de boeuf","steaks de bœuf","steaks de boeuf","steak","steaks","faux-filet","faux-filets","entrecôte","entrecote","entrecôtes","entrecotes","rumsteck","rumsteak","bavette","bavettes","onglet","onglets","hampe","filet de bœuf","filet de boeuf","filets de bœuf","filets de boeuf","filet mignon","filets mignons","rôti de bœuf","rôti de boeuf","roti de bœuf","roti de boeuf","rôtis de bœuf","rôtis de boeuf","rotis de bœuf","rotis de boeuf","paleron","palerons","plat de côtes","plat de cotes","côtes de bœuf","côtes de boeuf","cotes de bœuf","cotes de boeuf","côte de bœuf","côte de boeuf","cote de bœuf","cote de boeuf","poitrine de bœuf","poitrine de boeuf","tende de tranche","rond de gîte","rond de gite","gîte à la noix","gite a la noix","bœuf salé","boeuf salé","bœuf sale","boeuf sale","bœuf à braiser","boeuf à braiser","bœuf a braiser","boeuf a braiser","bœuf à mijoter","boeuf à mijoter","bœuf a mijoter","boeuf a mijoter","viande à mijoter","viande a mijoter","corned beef","tri-tip","pointe de culotte","tomahawk","flanchet","bavette d'aloyau","bavette d’aloyau","aloyau","rosbif"]
+  },
+  {
+    "displayName": "Poulet",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["poulet","poulets","poulet entier","poulets entiers","poulet à rôtir","poulet a rotir","poulets à rôtir","poulets a rotir","poulet à frire","poulet a frire","poulets à frire","poulets a frire","poulet fermier","pilon de poulet","pilons de poulet","pilon","pilons","ailes de poulet","aile de poulet","ailerons","quartier de poulet","quartiers de poulet"]
+  },
+  {
+    "displayName": "Poisson",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["poisson","poissons","poisson entier","poissons entiers","filet de poisson","filets de poisson","poisson frais","poisson haché","poisson hache","poissons hachés","poissons haches","farce de poisson"]
+  },
+  {
+    "displayName": "Thon",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["thon","thons","steak de thon","steaks de thon","thon frais","thon jaune","thon albacore","thon blanc","germon","thon germon"],
+    "excludeKeywords": ["en conserve","conserve","boîte","boite","en boîte","en boite"]
+  },
+  {
+    "displayName": "Cabillaud",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["cabillaud","cabillauds","cabillaud frais","filet de cabillaud","filets de cabillaud","cabillaud de l'atlantique","cabillaud de l’atlantique","cabillaud du pacifique","morue","morue fraîche","morue fraiche","morues"]
+  },
+  {
+    "displayName": "Tilapia",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["tilapia","tilapias","filet de tilapia","filets de tilapia","tilapia frais"]
+  },
+  {
+    "displayName": "Mahi-mahi",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["mahi-mahi","mahi mahi","mahi-mahis","coryphène","coryphene","coryphènes","coryphenes","filet de mahi-mahi","filets de mahi-mahi"]
+  },
+  {
+    "displayName": "Babeurre",
+    "category": "DAIRY_EGGS",
+    "keywords": ["babeurre","babeurres","lait de beurre","laits de beurre","babeurre de culture"]
+  },
+  {
+    "displayName": "Lait entier",
+    "category": "DAIRY_EGGS",
+    "keywords": ["lait entier","laits entiers","lait entier frais"]
+  },
+  {
+    "displayName": "Lait 2 %",
+    "category": "DAIRY_EGGS",
+    "keywords": ["lait 2%","lait 2 %","lait demi-écrémé","lait demi-ecreme","lait demi écrémé","lait demi ecreme","laits demi-écrémés","laits demi-ecremes","lait partiellement écrémé","lait partiellement ecreme","lait écrémé partiel","lait ecreme partiel"]
+  },
+  {
+    "displayName": "Lait écrémé",
+    "category": "DAIRY_EGGS",
+    "keywords": ["lait écrémé","lait ecreme","laits écrémés","laits ecremes","lait écrémé nature","lait ecreme nature","lait écrémé sans matières grasses","lait ecreme sans matieres grasses","lait 0%","lait 0 %","lait écrémé 0 %","lait ecreme 0 %","lait sans matière grasse","lait sans matiere grasse"]
+  },
+  {
+    "displayName": "Œufs",
+    "category": "DAIRY_EGGS",
+    "keywords": ["œuf","oeuf","œufs","oeufs","œufs frais","oeufs frais","œufs fermiers","oeufs fermiers","œufs de poules élevées en plein air","oeufs de poules élevées en plein air","œufs de poules elevees en plein air","oeufs de poules elevees en plein air","œufs plein air","oeufs plein air","œufs bio","oeufs bio","œufs biologiques","oeufs biologiques","douzaine d'œufs","douzaine d’œufs","douzaine d'oeufs","douzaine d’oeufs","une douzaine d'œufs","une douzaine d’œufs","une douzaine d'oeufs","une douzaine d’oeufs","gros œufs","gros oeufs","œufs gros","oeufs gros"]
+  },
+  {
+    "displayName": "Lait",
+    "category": "DAIRY_EGGS",
+    "keywords": ["lait","laits","lait frais","lait de vache"]
+  },
+  {
+    "displayName": "Beurre",
+    "category": "DAIRY_EGGS",
+    "keywords": ["beurre","beurres","beurre doux","beurre non salé","beurre non sale","beurre salé","beurre sale","beurre demi-sel"]
+  },
+  {
+    "displayName": "Emmental",
+    "category": "DAIRY_EGGS",
+    "keywords": ["emmental","emmenthal","emmental râpé","emmental rape","emmental rapé","gruyère","gruyere","gruyères","gruyeres","gruyère râpé","gruyere rape","gruyère rapé","fromage suisse","fromages suisses","suisse"]
+  },
+  {
+    "displayName": "Fromage américain",
+    "category": "DAIRY_EGGS",
+    "keywords": ["fromage américain","fromage americain","fromages américains","fromages americains","fromage fondu américain","fromage fondu americain","fromage fondu","tranches de fromage fondu","fromage fondu en tranches","tranches de fromage américain","tranches de fromage americain"]
+  },
+  {
+    "displayName": "Provolone",
+    "category": "DAIRY_EGGS",
+    "keywords": ["provolone","provolones","fromage provolone"]
+  },
+  {
+    "displayName": "Fromage bleu",
+    "category": "DAIRY_EGGS",
+    "keywords": ["fromage bleu","fromages bleus","bleu d'auvergne","bleu d’auvergne","bleu de gex","bleu de bresse","gorgonzola","roquefort","stilton"]
+  },
+  {
+    "displayName": "Fromage",
+    "category": "DAIRY_EGGS",
+    "keywords": ["fromage","fromages","fromage râpé","fromage rape","fromage rapé"]
+  },
+  {
+    "displayName": "Yaourt grec",
+    "category": "DAIRY_EGGS",
+    "keywords": ["yaourt grec","yaourts grecs","yogourt grec","yogourts grecs","yaourt grec nature","yogourt grec nature","yaourt à la grecque","yaourt a la grecque","yaourt de type grec","yaourt de style grec","yogourt de style grec","yaourt égoutté","yaourt egoutte","yogourt égoutté","yogourt egoutte","yaourt grec entier","yogourt grec entier"]
+  },
+  {
+    "displayName": "Crème liquide",
+    "category": "DAIRY_EGGS",
+    "keywords": ["crème liquide","creme liquide","crème liquide entière","creme liquide entiere","crème 35 %","creme 35 %","crème 35%","creme 35%","crème à 35 %","creme a 35 %","crème à 35%","creme a 35%","crème à fouetter","creme a fouetter","crème fleurette","creme fleurette","crème entière","creme entiere","crème de cuisson","creme de cuisson","crème fraîche liquide","creme fraiche liquide","crème épaisse liquide","creme epaisse liquide"]
+  },
+  {
+    "displayName": "Crème sure",
+    "category": "DAIRY_EGGS",
+    "keywords": ["crème sure","creme sure","crèmes sures","cremes sures","crème aigre","creme aigre","crème acidulée","creme acidulee","crème sure allégée","creme sure allegee","crème sure légère","creme sure legere","crème sure light","creme sure light"]
+  },
+  {
+    "displayName": "Fromage à la crème",
+    "category": "DAIRY_EGGS",
+    "keywords": ["fromage à la crème","fromage a la creme","fromages à la crème","fromages a la creme","fromage à tartiner","fromage a tartiner","philadelphia","fromage à la crème ramolli","fromage a la creme ramolli","fromage à la crème à température ambiante","fromage a la creme a temperature ambiante"]
+  },
+  {
+    "displayName": "Cottage",
+    "category": "DAIRY_EGGS",
+    "keywords": ["cottage","fromage cottage","fromages cottage","cottage petits grains","fromage cottage petits grains","fromage cottage allégé","fromage cottage allege","cottage allégé","cottage allege"]
+  },
+  {
+    "displayName": "Mozzarella",
+    "category": "DAIRY_EGGS",
+    "keywords": ["mozzarella","mozzarellas","mozzarella fraîche","mozzarella fraiche","mozzarella râpée","mozzarella rapee","mozzarella rapée","mozzarella di bufala","fromage mozzarella"]
+  },
+  {
+    "displayName": "Cheddar",
+    "category": "DAIRY_EGGS",
+    "keywords": ["cheddar","cheddars","cheddar râpé","cheddar rape","cheddar rapé","cheddar fort","cheddar doux","cheddar vieilli","fromage cheddar"]
+  },
+  {
+    "displayName": "Parmesan",
+    "category": "DAIRY_EGGS",
+    "keywords": ["parmesan","parmesans","parmesan râpé","parmesan rape","parmesan rapé","parmigiano","parmigiano reggiano","parmigiano-reggiano"]
+  },
+  {
+    "displayName": "Feta",
+    "category": "DAIRY_EGGS",
+    "keywords": ["feta","fetas","feta émiettée","feta emiettee","feta émietté","feta emiette","feta émiettés","feta emiettes","feta émiettées","feta emiettees"]
+  },
+  {
+    "displayName": "Fromage de chèvre",
+    "category": "DAIRY_EGGS",
+    "keywords": ["fromage de chèvre","fromage de chevre","fromages de chèvre","fromages de chevre","chèvre","chevre","chèvres","chevres","bûche de chèvre","buche de chevre","bûches de chèvre","buches de chevre","chèvre frais","chevre frais","fromage de chèvre frais","fromage de chevre frais"]
+  },
+  {
+    "displayName": "Demi-crème",
+    "category": "DAIRY_EGGS",
+    "keywords": ["demi-crème","demi-creme","demi crème","demi creme","crème 10 %","creme 10 %","crème 10%","creme 10%","crème à 10 %","creme a 10 %","crème à 10%","creme a 10%","crème à 18 %","creme a 18 %","crème 18 %","creme 18 %"]
+  },
+  {
+    "displayName": "Ricotta",
+    "category": "DAIRY_EGGS",
+    "keywords": ["ricotta","ricottas","ricotta fraîche","ricotta fraiche"]
+  },
+  {
+    "displayName": "Mascarpone",
+    "category": "DAIRY_EGGS",
+    "keywords": ["mascarpone","mascarpones"]
+  },
+  {
+    "displayName": "Monterey Jack",
+    "category": "DAIRY_EGGS",
+    "keywords": ["monterey jack","fromage monterey jack","pepper jack","fromage pepper jack","jack aux piments","jalapeño jack","jalapeno jack"]
+  },
+  {
+    "displayName": "Colby",
+    "category": "DAIRY_EGGS",
+    "keywords": ["colby","fromage colby","colby longhorn"]
+  },
+  {
+    "displayName": "Gouda",
+    "category": "DAIRY_EGGS",
+    "keywords": ["gouda","goudas","gouda fumé","gouda fume","goudas fumés","goudas fumes"]
+  },
+  {
+    "displayName": "Brie",
+    "category": "DAIRY_EGGS",
+    "keywords": ["brie","bries","brie triple crème","brie triple creme","brie de meaux","fromage brie"]
+  },
+  {
+    "displayName": "Camembert",
+    "category": "DAIRY_EGGS",
+    "keywords": ["camembert","camemberts","camembert de normandie"]
+  },
+  {
+    "displayName": "Havarti",
+    "category": "DAIRY_EGGS",
+    "keywords": ["havarti","havartis","fromage havarti","havarti à l'aneth","havarti à l’aneth","havarti a l'aneth","havarti a l’aneth","havarti aneth"]
+  },
+  {
+    "displayName": "Asiago",
+    "category": "DAIRY_EGGS",
+    "keywords": ["asiago","asiagos","fromage asiago","asiago vieilli"]
+  },
+  {
+    "displayName": "Pecorino",
+    "category": "DAIRY_EGGS",
+    "keywords": ["pecorino","pecorino romano","pecorino râpé","pecorino rape","pecorino romano râpé","pecorino romano rape","fromage pecorino"]
+  },
+  {
+    "displayName": "Manchego",
+    "category": "DAIRY_EGGS",
+    "keywords": ["manchego","manchegos","fromage manchego"]
+  },
+  {
+    "displayName": "Fontina",
+    "category": "DAIRY_EGGS",
+    "keywords": ["fontina","fontinas","fromage fontina"]
+  },
+  {
+    "displayName": "Taleggio",
+    "category": "DAIRY_EGGS",
+    "keywords": ["taleggio","taleggios","fromage taleggio"]
+  },
+  {
+    "displayName": "Lait de riz",
+    "category": "DAIRY_EGGS",
+    "keywords": ["lait de riz","laits de riz","lait de riz nature","lait de riz non sucré","lait de riz non sucre","lait de riz à la vanille","lait de riz a la vanille"]
+  },
+  {
+    "displayName": "Lait de chanvre",
+    "category": "DAIRY_EGGS",
+    "keywords": ["lait de chanvre","laits de chanvre","lait de graines de chanvre","lait de chanvre non sucré","lait de chanvre non sucre"]
+  },
+  {
+    "displayName": "Lait de coco (boisson)",
+    "category": "DAIRY_EGGS",
+    "keywords": ["lait de coco en brique","lait de coco en carton","lait de coco non sucré","lait de coco non sucre","lait de coco à la vanille","lait de coco a la vanille","boisson au lait de coco","boisson de coco"]
+  },
+  {
+    "displayName": "Yaourts grecs aromatisés",
+    "category": "DAIRY_EGGS",
+    "keywords": ["yaourt grec à la vanille","yaourt grec a la vanille","yaourt grec vanille","yaourt grec aux fraises","yaourt grec au miel","yogourt grec vanille","yogourt grec aux fraises","yogourt grec au miel","chobani","fage","siggi's","siggi’s","siggis"]
+  },
+  {
+    "displayName": "Skyr",
+    "category": "DAIRY_EGGS",
+    "keywords": ["skyr","skyrs","yaourt islandais","yogourt islandais","yaourt de style islandais","yogourt de style islandais"]
+  },
+  {
+    "displayName": "Lait d'amande",
+    "category": "DAIRY_EGGS",
+    "keywords": ["lait d'amande","lait d’amande","lait d'amandes","lait d’amandes","laits d'amandes","laits d’amandes","lait d'amande non sucré","lait d’amande non sucré","lait d'amande non sucre","lait d’amande non sucre","lait d'amande à la vanille","lait d’amande à la vanille","lait d'amande a la vanille","lait d’amande a la vanille","lait d'amandes non sucré","lait d’amandes non sucré","lait d'amandes non sucre","lait d’amandes non sucre"]
+  },
+  {
+    "displayName": "Lait d'avoine",
+    "category": "DAIRY_EGGS",
+    "keywords": ["lait d'avoine","lait d’avoine","laits d'avoine","laits d’avoine","lait d'avoine non sucré","lait d’avoine non sucré","lait d'avoine non sucre","lait d’avoine non sucre","lait d'avoine nature","lait d’avoine nature","lait de gruau","lait d'avoine à la vanille","lait d’avoine à la vanille","lait d'avoine a la vanille","lait d’avoine a la vanille"]
+  },
+  {
+    "displayName": "Lait de soja",
+    "category": "DAIRY_EGGS",
+    "keywords": ["lait de soja","laits de soja","lait de soya","laits de soya","boisson au soja","boisson de soja","lait de soja non sucré","lait de soja non sucre","lait de soya non sucré","lait de soya non sucre","soymilk"]
+  },
+  {
+    "displayName": "Ghee",
+    "category": "DAIRY_EGGS",
+    "keywords": ["ghee","ghees","beurre clarifié","beurre clarifie","beurres clarifiés","beurres clarifies"]
+  },
+  {
+    "displayName": "Yaourt",
+    "category": "DAIRY_EGGS",
+    "keywords": ["yaourt","yaourts","yogourt","yogourts","yaourt nature","yaourts nature","yogourt nature","yogourts nature","yaourt à la vanille","yaourt a la vanille","yaourts à la vanille","yaourts a la vanille","yogourt à la vanille","yogourt a la vanille","yaourt aux fraises","yogourt aux fraises","yaourt entier","yaourts entiers","yogourt entier","yogourts entiers","yaourt allégé","yaourt allege","yogourt allégé","yogourt allege","yaourt léger","yaourt leger","yogourt léger","yogourt leger"]
+  },
+  {
+    "displayName": "Kéfir",
+    "category": "DAIRY_EGGS",
+    "keywords": ["kéfir","kefir","kéfirs","kefirs","kéfir nature","kefir nature","kéfir aux fruits","kefir aux fruits","kéfir d'eau","kéfir d’eau","kefir d'eau","kefir d’eau","kéfir d'eau nature","kéfir d’eau nature","kefir d'eau nature","kefir d’eau nature"]
+  },
+  {
+    "displayName": "Huile d'olive",
+    "category": "PANTRY",
+    "keywords": ["huile d'olive","huile d’olive","huiles d'olive","huiles d’olive","huile d'olive extra vierge","huile d’olive extra vierge","huile d'olive extra-vierge","huile d’olive extra-vierge","huile d'olive vierge extra","huile d’olive vierge extra","huile d'olive vierge","huile d’olive vierge","hve","huile olive"]
+  },
+  {
+    "displayName": "Huile végétale",
+    "category": "PANTRY",
+    "keywords": ["huile végétale","huile vegetale","huiles végétales","huiles vegetales","huile de canola","huile de colza","huile neutre","huile de cuisson","huile de tournesol","huile","huiles"]
+  },
+  {
+    "displayName": "Sel",
+    "category": "SPICES_HERBS",
+    "keywords": ["sel","sels","sel de table","sel fin","sel de mer","sel marin","sel casher","sel kasher","sel cacher","sel gris"]
+  },
+  {
+    "displayName": "Poivre noir",
+    "category": "SPICES_HERBS",
+    "keywords": ["poivre noir","poivre","poivre noir moulu","poivre moulu","poivre fraîchement moulu","poivre fraichement moulu"]
+  },
+  {
+    "displayName": "Ail en poudre",
+    "category": "SPICES_HERBS",
+    "keywords": ["ail en poudre","poudre d'ail","poudre d’ail","ail moulu","ail séché","ail seche"]
+  },
+  {
+    "displayName": "Paprika",
+    "category": "SPICES_HERBS",
+    "keywords": ["paprika","paprika doux","paprika fumé","paprika fume","paprika hongrois","pimentón","pimenton","pimentón fumé","pimenton fume"]
+  },
+  {
+    "displayName": "Cumin",
+    "category": "SPICES_HERBS",
+    "keywords": ["cumin","cumin moulu","cumin en poudre","poudre de cumin","graines de cumin"]
+  },
+  {
+    "displayName": "Origan",
+    "category": "SPICES_HERBS",
+    "keywords": ["origan","origan séché","origan seche","origan moulu","origan en poudre"],
+    "excludeKeywords": ["frais","fraîche","fraiche"]
+  },
+  {
+    "displayName": "Thym",
+    "category": "SPICES_HERBS",
+    "keywords": ["thym","thym séché","thym seche","thym moulu","thym en poudre"],
+    "excludeKeywords": ["frais","fraîche","fraiche","brin","brins","branche","branches"]
+  },
+  {
+    "displayName": "Feuilles de laurier",
+    "category": "SPICES_HERBS",
+    "keywords": ["laurier","feuille de laurier","feuilles de laurier","feuilles de laurier séchées","feuilles de laurier sechees","feuille de laurier séchée","feuille de laurier sechee","laurier séché","laurier seche","laurier sec","feuilles de laurier sèches","feuilles de laurier seches"]
+  },
+  {
+    "displayName": "Piment en poudre",
+    "category": "SPICES_HERBS",
+    "keywords": ["piment en poudre","poudre de piment","chili en poudre","poudre de chili","poudre de chile","piment moulu","chili moulu"]
+  },
+  {
+    "displayName": "Poivre de Cayenne",
+    "category": "SPICES_HERBS",
+    "keywords": ["cayenne","poivre de cayenne","piment de cayenne","piments de cayenne","cayenne en poudre","poudre de cayenne"]
+  },
+  {
+    "displayName": "Sumac",
+    "category": "SPICES_HERBS",
+    "keywords": ["sumac","sumac moulu","sumac en poudre","poudre de sumac"]
+  },
+  {
+    "displayName": "Flocons de piment",
+    "category": "SPICES_HERBS",
+    "keywords": ["piment rouge concassé","piment rouge concasse","flocons de piment","flocons de piment rouge","paillettes de piment","piment en flocons","piment rouge en flocons","flocons de piment fort"]
+  },
+  {
+    "displayName": "Curry",
+    "category": "SPICES_HERBS",
+    "keywords": ["curry","curry en poudre","poudre de curry","curry doux","curry madras","poudre de curry madras"]
+  },
+  {
+    "displayName": "Garam masala",
+    "category": "SPICES_HERBS",
+    "keywords": ["garam masala","garam-masala","garam masala moulu"]
+  },
+  {
+    "displayName": "Oignon en poudre",
+    "category": "SPICES_HERBS",
+    "keywords": ["oignon en poudre","poudre d'oignon","poudre d’oignon","oignon moulu","oignon séché","oignon seche","oignons en poudre"]
+  },
+  {
+    "displayName": "Gingembre moulu",
+    "category": "SPICES_HERBS",
+    "keywords": ["gingembre moulu","gingembre en poudre","poudre de gingembre","poudre de gingembre moulu"],
+    "excludeKeywords": ["frais","fraîche","fraiche"]
+  },
+  {
+    "displayName": "Bicarbonate de soude",
+    "category": "BAKING",
+    "keywords": ["bicarbonate de soude","bicarbonate","bicarbonate alimentaire","bicarbonate de sodium"]
+  },
+  {
+    "displayName": "Levure chimique",
+    "category": "BAKING",
+    "keywords": ["levure chimique","levures chimiques","poudre à pâte","poudre a pate","poudre à pâtisserie","poudre a patisserie","poudre à lever","poudre a lever"]
+  },
+  {
+    "displayName": "Extrait de vanille",
+    "category": "BAKING",
+    "keywords": ["extrait de vanille","extrait naturel de vanille","extrait pur de vanille","essence de vanille","vanille","arôme de vanille","arome de vanille"]
+  },
+  {
+    "displayName": "Sauce soja",
+    "category": "WORLD_FOODS",
+    "keywords": ["sauce soja","sauce soya","sauce soja faible en sodium","sauce soya faible en sodium","sauce soja réduite en sel","sauce soja reduite en sel","tamari","sauce soja claire","sauce soja foncée","sauce soja foncee","sauce soja légère","sauce soja legere","sauce soja noire"]
+  },
+  {
+    "displayName": "Sauce piquante",
+    "category": "PANTRY",
+    "keywords": ["sauce piquante","sauce pimentée","sauce pimentee","sauce au piment","sauce piment","sauce forte","tabasco","sauce tabasco","sriracha","sauce sriracha"]
+  },
+  {
+    "displayName": "Vinaigre",
+    "category": "PANTRY",
+    "keywords": ["vinaigre","vinaigres","vinaigre blanc","vinaigre de cidre","vinaigre de cidre de pomme","vinaigre de vin blanc","vinaigre de vin rouge","vinaigre balsamique","vinaigre distillé","vinaigre distille"]
+  },
+  {
+    "displayName": "Kimchi",
+    "category": "WORLD_FOODS",
+    "keywords": ["kimchi","kimchis","chou fermenté","chou fermente","choux fermentés","choux fermentes"]
+  },
+  {
+    "displayName": "Choucroute",
+    "category": "PANTRY",
+    "keywords": ["choucroute","choucroutes","choucroute crue","choucroutes crues"]
+  },
+  {
+    "displayName": "Sucre",
+    "category": "BAKING",
+    "keywords": ["sucre","sucres","sucre blanc","sucre semoule","sucre granulé","sucre granule","sucre de canne","sucre en poudre"]
+  },
+  {
+    "displayName": "Cassonade",
+    "category": "BAKING",
+    "keywords": ["cassonade","cassonades","sucre brun","sucres bruns","sucre roux","sucre de canne brun","sucre brun clair","cassonade blonde","cassonade brune","cassonade foncée","cassonade foncee"]
+  },
+  {
+    "displayName": "Fécule de maïs",
+    "category": "BAKING",
+    "keywords": ["fécule de maïs","fecule de mais","fécules de maïs","fecules de mais","maizena","maïzena","amidon de maïs","amidon de mais"]
+  },
+  {
+    "displayName": "Cacao en poudre",
+    "category": "BAKING",
+    "keywords": ["cacao en poudre","cacao non sucré","cacao non sucre","cacao","poudre de cacao","cacao non sucrée","cacao non sucree","cacao amer"]
+  },
+  {
+    "displayName": "Sucre glace",
+    "category": "BAKING",
+    "keywords": ["sucre glace","sucre à glacer","sucre a glacer","sucre impalpable","sucres glace","sucres à glacer","sucres a glacer"]
+  },
+  {
+    "displayName": "Farine de maïs",
+    "category": "PANTRY",
+    "keywords": ["farine de maïs","farine de mais","semoule de maïs","semoule de mais","polenta","polente","semoule de maïs jaune","semoule de mais jaune","semoule de maïs blanc","semoule de mais blanc","farine de maïs jaune","farine de mais jaune","farine de maïs blanc","farine de mais blanc"]
+  },
+  {
+    "displayName": "Levure sèche",
+    "category": "BAKING",
+    "keywords": ["levure sèche","levure seche","levures sèches","levures seches","levure sèche active","levure seche active","levure active","levure de boulanger","levure de boulangerie","levure"]
+  },
+  {
+    "displayName": "Levure instantanée",
+    "category": "BAKING",
+    "keywords": ["levure instantanée","levure instantanee","levures instantanées","levures instantanees","levure à lever rapide","levure a lever rapide","levure à action rapide","levure a action rapide","levure à lever instantanée","levure a lever instantanee","levure rapide"]
+  },
+  {
+    "displayName": "Sirop d'érable",
+    "category": "BREAKFAST_SPREADS",
+    "keywords": ["sirop d'érable","sirop d’érable","sirop d'erable","sirop d’erable","sirops d'érable","sirops d’érable","sirops d'erable","sirops d’erable","sirop d'érable pur","sirop d’érable pur","sirop d'erable pur","sirop d’erable pur","sirop d'érable 100 % pur","sirop d’érable 100 % pur","sirop d'erable 100 % pur","sirop d’erable 100 % pur","sirop pour crêpes","sirop pour crepes","sirop de table"]
+  },
+  {
+    "displayName": "Miel",
+    "category": "BREAKFAST_SPREADS",
+    "keywords": ["miel","miels","miel cru","miel de fleurs","miels crus"]
+  },
+  {
+    "displayName": "Moutarde",
+    "category": "PANTRY",
+    "keywords": ["moutarde","moutardes","moutarde jaune","moutarde de dijon","moutarde à l'ancienne","moutarde à l’ancienne","moutarde a l'ancienne","moutarde a l’ancienne","moutarde en grains","moutarde de meaux"]
+  },
+  {
+    "displayName": "Mayonnaise",
+    "category": "PANTRY",
+    "keywords": ["mayonnaise","mayo","mayonnaises","mayonnaise légère","mayonnaise legere","mayonnaise allégée","mayonnaise allegee","hellmann's","hellmann’s","hellmanns","best foods"]
+  },
+  {
+    "displayName": "Sauce Worcestershire",
+    "category": "PANTRY",
+    "keywords": ["sauce worcestershire","sauce worcester","worcestershire"]
+  },
+  {
+    "displayName": "Sauce de poisson",
+    "category": "WORLD_FOODS",
+    "keywords": ["sauce de poisson","sauce nuoc-mâm","sauce nuoc-mam","nuoc-mâm","nuoc-mam","nuoc mam","sauce nuoc mam","sauce de poisson asiatique"]
+  },
+  {
+    "displayName": "Ketchup",
+    "category": "PANTRY",
+    "keywords": ["ketchup","ketchups","ketchup aux tomates","catsup"]
+  },
+  {
+    "displayName": "Sambal",
+    "category": "WORLD_FOODS",
+    "keywords": ["sambal","sambal oelek","sambal ulek","sambal badjak","pâte de piment chinoise","pate de piment chinoise","pâte de piment","pate de piment"]
+  },
+  {
+    "displayName": "Sauce barbecue",
+    "category": "PANTRY",
+    "keywords": ["sauce barbecue","sauce barbeque","sauce bbq","bbq"]
+  },
+  {
+    "displayName": "Tahini",
+    "category": "WORLD_FOODS",
+    "keywords": ["tahini","tahinis","pâte de sésame","pate de sesame","pâtes de sésame","pates de sesame","sauce tahini","sauce au tahini"]
+  },
+  {
+    "displayName": "Salsa",
+    "category": "PANTRY",
+    "keywords": ["salsa","salsas","pico de gallo","salsa fraîche","salsa fraiche"]
+  },
+  {
+    "displayName": "Pesto",
+    "category": "PANTRY",
+    "keywords": ["pesto","pestos","pesto au basilic","pesto de basilic","sauce pesto"]
+  },
+  {
+    "displayName": "Confiture",
+    "category": "BREAKFAST_SPREADS",
+    "keywords": ["confiture","confitures","gelée","gelee","gelées","gelees","confiture de fraises","confiture de framboises","confiture de framboise","gelée de raisin","gelee de raisin","gelée de raisins","gelee de raisins"]
+  },
+  {
+    "displayName": "Huile d'avocat",
+    "category": "PANTRY",
+    "keywords": ["huile d'avocat","huile d’avocat","huiles d'avocat","huiles d’avocat","huile d'avocat pure","huile d’avocat pure","huile d'avocat vierge","huile d’avocat vierge"]
+  },
+  {
+    "displayName": "Huile de coco",
+    "category": "PANTRY",
+    "keywords": ["huile de coco","huiles de coco","huile de coco vierge","huile de coco raffinée","huile de coco raffinee","huile de noix de coco"]
+  },
+  {
+    "displayName": "Huile d'arachide",
+    "category": "PANTRY",
+    "keywords": ["huile d'arachide","huile d’arachide","huiles d'arachide","huiles d’arachide","huile de cacahuète","huile de cacahuete","huile de cacahuètes","huile de cacahuetes","huile d'arachides","huile d’arachides"]
+  },
+  {
+    "displayName": "Huile de sésame",
+    "category": "PANTRY",
+    "keywords": ["huile de sésame","huile de sesame","huiles de sésame","huiles de sesame","huile de sésame grillé","huile de sesame grille","huile de sésame grillée","huile de sesame grillee","huile de sésame toasté","huile de sesame toaste","huile de sésame torréfié","huile de sesame torrefie","huile de sésame foncé","huile de sesame fonce"]
+  },
+  {
+    "displayName": "Vinaigre de riz",
+    "category": "PANTRY",
+    "keywords": ["vinaigre de riz","vinaigres de riz","vinaigre de riz assaisonné","vinaigre de riz assaisonne","vinaigre de riz sucré","vinaigre de riz sucre","vinaigre de vin de riz"]
+  },
+  {
+    "displayName": "Aminos de coco",
+    "category": "WORLD_FOODS",
+    "keywords": ["aminos de coco","amino de coco","aminos de noix de coco"]
+  },
+  {
+    "displayName": "Curcuma",
+    "category": "SPICES_HERBS",
+    "keywords": ["curcuma","curcuma moulu","curcuma en poudre","poudre de curcuma"]
+  },
+  {
+    "displayName": "Coriandre moulue",
+    "category": "SPICES_HERBS",
+    "keywords": ["coriandre moulue","coriandre en poudre","poudre de coriandre","graines de coriandre","graine de coriandre"],
+    "excludeKeywords": ["frais","fraîche","fraiche","feuilles","feuille"]
+  },
+  {
+    "displayName": "Cardamome",
+    "category": "SPICES_HERBS",
+    "keywords": ["cardamome","cardamome moulue","cardamome en poudre","gousse de cardamome","gousses de cardamome","cardamome verte","cardamome en graines","graines de cardamome"]
+  },
+  {
+    "displayName": "Noix de muscade",
+    "category": "SPICES_HERBS",
+    "keywords": ["muscade","noix de muscade","noix de muscades","muscade moulue","muscade en poudre","noix de muscade fraîche","noix de muscade fraiche"]
+  },
+  {
+    "displayName": "Cannelle",
+    "category": "SPICES_HERBS",
+    "keywords": ["cannelle","cannelle moulue","cannelle en poudre","bâton de cannelle","baton de cannelle","bâtons de cannelle","batons de cannelle"]
+  },
+  {
+    "displayName": "Quatre-épices",
+    "category": "SPICES_HERBS",
+    "keywords": ["quatre-épices","quatre-epices","quatre épices","quatre epices","piment de la jamaïque","piment de la jamaique","piments de la jamaïque","piments de la jamaique","piment de la jamaïque moulu","piment de la jamaique moulu"]
+  },
+  {
+    "displayName": "Clous de girofle",
+    "category": "SPICES_HERBS",
+    "keywords": ["clou de girofle","clous de girofle","girofle","girofle moulu","clou de girofle moulu","clous de girofle entiers","clou de girofle entier"]
+  },
+  {
+    "displayName": "Miso",
+    "category": "WORLD_FOODS",
+    "keywords": ["miso","misos","pâte de miso","pate de miso","pâte miso","pate miso","miso blanc","miso rouge"]
+  },
+  {
+    "displayName": "Gochujang",
+    "category": "WORLD_FOODS",
+    "keywords": ["gochujang","gochujangs","pâte de piment coréenne","pate de piment coreenne","pâte de piment rouge coréenne","pate de piment rouge coreenne","pâte gochujang","pate gochujang"]
+  },
+  {
+    "displayName": "Harissa",
+    "category": "WORLD_FOODS",
+    "keywords": ["harissa","harissas","pâte de harissa","pate de harissa","harissa en pâte","harissa en pate"]
+  },
+  {
+    "displayName": "Levure nutritionnelle",
+    "category": "PANTRY",
+    "keywords": ["levure nutritionnelle","levure alimentaire","levure en paillettes","paillettes de levure nutritionnelle","flocons de levure nutritionnelle","flocons de levure"]
+  },
+  {
+    "displayName": "Algues",
+    "category": "WORLD_FOODS",
+    "keywords": ["algue","algues","algue nori","nori","feuille de nori","feuilles de nori","algues séchées","algues sechees","algue séchée","algue sechee"]
+  },
+  {
+    "displayName": "Vinaigrette",
+    "category": "PANTRY",
+    "keywords": ["vinaigrette","vinaigrettes","vinaigrette ranch","sauce ranch","vinaigrette italienne","vinaigrette balsamique","vinaigrette césar","vinaigrette cesar","sauce césar","sauce cesar","sauce pour salade"]
+  },
+  {
+    "displayName": "Sauce pour steak",
+    "category": "PANTRY",
+    "keywords": ["sauce pour steak","sauce steak","sauce a1","sauce a-1"]
+  },
+  {
+    "displayName": "Sauce teriyaki",
+    "category": "WORLD_FOODS",
+    "keywords": ["sauce teriyaki","teriyaki","sauces teriyaki"]
+  },
+  {
+    "displayName": "Safran",
+    "category": "SPICES_HERBS",
+    "keywords": ["safran","safrans","filaments de safran","pistils de safran","safran en poudre","safran d'espagne","safran d’espagne"]
+  },
+  {
+    "displayName": "Badiane",
+    "category": "SPICES_HERBS",
+    "keywords": ["anis étoilé","anis etoile","anis étoilés","anis etoiles","badiane","badianes","badiane de chine","badianes de chine"]
+  },
+  {
+    "displayName": "Graines de fenouil",
+    "category": "SPICES_HERBS",
+    "keywords": ["graines de fenouil","graine de fenouil","fenouil en graines","fenouil moulu","fenouil en poudre"]
+  },
+  {
+    "displayName": "Graines de moutarde",
+    "category": "SPICES_HERBS",
+    "keywords": ["graines de moutarde","graine de moutarde","graines de moutarde jaune","graines de moutarde noire","graines de moutarde brune","graines de moutarde blanche"]
+  },
+  {
+    "displayName": "Extrait d'amande",
+    "category": "BAKING",
+    "keywords": ["extrait d'amande","extrait d’amande","extrait d'amandes","extrait d’amandes","extrait pur d'amande","extrait pur d’amande","extrait naturel d'amande","extrait naturel d’amande","arôme d'amande","arôme d’amande","arome d'amande","arome d’amande","essence d'amande","essence d’amande"]
+  },
+  {
+    "displayName": "Extrait de citron",
+    "category": "BAKING",
+    "keywords": ["extrait de citron","extrait pur de citron","extrait naturel de citron","essence de citron","arôme de citron","arome de citron"]
+  },
+  {
+    "displayName": "Extrait de menthe poivrée",
+    "category": "BAKING",
+    "keywords": ["extrait de menthe poivrée","extrait de menthe poivree","extrait de menthe","extrait pur de menthe poivrée","extrait pur de menthe poivree","essence de menthe poivrée","essence de menthe poivree","arôme de menthe poivrée","arome de menthe poivree"]
+  },
+  {
+    "displayName": "Extrait d'érable",
+    "category": "BAKING",
+    "keywords": ["extrait d'érable","extrait d’érable","extrait d'erable","extrait d’erable","extrait pur d'érable","extrait pur d’érable","extrait pur d'erable","extrait pur d’erable","extrait naturel d'érable","extrait naturel d’érable","extrait naturel d'erable","extrait naturel d’erable","arôme d'érable","arôme d’érable","arome d'erable","arome d’erable"]
+  },
+  {
+    "displayName": "Sirop d'agave",
+    "category": "PANTRY",
+    "keywords": ["sirop d'agave","sirop d’agave","nectar d'agave","nectar d’agave","agave","sirop d'agave bleu","sirop d’agave bleu","agave bleu"]
+  },
+  {
+    "displayName": "Stévia",
+    "category": "PANTRY",
+    "keywords": ["stévia","stevia","stévia en poudre","stevia en poudre","édulcorant à la stévia","edulcorant a la stevia","stévia liquide","stevia liquide","truvia"]
+  },
+  {
+    "displayName": "Fruit du moine",
+    "category": "PANTRY",
+    "keywords": ["fruit du moine","édulcorant au fruit du moine","edulcorant au fruit du moine","édulcorant fruit du moine","edulcorant fruit du moine","lakanto"]
+  },
+  {
+    "displayName": "Sauce hoisin",
+    "category": "WORLD_FOODS",
+    "keywords": ["sauce hoisin","hoisin","sauce hoisin chinoise"]
+  },
+  {
+    "displayName": "Sauce d'huître",
+    "category": "WORLD_FOODS",
+    "keywords": ["sauce d'huître","sauce d’huître","sauce d'huitre","sauce d’huitre","sauce d'huîtres","sauce d’huîtres","sauce d'huitres","sauce d’huitres","sauce aux huîtres","sauce aux huitres","sauce huître","sauce huitre","sauce au goût d'huître","sauce au goût d’huître","sauce au gout d'huitre","sauce au gout d’huitre"]
+  },
+  {
+    "displayName": "Sauce aux prunes",
+    "category": "WORLD_FOODS",
+    "keywords": ["sauce aux prunes","sauce prune","sauce de prune","sauce canard","sauce pour canard","sauce douce aux prunes"]
+  },
+  {
+    "displayName": "Sauce ponzu",
+    "category": "WORLD_FOODS",
+    "keywords": ["ponzu","sauce ponzu","sauce ponzu aux agrumes","ponzu aux agrumes"]
+  },
+  {
+    "displayName": "Mirin",
+    "category": "WORLD_FOODS",
+    "keywords": ["mirin","mirins","vin de riz sucré","vin de riz sucre","vin de riz doux","mirin japonais"]
+  },
+  {
+    "displayName": "Vin de riz",
+    "category": "WORLD_FOODS",
+    "keywords": ["vin de riz","vin de riz chinois","vin de shaoxing","vin de riz de shaoxing","shaoxing","saké de cuisine","sake de cuisine"]
+  },
+  {
+    "displayName": "Tomates en conserve",
+    "category": "CANNED_JARRED",
+    "keywords": ["tomate en conserve","tomates en conserve","tomate en boîte","tomate en boite","tomates en boîte","tomates en boite","tomates concassées","tomates concassees","tomate concassée","tomate concassee","tomates en dés","tomates en des","tomate en dés","tomate en des","tomates broyées","tomates broyees","tomate broyée","tomate broyee","tomates entières en conserve","tomates entieres en conserve","tomates pelées","tomates pelees","tomate pelée","tomate pelee","tomates pelées en boîte","tomates pelees en boite","tomates en dés en boîte","tomates en des en boite","tomates concassées en boîte","tomates concassees en boite","tomates hachées en conserve","tomates hachees en conserve","tomates italiennes en conserve","tomates en morceaux"]
+  },
+  {
+    "displayName": "Concentré de tomate",
+    "category": "CANNED_JARRED",
+    "keywords": ["concentré de tomate","concentre de tomate","concentrés de tomate","concentres de tomate","concentré de tomates","concentre de tomates","pâte de tomate","pate de tomate","pâtes de tomate","pates de tomate","concentré de tomate en tube","concentre de tomate en tube","concentré de tomate en boîte","concentre de tomate en boite","concentré de tomates en boîte","concentre de tomates en boite"]
+  },
+  {
+    "displayName": "Sauce tomate",
+    "category": "CANNED_JARRED",
+    "keywords": ["sauce tomate","sauces tomate","sauce tomate en conserve","sauce tomate en boîte","sauce tomate en boite","sauce marinara","sauce à spaghetti","sauce a spaghetti","sauce pour pâtes","sauce pour pates","sauce pour pâtes en pot","sauce pour pates en pot","sauce pour pâtes en bocal","sauce pour pates en bocal","coulis de tomate","coulis"]
+  },
+  {
+    "displayName": "Haricots en conserve",
+    "category": "CANNED_JARRED",
+    "keywords": ["haricots en conserve","haricots en boîte","haricots en boite","haricot en conserve","haricots noirs en conserve","haricots rouges en conserve","haricots pinto en conserve","haricots noirs","haricots rouges","haricots pintos","haricots noirs en boîte","haricots noirs en boite","haricots rouges en boîte","haricots rouges en boite","pois chiches en conserve","pois chiches en boîte","pois chiches en boite","haricots blancs en conserve","haricots blancs"]
+  },
+  {
+    "displayName": "Bouillon de poulet",
+    "category": "CANNED_JARRED",
+    "keywords": ["bouillon de poulet","bouillons de poulet","bouillon de volaille","bouillons de volaille","fond de poulet","fonds de poulet","fond de volaille","fonds de volaille","bouillon de poulet faible en sodium","bouillon de poulet en boîte","bouillon de poulet en boite","bouillon de poulet en carton"]
+  },
+  {
+    "displayName": "Bouillon de légumes",
+    "category": "CANNED_JARRED",
+    "keywords": ["bouillon de légumes","bouillon de legumes","bouillons de légumes","bouillons de legumes","fond de légumes","fond de legumes","fonds de légumes","fonds de legumes","bouillon végétal","bouillon vegetal","bouillons végétaux","bouillons vegetaux"]
+  },
+  {
+    "displayName": "Lait de coco",
+    "category": "WORLD_FOODS",
+    "keywords": ["lait de coco","laits de coco","lait de coco en conserve","lait de coco en boîte","lait de coco en boite","lait de coco entier","conserve de lait de coco"]
+  },
+  {
+    "displayName": "Beurre d'arachide",
+    "category": "BREAKFAST_SPREADS",
+    "keywords": ["beurre d'arachide","beurre d’arachide","beurre d'arachides","beurre d’arachides","beurre de cacahuète","beurre de cacahuete","beurre de cacahuètes","beurre de cacahuetes","beurre de cacahuète crémeux","beurre de cacahuete cremeux","beurre de cacahuète croquant","beurre de cacahuete croquant","beurre de cacahuète naturel","beurre de cacahuete naturel","beurre d'arachide crémeux","beurre d’arachide crémeux","beurre d'arachide cremeux","beurre d’arachide cremeux","beurre d'arachide croquant","beurre d’arachide croquant","beurre d'arachide naturel","beurre d’arachide naturel"]
+  },
+  {
+    "displayName": "Beurre d'amande",
+    "category": "BREAKFAST_SPREADS",
+    "keywords": ["beurre d'amande","beurre d’amande","beurres d'amande","beurres d’amande","beurre d'amande cru","beurre d’amande cru","beurre d'amandes","beurre d’amandes"]
+  },
+  {
+    "displayName": "Compote de pommes",
+    "category": "CANNED_JARRED",
+    "keywords": ["compote de pommes","compotes de pommes","compote","compote sans sucre ajouté","compote sans sucre ajoute","compote non sucrée","compote non sucree","purée de pommes","puree de pommes","purée de pommes non sucrée","puree de pommes non sucree"]
+  },
+  {
+    "displayName": "Cornichons",
+    "category": "CANNED_JARRED",
+    "keywords": ["cornichon","cornichons","cornichons à l'aneth","cornichons à l’aneth","cornichons a l'aneth","cornichons a l’aneth","cornichon à l'aneth","cornichon à l’aneth","cornichon a l'aneth","cornichon a l’aneth","cornichons à l'aneth en bocal","cornichons à l’aneth en bocal","cornichons a l'aneth en bocal","cornichons a l’aneth en bocal","cornichons aigres-doux","gherkin","gherkins","pickles","pickle","dill pickles","dill pickle","cornichons tranchés","cornichons tranches"]
+  },
+  {
+    "displayName": "Olives",
+    "category": "CANNED_JARRED",
+    "keywords": ["olive","olives","olive noire","olives noires","olive verte","olives vertes","olives kalamata","olive kalamata","olives de kalamata"]
+  },
+  {
+    "displayName": "Câpres",
+    "category": "CANNED_JARRED",
+    "keywords": ["câpre","capre","câpres","capres","câpres nonpareilles","capres nonpareilles","câpre nonpareille","capre nonpareille","nonpareil capers","capers"]
+  },
+  {
+    "displayName": "Tomates séchées",
+    "category": "CANNED_JARRED",
+    "keywords": ["tomate séchée","tomate sechee","tomates séchées","tomates sechees","tomates séchées à l'huile","tomates séchées à l’huile","tomates sechees a l'huile","tomates sechees a l’huile","tomate séchée à l'huile","tomate séchée à l’huile","tomate sechee a l'huile","tomate sechee a l’huile","tomates séchées dans l'huile","tomates séchées dans l’huile","tomates sechees dans l'huile","tomates sechees dans l’huile","tomates séchées au soleil","tomates sechees au soleil","tomate séchée au soleil","tomate sechee au soleil","tomates séchées au soleil à l'huile","tomates séchées au soleil à l’huile","tomates sechees au soleil a l'huile","tomates sechees au soleil a l’huile","tomates séchées à l'huile d'olive","tomates séchées à l’huile d’olive","tomates sechees a l'huile d'olive","tomates sechees a l’huile d’olive"]
+  },
+  {
+    "displayName": "Maïs en conserve",
+    "category": "CANNED_JARRED",
+    "keywords": ["maïs en conserve","mais en conserve","maïs en boîte","mais en boite","maïs en boite","mais en boîte","grains de maïs","grains de mais","grain de maïs","grain de mais","grains de maïs en boîte","grains de mais en boite","crème de maïs","creme de mais","maïs à la crème","mais a la creme"]
+  },
+  {
+    "displayName": "Purée de citrouille",
+    "category": "CANNED_JARRED",
+    "keywords": ["purée de citrouille","puree de citrouille","purées de citrouille","purees de citrouille","citrouille en conserve","citrouille en boîte","citrouille en boite","purée de potiron","puree de potiron","purée de courge","puree de courge","citrouille en purée","citrouille en puree"]
+  },
+  {
+    "displayName": "Piments verts en conserve",
+    "category": "CANNED_JARRED",
+    "keywords": ["piments verts en conserve","piments verts en boîte","piments verts en boite","piments verts","piments verts en dés","piments verts en des","piments verts hachés","piments verts haches","chiles verts en conserve","piments verts doux en conserve"]
+  },
+  {
+    "displayName": "Thon en conserve",
+    "category": "CANNED_JARRED",
+    "keywords": ["thon en conserve","thon en boîte","thon en boite","thon à l'eau","thon à l’eau","thon a l'eau","thon a l’eau","thon à l'huile","thon à l’huile","thon a l'huile","thon a l’huile","thon dans l'eau","thon dans l’eau","thon dans l'huile","thon dans l’huile","thon pâle","thon pale","thon blanc en conserve","miettes de thon"]
+  },
+  {
+    "displayName": "Saumon en conserve",
+    "category": "CANNED_JARRED",
+    "keywords": ["saumon en conserve","saumon en boîte","saumon en boite","saumon à l'eau","saumon à l’eau","saumon a l'eau","saumon a l’eau","saumon à l'huile","saumon à l’huile","saumon a l'huile","saumon a l’huile","saumon dans l'eau","saumon dans l’eau","saumon dans l'huile","saumon dans l’huile","saumon rose en conserve","saumon rouge en conserve","saumon rose","saumon rouge"]
+  },
+  {
+    "displayName": "Légumes surgelés",
+    "category": "FROZEN",
+    "keywords": ["légumes surgelés","legumes surgeles","légume surgelé","legume surgele","légumes congelés","legumes congeles","légumes congelé","legumes congele","petits pois surgelés","petits pois surgeles","petits pois congelés","petits pois congeles","maïs surgelé","mais surgele","maïs congelé","mais congele","brocoli surgelé","brocoli surgele","brocolis surgelés","brocolis surgeles","macédoine surgelée","macedoine surgelee","macédoine de légumes surgelés","macedoine de legumes surgeles","légumes mélangés surgelés","legumes melanges surgeles","légumes mélangés congelés","legumes melanges congeles","mélange de légumes surgelés","melange de legumes surgeles"]
+  },
+  {
+    "displayName": "Épinards surgelés",
+    "category": "FROZEN",
+    "keywords": ["épinards surgelés","epinards surgeles","épinards congelés","epinards congeles","épinard surgelé","epinard surgele","épinards hachés surgelés","epinards haches surgeles","épinards en branches surgelés","epinards en branches surgeles","épinards hachés congelés","epinards haches congeles"]
+  },
+  {
+    "displayName": "Haricots verts surgelés",
+    "category": "FROZEN",
+    "keywords": ["haricots verts surgelés","haricots verts surgeles","haricots verts congelés","haricots verts congeles","haricot vert surgelé","haricot vert surgele","haricots verts coupés surgelés","haricots verts coupes surgeles","haricots verts entiers surgelés","haricots verts entiers surgeles","haricots verts surgelés coupés","haricots verts surgeles coupes"]
+  },
+  {
+    "displayName": "Fruits rouges surgelés",
+    "category": "FROZEN",
+    "keywords": ["fruits rouges surgelés","fruits rouges surgeles","fruits rouges congelés","fruits rouges congeles","baies surgelées","baies surgelees","baies congelées","baies congelees","mélange de baies surgelées","melange de baies surgelees","fruits rouges mélangés surgelés","fruits rouges melanges surgeles","mélange de fruits rouges surgelés","melange de fruits rouges surgeles"]
+  },
+  {
+    "displayName": "Fraises surgelées",
+    "category": "FROZEN",
+    "keywords": ["fraises surgelées","fraises surgelees","fraises congelées","fraises congelees","fraises tranchées surgelées","fraises tranchees surgelees","fraise surgelée","fraise surgelee","fraises surgelées tranchées","fraises surgelees tranchees"]
+  },
+  {
+    "displayName": "Myrtilles surgelées",
+    "category": "FROZEN",
+    "keywords": ["myrtilles surgelées","myrtilles surgelees","myrtilles congelées","myrtilles congelees","bleuets surgelés","bleuets surgeles","bleuets congelés","bleuets congeles","myrtilles sauvages surgelées","myrtilles sauvages surgelees"]
+  },
+  {
+    "displayName": "Crème glacée",
+    "category": "FROZEN",
+    "keywords": ["crème glacée","creme glacee","crèmes glacées","cremes glacees","glace","glaces","crème glacée à la vanille","creme glacee a la vanille","crème glacée au chocolat","creme glacee au chocolat","glace à la vanille","glace a la vanille","glace au chocolat","ice cream"]
+  },
+  {
+    "displayName": "Crevettes surgelées",
+    "category": "FROZEN",
+    "keywords": ["crevettes surgelées","crevettes surgelees","crevettes congelées","crevettes congelees","crevette surgelée","crevette surgelee","crevettes cuites surgelées","crevettes cuites surgelees","gambas surgelées","gambas surgelees","crevettes cuites congelées","crevettes cuites congelees"]
+  },
+  {
+    "displayName": "Poisson surgelé",
+    "category": "FROZEN",
+    "keywords": ["poisson surgelé","poisson surgele","poissons surgelés","poissons surgeles","poisson congelé","poisson congele","filet de poisson surgelé","filet de poisson surgele","saumon surgelé","saumon surgele","saumons surgelés","saumons surgeles","tilapia surgelé","tilapia surgele","morue surgelée","morue surgelee","cabillaud surgelé","cabillaud surgele","filets de cabillaud surgelés","filets de cabillaud surgeles"]
+  },
+  {
+    "displayName": "Fruits surgelés",
+    "category": "FROZEN",
+    "keywords": ["fruits surgelés","fruits surgeles","fruit surgelé","fruit surgele","fruits congelés","fruits congeles","mangue surgelée","mangue surgelee","ananas surgelé","ananas surgele","tranches de pêche surgelées","tranches de peche surgelees","pêches surgelées","peches surgelees","mélange de fruits surgelés","melange de fruits surgeles","fruits mélangés surgelés","fruits melanges surgeles"]
+  },
+  {
+    "displayName": "Gaufres surgelées",
+    "category": "FROZEN",
+    "keywords": ["gaufres surgelées","gaufres surgelees","gaufres congelées","gaufres congelees","gaufre surgelée","gaufre surgelee","gaufres de blé entier","gaufres de ble entier","gaufres de blé entier surgelées","gaufres de ble entier surgelees"]
+  },
+  {
+    "displayName": "Pizza surgelée",
+    "category": "FROZEN",
+    "keywords": ["pizza surgelée","pizza surgelee","pizzas surgelées","pizzas surgelees","pizza congelée","pizza congelee","pizza au pepperoni surgelée","pizza au pepperoni surgelee","pizza au fromage surgelée","pizza au fromage surgelee","pizza pepperoni surgelée","pizza pepperoni surgelee","pizza au pepperoni congelée","pizza au pepperoni congelee"]
+  },
+  {
+    "displayName": "Pain",
+    "category": "BAKERY",
+    "keywords": ["pain","pains","pain blanc","pain de blé","pain de ble","pain de blé entier","pain de ble entier","pain multigrain","pain multi-grains","pain au levain","levain","pain de seigle","pain de mie","baguette","baguettes","ciabatta","ciabattas","pain ciabatta","pain italien","pain de maison"]
+  },
+  {
+    "displayName": "Bagels",
+    "category": "BAKERY",
+    "keywords": ["bagel","bagels","bagel à l'ail","bagel à l’ail","bagel a l'ail","bagel a l’ail","bagels à l'ail","bagels à l’ail","bagels a l'ail","bagels a l’ail","bagel aux graines","bagels aux graines","bagel nature","bagels nature"]
+  },
+  {
+    "displayName": "Tortillas",
+    "category": "WORLD_FOODS",
+    "keywords": ["tortilla","tortillas","tortilla de farine","tortillas de farine","tortilla de maïs","tortilla de mais","tortillas de maïs","tortillas de mais","tortilla au blé","tortilla au ble","tortillas au blé","tortillas au ble","taco shells", "coques à tacos", "coquilles à tacos"]
+  },
+  {
+    "displayName": "Pita",
+    "category": "BAKERY",
+    "keywords": ["pita","pitas","pain pita","pains pita","pita pocket","pitas pochettes","pain pita pochette","pains pita pochettes"]
+  },
+  {
+    "displayName": "Croissants",
+    "category": "BAKERY",
+    "keywords": ["croissant","croissants","croissant au beurre","croissants au beurre","pain au chocolat","pains au chocolat"]
+  },
+  {
+    "displayName": "Muffins",
+    "category": "BAKERY",
+    "keywords": ["muffin","muffins","muffin aux bleuets","muffins aux bleuets","muffin aux myrtilles","muffins aux myrtilles","muffins au son","muffin au son"]
+  },
+  {
+    "displayName": "Beignes",
+    "category": "BAKERY",
+    "keywords": ["beigne","beignes","donut","donuts","doughnut","doughnuts","beignes glacés","beignes glaces","beigne glacé","beigne glace","donuts glacés","donuts glaces","beignes au sucre","beigne au sucre"]
+  },
+  {
+    "displayName": "Gâteau",
+    "category": "BAKERY",
+    "keywords": ["gâteau","gateau","gâteaux","gateaux","gâteau au chocolat","gateau au chocolat","gâteaux au chocolat","gateaux au chocolat","gâteau à la vanille","gateau a la vanille","gâteaux à la vanille","gateaux a la vanille","gâteau d'anniversaire","gâteau d’anniversaire","gateau d'anniversaire","gateau d’anniversaire","gâteaux d'anniversaire","gâteaux d’anniversaire","gateaux d'anniversaire","gateaux d’anniversaire","cake","cakes"]
+  },
+  {
+    "displayName": "Biscuits",
+    "category": "BAKERY",
+    "keywords": ["biscuit","biscuits","cookie","cookies","biscuits aux pépites de chocolat","biscuits aux pepites de chocolat","biscuits aux brisures de chocolat","biscuits aux flocons d'avoine","biscuits aux flocons d’avoine","biscuit aux flocons d'avoine","biscuit aux flocons d’avoine","biscuits à l'avoine","biscuits à l’avoine","biscuits a l'avoine","biscuits a l’avoine","biscuit à l'avoine","biscuit à l’avoine","biscuit a l'avoine","biscuit a l’avoine"]
+  },
+  {
+    "displayName": "Pains à hamburger",
+    "category": "BAKERY",
+    "keywords": ["pain à hamburger","pain a hamburger","pains à hamburger","pains a hamburger","pains pour hamburger","pain pour hamburger","pains à burger","pains a burger","pain à burger","pain a burger","pains à hamburger au sésame","pains a hamburger au sesame","pain à hamburger au sésame","pain a hamburger au sesame","pains au sésame","pains au sesame"]
+  },
+  {
+    "displayName": "Pains à hot-dog",
+    "category": "BAKERY",
+    "keywords": ["pain à hot-dog","pain a hot-dog","pains à hot-dog","pains a hot-dog","pain à hot dog","pain a hot dog","pains à hot dog","pains a hot dog","pains à saucisse","pains a saucisse","pain à saucisse","pain a saucisse","pains à saucisses","pains a saucisses","pain saucisse","pain à hot-dogs","pain a hot-dogs","pains à hot-dogs","pains a hot-dogs"]
+  },
+  {
+    "displayName": "Pains briochés à hamburger",
+    "category": "BAKERY",
+    "keywords": ["pain brioché à hamburger","pain brioche a hamburger","pains briochés à hamburger","pains brioches a hamburger","pain brioché pour hamburger","pain brioche pour hamburger","pains briochés pour hamburger","pains brioches pour hamburger","brioche à hamburger","brioche a hamburger","brioches à hamburger","brioches a hamburger"]
+  },
+  {
+    "displayName": "Muffins anglais",
+    "category": "BAKERY",
+    "keywords": ["muffin anglais","muffins anglais","muffins anglais grillés","muffins anglais grilles","muffin anglais grillé","muffin anglais grille","muffins anglais thomas"]
+  },
+  {
+    "displayName": "Petits pains",
+    "category": "BAKERY",
+    "keywords": ["petit pain","petits pains","petit pain à sous-marin","petit pain a sous-marin","petits pains à sous-marin","petits pains a sous-marin","petit pain à sandwich","petit pain a sandwich","petits pains à sandwich","petits pains a sandwich","petit pain kaiser","petits pains kaiser","pain kaiser","pains kaiser","sous-marin","sous-marins","petits pains au sésame","petits pains au sesame"]
+  },
+  {
+    "displayName": "Riz",
+    "category": "GRAINS_PASTA",
+    "keywords": ["riz","riz blanc","riz brun","riz jasmin","riz basmati","riz arborio","arborio","riz carnaroli","carnaroli","riz à risotto","riz a risotto","riz long","riz rond"]
+  },
+  {
+    "displayName": "Pâtes",
+    "category": "GRAINS_PASTA",
+    "keywords": ["pâtes","pates","pâtes alimentaires","pates alimentaires","spaghetti","spaghettis","penne","pennes","rigatoni","rigatonis","fettuccine","fettucine","fettuccini","linguine","linguines","lasagne","lasagnes","cheveux d'ange","cheveux d’ange","rotini","rotinis","cavatappi","ziti","orzo","gemelli","bucatini","pappardelle","pappardelles","raviolis","cannelloni","orecchiette","farfalle","manicotti","gnocchis","gnocchi","tortellini","tortellinis","tortelloni","agnolotti","nouilles soba","soba","nouilles udon","udon","nouilles ramen","nouilles de verre","nouilles transparentes","vermicelles","tagliatelle","tagliatelles","tagliolini","capellini","ditalini","pâtes pastina","pates pastina","pastina","acini di pepe","conchiglie","fusilli","fusillis","radiatori","campanelle","casarecce","paccheri","paccheri rigati","penne rigate","pâtes fraîches","pates fraiches"]
+  },
+  {
+    "displayName": "Quinoa",
+    "category": "GRAINS_PASTA",
+    "keywords": ["quinoa","quinoa tricolore","quinoa trois couleurs"]
+  },
+  {
+    "displayName": "Flocons d'avoine",
+    "category": "BREAKFAST_SPREADS",
+    "keywords": ["flocons d'avoine","flocons d’avoine","flocon d'avoine","flocon d’avoine","avoine roulée","avoine roulee","avoine à l'ancienne","avoine à l’ancienne","avoine a l'ancienne","avoine a l’ancienne","avoine instantanée","avoine instantanee","flocons d'avoine à cuisson rapide","flocons d’avoine à cuisson rapide","flocons d'avoine a cuisson rapide","flocons d’avoine a cuisson rapide","avoine"]
+  },
+  {
+    "displayName": "Son d'avoine",
+    "category": "BREAKFAST_SPREADS",
+    "keywords": ["son d'avoine","son d’avoine","sons d'avoine","sons d’avoine","son de blé","son de ble","son d'avoine en flocons","son d’avoine en flocons"]
+  },
+  {
+    "displayName": "Nouilles",
+    "category": "GRAINS_PASTA",
+    "keywords": ["nouille","nouilles","nouilles de riz","vermicelle de riz","vermicelles de riz","nouilles de riz en bâtonnets","nouilles de riz en batonnets","nouilles chinoises","nouilles instantanées","nouilles instantanees","ramen"]
+  },
+  {
+    "displayName": "Macaroni",
+    "category": "GRAINS_PASTA",
+    "keywords": ["macaroni","macaronis","coudes","coude","macaroni aux coudes","macaroni coudes","coquillettes","coquillette"]
+  },
+  {
+    "displayName": "Farine",
+    "category": "BAKING",
+    "keywords": ["farine","farines","farine tout usage","farine blanche","farine de blé","farine de ble","farine de blé entier","farine de ble entier","farine à pain","farine a pain","farine de gruau","farine à gâteau","farine a gateau","farine à pâtisserie","farine a patisserie","farine auto-levante","farine sans gluten","semoule","semoule de blé dur","semoule de ble dur","semoule fine"]
+  },
+  {
+    "displayName": "Germe de blé",
+    "category": "GRAINS_PASTA",
+    "keywords": ["germe de blé","germe de ble","germes de blé","germes de ble","germe de blé grillé","germe de ble grille","germe de blé toasté","germe de ble toaste"]
+  },
+  {
+    "displayName": "Chapelure",
+    "category": "GRAINS_PASTA",
+    "keywords": ["chapelure","chapelures","panko","chapelure italienne","chapelure panko","panure"]
+  },
+  {
+    "displayName": "Couscous",
+    "category": "GRAINS_PASTA",
+    "keywords": ["couscous","couscous israélien","couscous israelien","couscous perlé","couscous perle","perles de couscous"]
+  },
+  {
+    "displayName": "Boulgour",
+    "category": "GRAINS_PASTA",
+    "keywords": ["boulgour","boulgours","blé concassé","ble concasse","blé boulgour","ble boulgour","blé concassé fin","ble concasse fin"]
+  },
+  {
+    "displayName": "Épeautre",
+    "category": "GRAINS_PASTA",
+    "keywords": ["épeautre","epeautre","épeautres","epeautres","farro","épeautre perlé","epeautre perle","épeautre entier","epeautre entier"]
+  },
+  {
+    "displayName": "Orge",
+    "category": "GRAINS_PASTA",
+    "keywords": ["orge","orges","orge perlé","orge perle","orge perlée","orge perlee","orge mondé","orge monde","orge mondée","orge mondee"]
+  },
+  {
+    "displayName": "Lentilles",
+    "category": "GRAINS_PASTA",
+    "keywords": ["lentille","lentilles","lentilles vertes","lentille verte","lentilles brunes","lentille brune","lentilles rouges","lentille rouge","lentilles corail"], "legume": true
+  },
+  {
+    "displayName": "Pois chiches",
+    "category": "GRAINS_PASTA",
+    "keywords": ["pois chiche","pois chiches","garbanzo","garbanzos","pois chiches secs"], "legume": true
+  },
+  {
+    "displayName": "Tofu",
+    "category": "GRAINS_PASTA",
+    "keywords": ["tofu","tofus","tofu ferme","tofu soyeux","tofu extra ferme","tofu mou","tofu moyen","tofu ferme nature","tofu soyeux nature"]
+  },
+  {
+    "displayName": "Tempeh",
+    "category": "GRAINS_PASTA",
+    "keywords": ["tempeh","tempehs","tempeh fermenté","tempeh fermente"]
+  },
+  {
+    "displayName": "Seitan",
+    "category": "GRAINS_PASTA",
+    "keywords": ["seitan","seitans","gluten de blé","gluten de ble","gluten de blé vital","gluten de ble vital"]
+  },
+  {
+    "displayName": "Natto",
+    "category": "GRAINS_PASTA",
+    "keywords": ["natto","nattos","soja fermenté","soja fermente","fèves de soja fermentées","feves de soja fermentees"]
+  },
+  {
+    "displayName": "Café",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["café","cafe","cafés","cafes","café moulu","cafe moulu","café en grains","cafe en grains","grains de café","grains de cafe","café instantané","cafe instantane","café soluble","cafe soluble","café décaféiné","cafe decafeine"], "excludeKeywords": ["à café","a cafe","cuillère à café","cuillères à café"] },
+  {
+    "displayName": "Thé",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["thé","the","thés","thes","thé noir","the noir","thé vert","the vert","tisane","tisanes","thé aux herbes","the aux herbes","sachets de thé","sachets de the","sachet de thé","sachet de the"],
+    "excludeKeywords": ["cuillère à thé","cuillere a the","cuillères à thé","cuilleres a the","c. à thé","c. a the","c.à.t.","c.a.t.","cuillère à soupe","cuillere a soupe","cuillères à soupe","cuilleres a soupe"]
+  },
+  {
+    "displayName": "Amandes",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["amande","amandes","amandes crues","amandes salées","amandes salees","amande salée","amande salee","amandes grillées","amandes grillees","amandes effilées","amandes effilees"]
+  },
+  {
+    "displayName": "Noix",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["noix","noix de grenoble","noix anglaises","noix noires","noix de noyer"]
+  },
+  {
+    "displayName": "Noix de cajou",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["noix de cajou","noix de cajoux","cajou","cajous","noix de cajou crues","noix de cajou grillées","noix de cajou grillees","noix de cajou salées","noix de cajou salees"]
+  },
+  {
+    "displayName": "Arachides",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["arachide","arachides","cacahuète","cacahuete","cacahuètes","cacahuetes","arachides salées","arachides salees","cacahuètes salées","cacahuetes salees","arachides grillées à sec","arachides grillees a sec","cacahuètes grillées à sec","cacahuetes grillees a sec"]
+  },
+  {
+    "displayName": "Pistaches",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["pistache","pistaches","pistaches décortiquées","pistaches decortiquees","pistaches écalées","pistaches ecalees"]
+  },
+  {
+    "displayName": "Pacanes",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["pacane","pacanes","noix de pacane","noix de pécan","noix de pecan","noix de pécans","noix de pecans","pécan","pecan","pécans","pecans","moitiés de pacanes","moities de pacanes","moitiés de noix de pécan","moities de noix de pecan"]
+  },
+  {
+    "displayName": "Noix mélangées",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["noix mélangées","noix melangees","mélange de noix","melange de noix","mélange de noix grillées","melange de noix grillees","noix assorties"]
+  },
+  {
+    "displayName": "Graines de tournesol",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["graine de tournesol","graines de tournesol","graines de tournesol décortiquées","graines de tournesol decortiquees","graines de tournesol écalées","graines de tournesol ecalees","graines de tournesol grillées","graines de tournesol grillees"]
+  },
+  {
+    "displayName": "Graines de citrouille",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["graine de citrouille","graines de citrouille","pépites de citrouille","pepites de citrouille","pépites de courge","pepites de courge","graines de citrouille rôties","graines de citrouille roties","graines de courge rôties","graines de courge roties","pépites de citrouille grillées","pepites de citrouille grillees"]
+  },
+  {
+    "displayName": "Graines de sésame",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["graine de sésame","graine de sesame","graines de sésame","graines de sesame","sésame","sesame","sésames","sesames","graines de sésame grillées","graines de sesame grillees","graines de sésame toastées","graines de sesame toastees"]
+  },
+  {
+    "displayName": "Graines de chia",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["graine de chia","graines de chia","chia"]
+  },
+  {
+    "displayName": "Graines de lin",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["graine de lin","graines de lin","lin moulu","graines de lin moulues","graines de lin broyées","graines de lin broyees"]
+  },
+  {
+    "displayName": "Graines de chanvre",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["graine de chanvre","graines de chanvre","graines de chanvre décortiquées","graines de chanvre decortiquees","chanvre","graines de chanvre écalées","graines de chanvre ecalees"]
+  },
+  {
+    "displayName": "Noix du Brésil",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["noix du brésil","noix du bresil","noix de brésil","noix de bresil","noix du brésil crues","noix du bresil crues"]
+  },
+  {
+    "displayName": "Noix de macadamia",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["noix de macadamia","noix de macadamias","macadamia","macadamias","noix de macadamia grillées","noix de macadamia grillees"]
+  },
+  {
+    "displayName": "Pignons",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["pignon","pignons","pignons de pin","pignon de pin"], "excludeKeywords": ["champignon","champignons"] },
+  {
+    "displayName": "Noisettes",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["noisette","noisettes","noisettes grillées","noisettes grillees","noisettes rôties","noisettes roties","noisettes entières","noisettes entieres","aveline","avelines"]
+  },
+  {
+    "displayName": "Marrons",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["marron","marrons","marrons rôtis","marrons rotis","marrons cuits","marrons frais","marrons en conserve","marrons en purée","marrons en puree"]
+  },
+  {
+    "displayName": "Granola",
+    "category": "BREAKFAST_SPREADS",
+    "keywords": ["granola","granolas","granola maison","granola à l'avoine","granola à l’avoine","granola a l'avoine","granola a l’avoine"]
+  },
+  {
+    "displayName": "Mélange de fruits secs et noix",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["mélange montagnard","melange montagnard","mélange de randonnée","melange de randonnee","mélange sentier","melange sentier","mélange de fruits secs et de noix","melange de fruits secs et de noix","mélange de noix et de fruits secs","melange de noix et de fruits secs"]
+  },
+  {
+    "displayName": "Pépites de chocolat",
+    "category": "BAKING",
+    "keywords": ["pépite de chocolat","pepite de chocolat","pépites de chocolat","pepites de chocolat","pépites de chocolat mi-sucré","pepites de chocolat mi-sucre","pépites de chocolat noir","pepites de chocolat noir","brisures de chocolat","brisure de chocolat","pépites de chocolat semi-sucré","pepites de chocolat semi-sucre"]
+  },
+  {
+    "displayName": "Maïs soufflé",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["maïs soufflé","mais souffle","maïs éclaté","mais eclate","popcorn","pop-corn","grains de maïs à éclater","grains de mais a eclater","maïs à éclater","mais a eclater","maïs soufflé prêt à manger","mais souffle pret a manger"]
+  },
+  {
+    "displayName": "Boisson gazeuse",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["boisson gazeuse","boissons gazeuses","soda","sodas","cola","pepsi","sprite","ginger ale","limonade gazeuse","boisson au gingembre"]
+  },
+  {
+    "displayName": "Jus d'orange",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["jus d'orange","jus d’orange","jus d'oranges","jus d’oranges","jus d'orange frais","jus d’orange frais","jus d'orange pressé","jus d’orange pressé","jus d'orange presse","jus d’orange presse","oj"]
+  },
+  {
+    "displayName": "Jus de pomme",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["jus de pomme","jus de pommes","jus de pomme frais","jus de pommes frais","cidre doux"]
+  },
+  {
+    "displayName": "Jus de canneberge",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["jus de canneberge","jus de canneberges","jus de canneberge pur","jus de canneberges pur","jus de cranberry","jus de cranberries"]
+  },
+  {
+    "displayName": "Jus de raisin",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["jus de raisin","jus de raisins","jus de raisin pourpre","jus de raisin blanc"]
+  },
+  {
+    "displayName": "Jus d'ananas",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["jus d'ananas","jus d’ananas","jus d'ananas frais","jus d’ananas frais"]
+  },
+  {
+    "displayName": "Jus",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["jus de fruits","jus de légumes","jus de legumes","jus de fruit"]
+  },
+  {
+    "displayName": "Boisson pour sportifs",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["gatorade","powerade","boisson pour sportifs","boisson énergisante pour sportifs","boisson energisante pour sportifs","boisson isotonique","boissons isotoniques"]
+  },
+  {
+    "displayName": "Boisson énergisante",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["boisson énergisante","boisson energisante","boissons énergisantes","boissons energisantes","red bull","monster","rockstar","energy drink","energy drinks"]
+  },
+  {
+    "displayName": "Thé glacé",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["thé glacé","the glace","thés glacés","thes glaces","thé glacé sucré","the glace sucre","thé glacé non sucré","the glace non sucre","thé glacé à la pêche","the glace a la peche","thé glacé à la pêche sucré","the glace a la peche sucre"]
+  },
+  {
+    "displayName": "Limonade",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["limonade","limonades","limonade fraîche","limonade fraiche","limonade rose","limonade aux fraises"]
+  },
+  {
+    "displayName": "Kombucha",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["kombucha","kombuchas","kombucha brut","kombucha maison"]
+  },
+  {
+    "displayName": "Boisson protéinée",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["boisson protéinée","boisson proteinee","boissons protéinées","boissons proteinees","protéines","proteines","shake protéiné","shake proteine","boisson protéinée au lactosérum","boisson proteinee au lactoserum","boisson au lactosérum","boisson au lactoserum"]
+  },
+  {
+    "displayName": "Croustilles",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["croustille","croustilles","chips","chip","chips aux pommes de terre","croustilles de maïs","croustilles de mais","croustilles de tortilla","chips de tortilla","croustilles au vinaigre","croustilles au vinaigre et au sel","croustilles à la crème sure et aux oignons","croustilles a la creme sure et aux oignons","croustilles au jalapeño","croustilles au jalapeno","croustilles barbecue","croustilles nacho","doritos","cheetos","pringles","lays","fritos","cheez-its","goldfish"]
+  },
+  {
+    "displayName": "Craquelins",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["craquelin","craquelins","biscuits soda","saltines","soda crackers","craquelins salés","craquelins sales","craquelins au blé","craquelins au ble","craquelins ritz","ritz","biscuits au blé","biscuits au ble"]
+  },
+  {
+    "displayName": "Bretzels",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["bretzel","bretzels","bâtonnets de bretzel","batonnets de bretzel","bâtonnets de bretzels","batonnets de bretzels","bretzels salés","bretzels sales","bretzels en bâtonnets","bretzels en batonnets","pretzel","pretzels"]
+  },
+  {
+    "displayName": "Céréales déjeuner",
+    "category": "BREAKFAST_SPREADS",
+    "keywords": ["céréales","cereales","céréale","cereale","céréales déjeuner","cereales dejeuner","céréales à déjeuner","cereales a dejeuner","céréales de maïs","cereales de mais","corn flakes","rice krispies","cheerios","flocons de maïs","flocons de mais","céréales aux flocons de maïs","cereales aux flocons de mais","céréales de riz soufflé","cereales de riz souffle"]
+  },
+  {
+    "displayName": "Eau gazeuse",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["eau gazeuse","eaux gazeuses","eau pétillante","eau petillante","eau minérale gazeuse","eau minerale gazeuse","soda water","club soda","eau de seltz","eau aromatisée gazeuse","eau aromatisee gazeuse"]
+  },
+  {
+    "displayName": "Alcool",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["alcool","spiritueux","liqueur","liqueurs","whisky","whiskey","vodka","rhum","gin","tequila","bourbon","scotch","brandy","cognac","rhum épicé","rhum epice","rhum brun","rhum blanc","triple sec","amaretto","vermouth","campari","aperol","baileys","kahlúa","kahlua","grand marnier","cointreau","schnaps","sambuca","frangelico","chartreuse","absinthe","pisco","aquavit","soju","shochu","ouzo","arak","grappa","armagnac","calvados","moonshine","tequila blanco","tequila reposado","tequila añejo","tequila anejo","mezcal","mezcal jeune","mezcal reposado","mezcal añejo","mezcal anejo","crème irlandaise","creme irlandaise","liqueur de café","liqueur de cafe","liqueur aux herbes","liqueur aux fruits","liqueur aux noix","amer","bitters","whisky irlandais","whisky de seigle","whisky écossais","whisky ecossais"]
+  },
+  {
+    "displayName": "Vin rouge",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["vin rouge","vins rouges","cabernet","cabernet sauvignon","merlot","pinot noir","malbec","syrah","shiraz","zinfandel"]
+  },
+  {
+    "displayName": "Vin blanc",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["vin blanc","vins blancs","chardonnay","sauvignon blanc","pinot grigio","pinot gris","riesling","gewurztraminer","gewürztraminer"]
+  },
+  {
+    "displayName": "Champagne",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["champagne","champagnes","vin mousseux","vins mousseux","prosecco","cava","brut","rosé champagne","rose champagne","brut champagne","crémant","cremant","crémants","cremants"]
+  },
+  {
+    "displayName": "Bière",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["bière","biere","bières","bieres","ale","ales","lager","lagers","stout","stouts","ipa","pilsner","pils","bière de blé","biere de ble","bière artisanale","biere artisanale","bière légère","biere legere"]
+  },
+  {
+    "displayName": "Seltz",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["seltz","hard seltzer","seltz aromatisé","seltz aromatise","seltz à la lime","seltz a la lime","eau pétillante aromatisée","eau petillante aromatisee","eau gazeuse aromatisée","eau gazeuse aromatisee"]
+  },
+  {
+    "displayName": "Coca-Cola",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["coke","coca","coca-cola","coca cola","coca diète","coca diete","diet coke","coca zéro","coca zero"]
+  },
+  {
+    "displayName": "Barres de chocolat",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["barre de chocolat","barres de chocolat","hershey","snickers","milky way","twix","kit kat","reese's","reese’s","reeses","hershey bar","snickers bar","milky way bar","twix bar"]
+  },
+  {
+    "displayName": "Bonbons",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["bonbon","bonbons","m&m's","m&m’s","m&ms","m&m","skittles","starburst","jelly beans","gommes","gommes à mâcher","gommes a macher","ourson gommy","oursons gummy","gummy bears","réglisse","reglisse","bonbons durs","sucettes","sucette","sour patch kids","nerds","jolly ranchers","life savers","butterfinger","baby ruth","almond joy","mounds","payday","whatchamacallit","zero bar","good & plenty","jawbreakers","bonbons à la menthe","bonbons a la menthe","tootsie rolls","milk duds"]
+  },
+  {
+    "displayName": "Eau",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["eau","eaux","eau en bouteille","eau de source","eau minérale","eau minerale","eau tiède","eau tiede","eau chaude","eau froide","eau glacée","eau glacee","glaçons d'eau","glaçons d’eau","glacons d'eau","glacons d’eau","eau de table"]
+  },
+  {
+    "displayName": "Topinambours",
+    "category": "PRODUCE",
+    "keywords": ["topinambour","topinambours","topinambour frais","artichaut de jérusalem","artichaut de jerusalem","artichauts de jérusalem","artichauts de jerusalem","jerusalem artichoke"]
+  },
+  {
+    "displayName": "Mâche",
+    "category": "PRODUCE",
+    "keywords": ["mâche","mache","mâches","maches","doucette","doucettes","salade de mâche","salade de mache","mâche frisée","mache frisee"]
+  },
+  {
+    "displayName": "Blettes",
+    "category": "PRODUCE",
+    "keywords": ["blette","blettes","bette","bettes","côtes de blettes","cotes de blettes","côte de blette","cote de blette","carde","cardes","blettes fraîches","blettes fraiches"]
+  },
+  {
+    "displayName": "Pleurotes",
+    "category": "PRODUCE",
+    "keywords": ["pleurote","pleurotes","champignon pleurote","champignons pleurotes","pleurote en huître","pleurote en huitre"]
+  },
+  {
+    "displayName": "Girolles",
+    "category": "PRODUCE",
+    "keywords": ["girolle","girolles","chanterelle","chanterelles"]
+  },
+  {
+    "displayName": "Cèpes",
+    "category": "PRODUCE",
+    "keywords": ["cèpe","cepe","cèpes","cepes","bolet","bolets"]
+  },
+  {
+    "displayName": "Oseille",
+    "category": "PRODUCE",
+    "keywords": ["oseille","oseilles","oseille fraîche","oseille fraiche"]
+  },
+  {
+    "displayName": "Cerfeuil",
+    "category": "PRODUCE",
+    "keywords": ["cerfeuil","cerfeuil frais","brin de cerfeuil","brins de cerfeuil"]
+  },
+  {
+    "displayName": "Citronnelle",
+    "category": "PRODUCE",
+    "keywords": ["citronnelle","citronnelles","tige de citronnelle","tiges de citronnelle","lemongrass"], "driedCategory": "SPICES_HERBS" },
+  {
+    "displayName": "Petits pois frais",
+    "category": "PRODUCE",
+    "keywords": ["petit pois frais","petits pois frais","petits pois écossés","petits pois ecosses","petit pois écossé","petit pois ecosse","petits pois en cosse","petits pois"],
+    "excludeKeywords": ["surgelé","surgele","surgelés","surgeles","surgelée","surgelee","surgelées","surgelees","congelé","congele","congelés","congeles","en conserve","en boîte","en boite","boîte","boite"]
+  },
+  {
+    "displayName": "Fèves fraîches",
+    "category": "PRODUCE",
+    "keywords": ["fève","feve","fèves","feves","fève fraîche","feve fraiche","fèves fraîches","feves fraiches","fèves écossées","feves ecossees","fève écossée","feve ecossee","fèves des marais","feves des marais","fève des marais","feve des marais"]
+  },
+  {
+    "displayName": "Jambon",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["jambon","jambons","jambon blanc","jambon cuit","jambon fumé","jambon fume","tranches de jambon","tranche de jambon","jambon de paris","jambon à l'os","jambon à l’os","jambon a l'os","jambon a l’os","jambon cru"]
+  },
+  {
+    "displayName": "Jambon de Bayonne",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["jambon de bayonne","jambons de bayonne","bayonne","jambon cru de bayonne","jambon sec","jambon de parme","prosciutto","prosciutto di parma","jambon serrano","serrano ham"]
+  },
+  {
+    "displayName": "Saucisson",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["saucisson","saucissons","saucisson sec","saucisson à l'ail","saucisson à l’ail","saucisson a l'ail","saucisson a l’ail","saucisson de lyon","rosette","rosettes"]
+  },
+  {
+    "displayName": "Merguez",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["merguez","merguezs","merguez de bœuf","merguez de boeuf"]
+  },
+  {
+    "displayName": "Saucisses",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["saucisse","saucisses","saucisse de porc","saucisses de porc","saucisse fraîche","saucisse fraiche","saucisses fraîches","saucisses fraiches","saucisse italienne","saucisses italiennes","saucisse de toulouse","saucisses de toulouse","saucisse blanche","saucisses blanches","cervelas","chipolata","chipolatas","knackwurst","wiener","wieners"]
+  },
+  {
+    "displayName": "Chorizo",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["chorizo","chorizos","chorizo doux","chorizo fort"]
+  },
+  {
+    "displayName": "Andouillette",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["andouillette","andouillettes"]
+  },
+  {
+    "displayName": "Boudin",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["boudin","boudins","boudin noir","boudins noirs","boudin blanc","boudins blancs"]
+  },
+  {
+    "displayName": "Lardons fumés de dinde",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["lardons de dinde","lardons fumés de dinde","lardons fumes de dinde","petits lardons de dinde"]
+  },
+  {
+    "displayName": "Cretons",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["cretons","creton","cretons de porc","creton de porc"]
+  },
+  {
+    "displayName": "Viande fumée",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["viande fumée","viande fumee","smoked meat","viande de montréal","viande de montreal","bœuf fumé","boeuf fumé","bœuf fume","boeuf fume","bœuf fumé à la montréalaise","boeuf fumé à la montréalaise","bœuf fume a la montrealaise","boeuf fume a la montrealaise"]
+  },
+  {
+    "displayName": "Canard",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["canard","canards","magret de canard","magrets de canard","cuisse de canard","cuisses de canard","confit de canard","confits de canard","canard entier","canetons","caneton"]
+  },
+  {
+    "displayName": "Lapin",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["lapin","lapins","lapin entier","morceaux de lapin","cuisse de lapin","cuisses de lapin"]
+  },
+  {
+    "displayName": "Agneau",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["agneau","agneaux","gigot d'agneau","gigot d’agneau","gigots d'agneau","gigots d’agneau","côtelette d'agneau","côtelette d’agneau","cotelette d'agneau","cotelette d’agneau","côtelettes d'agneau","côtelettes d’agneau","cotelettes d'agneau","cotelettes d’agneau","épaule d'agneau","épaule d’agneau","epaule d'agneau","epaule d’agneau","carré d'agneau","carré d’agneau","carre d'agneau","carre d’agneau","souris d'agneau","souris d’agneau"]
+  },
+  {
+    "displayName": "Veau",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["veau","veaux","escalope de veau","escalopes de veau","jarret de veau","jarrets de veau","côte de veau","cote de veau","côtes de veau","cotes de veau","rôti de veau","roti de veau","sauté de veau","saute de veau","osso buco"]
+  },
+  {
+    "displayName": "Porc",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["porc","porcs","rôti de porc","roti de porc","rôtis de porc","rotis de porc","travers de porc","filet mignon de porc","filets mignons de porc","longe de porc","épaule de porc","epaule de porc","jambon de porc","échine de porc","echine de porc","échines de porc","echines de porc","poitrine de porc","poitrine fumée","poitrine fumee","pieds de porc"]
+  },
+  {
+    "displayName": "Moules",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["moule","moules","moules fraîches","moules fraiches","moules de bouchot","moules de culture"]
+  },
+  {
+    "displayName": "Pétoncles",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["pétoncle","petoncle","pétoncles","petoncles","noix de pétoncle","noix de petoncle","noix de saint-jacques","saint-jacques","coquille saint-jacques","coquilles saint-jacques"]
+  },
+  {
+    "displayName": "Saumon fumé",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["saumon fumé","saumon fume","saumons fumés","saumons fumes","saumon fumé à froid","saumon fume a froid","saumon fumé à chaud","saumon fume a chaud","lox","gravlax"]
+  },
+  {
+    "displayName": "Hareng",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["hareng","harengs","hareng fumé","hareng fume","harengs fumés","harengs fumes","hareng mariné","hareng marine","harengs marinés","harengs marines","filet de hareng","filets de hareng"]
+  },
+  {
+    "displayName": "Maquereau",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["maquereau","maquereaux","maquereau fumé","maquereau fume","filet de maquereau","filets de maquereau"]
+  },
+  {
+    "displayName": "Truite",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["truite","truites","truite arc-en-ciel","truite saumonée","truite saumonee","filet de truite","filets de truite","truite fumée","truite fumee"]
+  },
+  {
+    "displayName": "Crabe",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["crabe","crabes","chair de crabe","chair de crabe frais","pattes de crabe","crabe des neiges","crabe royal"]
+  },
+  {
+    "displayName": "Homard",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["homard","homards","queue de homard","queues de homard","homard frais"]
+  },
+  {
+    "displayName": "Calmars",
+    "category": "MEAT_SEAFOOD",
+    "keywords": ["calmar","calmars","encornet","encornets","anneaux de calmar","anneaux de calmars"]
+  },
+  {
+    "displayName": "Crème fraîche épaisse",
+    "category": "DAIRY_EGGS",
+    "keywords": ["crème fraîche","creme fraiche","crème fraiche","crème fraîche épaisse","creme fraiche epaisse","crème fraiche epaisse","crème fraîche épaisse 30 %","creme fraiche epaisse 30 %","crème fraîche 30 %","creme fraiche 30 %","crème fraîche 30%","creme fraiche 30%","crème fraîche d'épaisseur","crème fraîche d’épaisseur","creme fraiche d'epaisseur","creme fraiche d’epaisseur","crème fraîche de cuisine","creme fraiche de cuisine","crème fraîche épaissie","creme fraiche epaissie"]
+  },
+  {
+    "displayName": "Fromage blanc",
+    "category": "DAIRY_EGGS",
+    "keywords": ["fromage blanc","fromages blancs","fromage blanc nature","fromage blanc à 0 %","fromage blanc a 0 %","fromage blanc 0 %","fromage frais","fromages frais","faisselle","fromage blanc battu","fromage blanc battu nature"]
+  },
+  {
+    "displayName": "Petits-suisses",
+    "category": "DAIRY_EGGS",
+    "keywords": ["petit-suisse","petits-suisses","petit suisse","petits suisses","petit-suisse nature","petits-suisses nature"]
+  },
+  {
+    "displayName": "Comté",
+    "category": "DAIRY_EGGS",
+    "keywords": ["comté","comte","comtés","comtes","fromage comté","fromage comte","fromage de comté","fromage de comte","comté râpé","comte rape"]
+  },
+  {
+    "displayName": "Reblochon",
+    "category": "DAIRY_EGGS",
+    "keywords": ["reblochon","reblochons","fromage reblochon"]
+  },
+  {
+    "displayName": "Raclette",
+    "category": "DAIRY_EGGS",
+    "keywords": ["raclette","raclettes","fromage à raclette","fromage a raclette","fromage raclette","tranches de raclette","tranche de raclette"]
+  },
+  {
+    "displayName": "Munster",
+    "category": "DAIRY_EGGS",
+    "keywords": ["munster","munsters","fromage munster","munster fermier"]
+  },
+  {
+    "displayName": "Oka",
+    "category": "DAIRY_EGGS",
+    "keywords": ["oka","fromage oka","fromage d'oka","fromage d’oka"]
+  },
+  {
+    "displayName": "Mimolette",
+    "category": "DAIRY_EGGS",
+    "keywords": ["mimolette","mimolettes","fromage mimolette"]
+  },
+  {
+    "displayName": "Cantal",
+    "category": "DAIRY_EGGS",
+    "keywords": ["cantal","cantals","fromage cantal","salers"]
+  },
+  {
+    "displayName": "Burrata",
+    "category": "DAIRY_EGGS",
+    "keywords": ["burrata","burratas","burrata fraîche","burrata fraiche","burratas fraîches","burratas fraiches"]
+  },
+  {
+    "displayName": "Vacherin",
+    "category": "DAIRY_EGGS",
+    "keywords": ["vacherin","vacherins","vacherin mont-d'or","vacherin mont-d’or","vacherin mont d'or","vacherin mont d’or","mont-d'or","mont-d’or","tête de moine","tete de moine","têtes de moine","tetes de moine","tête de moines","tete de moines"]
+  },
+  {
+    "displayName": "Pâte feuilletée",
+    "category": "BAKING",
+    "keywords": ["pâte feuilletée","pate feuilletee","pâtes feuilletées","pates feuilletees","pâte feuilletée pur beurre","pate feuilletee pur beurre","pâte feuilletée prête à dérouler","pate feuilletee prete a derouler","pâte feuilletée fraîche","pate feuilletee fraiche","pâte feuilletée surgelée","pate feuilletee surgelee"]
+  },
+  {
+    "displayName": "Pâte brisée",
+    "category": "BAKING",
+    "keywords": ["pâte brisée","pate brisee","pâtes brisées","pates brisees","pâte brisée pour tarte","pate brisee pour tarte","pâte brisée prête à dérouler","pate brisee prete a derouler","pâte à tarte","pate a tarte","pâtes à tarte","pates a tarte","pâte sablée","pate sablee","pâte sucrée","pate sucree"]
+  },
+  {
+    "displayName": "Pâte à pizza",
+    "category": "BAKERY",
+    "keywords": ["pâte à pizza","pate a pizza","pâtes à pizza","pates a pizza","pâte à pizza fraîche","pate a pizza fraiche","pâte à pizza prête","pate a pizza prete","pâte à pizza surgelée","pate a pizza surgelee"]
+  },
+  {
+    "displayName": "Pain de campagne",
+    "category": "BAKERY",
+    "keywords": ["pain de campagne","pains de campagne","pain campagnard","pain de campagne au levain","pain de tradition"]
+  },
+  {
+    "displayName": "Brioche",
+    "category": "BAKERY",
+    "keywords": ["brioche","brioches","brioche tressée","brioche tressee","brioche nanterre","pain brioché","pain brioche","pains briochés","pains brioches","pain au lait","pains au lait"]
+  },
+  {
+    "displayName": "Biscottes",
+    "category": "BAKERY",
+    "keywords": ["biscotte","biscottes","biscottes au blé","biscottes au ble","biscottes complètes","biscottes completes","pain grillé","pain grille","pains grillés","pains grilles","tranches de pain grillé","tranches de pain grille","rôties","roties","rôtie","rotie"]
+  },
+  {
+    "displayName": "Herbes de Provence",
+    "category": "SPICES_HERBS",
+    "keywords": ["herbes de provence","mélange d'herbes de provence","mélange d’herbes de provence","melange d'herbes de provence","melange d’herbes de provence","herbes provençales","herbes provencales","mélange d'herbes provençales","mélange d’herbes provençales","melange d'herbes provencales","melange d’herbes provencales"]
+  },
+  {
+    "displayName": "Piment d'Espelette",
+    "category": "SPICES_HERBS",
+    "keywords": ["piment d'espelette","piment d’espelette","piments d'espelette","piments d’espelette","poudre d'espelette","poudre d’espelette","piment d'espelette en poudre","piment d’espelette en poudre"]
+  },
+  {
+    "displayName": "Bouillon en cube",
+    "category": "PANTRY",
+    "keywords": ["cube de bouillon","cubes de bouillon","bouillon en cube","bouillon cube","bouillon en poudre","bouillon de poulet en cube","bouillon de bœuf en cube","bouillon de boeuf en cube","bouillon de légumes en cube","bouillon de legumes en cube","cube de bouillon de poulet","cube de bouillon de bœuf","cube de bouillon de boeuf"]
+  },
+  {
+    "displayName": "Fond de veau",
+    "category": "PANTRY",
+    "keywords": ["fond de veau","fonds de veau","fond brun de veau","fond de veau déshydraté","fond de veau deshydrate","fond de veau en poudre"]
+  },
+  {
+    "displayName": "Crème de marrons",
+    "category": "BREAKFAST_SPREADS",
+    "keywords": ["crème de marrons","creme de marrons","crèmes de marrons","cremes de marrons","purée de marrons","puree de marrons","purée de marrons sucrée","puree de marrons sucree","crème de marron","creme de marron"]
+  },
+  {
+    "displayName": "Sucre vanillé",
+    "category": "BAKING",
+    "keywords": ["sucre vanillé","sucre vanille","sucre à la vanille","sucre a la vanille","sucre vanillé en sachet","sucre vanille en sachet","sachet de sucre vanillé","sachet de sucre vanille"]
+  },
+  {
+    "displayName": "Gousse de vanille",
+    "category": "BAKING",
+    "keywords": ["gousse de vanille","gousses de vanille","vanille en gousse","vanille en gousses","gousse de vanille fendue"]
+  },
+  {
+    "displayName": "Fleur de sel",
+    "category": "SPICES_HERBS",
+    "keywords": ["fleur de sel","fleurs de sel","sel de guérande","sel de guerande","sel fleur"]
+  },
+  {
+    "displayName": "Pâte de curry",
+    "category": "WORLD_FOODS",
+    "keywords": ["pâte de curry","pate de curry","pâtes de curry","pates de curry","pâte de curry rouge","pate de curry rouge","pâte de curry verte","pate de curry verte","pâte de curry jaune","pate de curry jaune","pâte de curry thaï","pate de curry thai","pâte de curry rouge thaïe","pate de curry rouge thaie","pâte de curry vert","pate de curry vert"]
+  },
+  {
+    "displayName": "Gélatine",
+    "category": "BAKING",
+    "keywords": ["gélatine","gelatine","gélatines","gelatines","gélatine en poudre","gelatine en poudre","feuilles de gélatine","feuilles de gelatine","feuille de gélatine","feuille de gelatine","gélatine alimentaire","gelatine alimentaire","feuilles de gélatine neutres","feuilles de gelatine neutres"]
+  },
+  {
+    "displayName": "Poudre d'amandes",
+    "category": "BAKING",
+    "keywords": ["poudre d'amandes","poudre d’amandes","poudre d'amande","poudre d’amande","amandes moulues","amande moulue","amandes en poudre"]
+  },
+  {
+    "displayName": "Pâte d'amande",
+    "category": "BAKING",
+    "keywords": ["pâte d'amande","pâte d’amande","pate d'amande","pate d’amande","pâte d'amandes","pâte d’amandes","pate d'amandes","pate d’amandes","massepain","marzipan","pâte d'amande colorée","pâte d’amande colorée","pate d'amande coloree","pate d’amande coloree"]
+  },
+  {
+    "displayName": "Chocolat à cuire",
+    "category": "BAKING",
+    "keywords": ["chocolat à cuire","chocolat a cuire","chocolat mi-sucré","chocolat mi-sucre","chocolat noir à cuire","chocolat noir a cuire","tablette de chocolat","chocolat blanc","chocolat au lait","chocolat au lait à cuire","chocolat au lait a cuire","chocolat noir 70 %","chocolat noir 70%"]
+  },
+  {
+    "displayName": "Pâte à tartiner",
+    "category": "BREAKFAST_SPREADS",
+    "keywords": ["pâte à tartiner","pate a tartiner","pâtes à tartiner","pates a tartiner","pâte à tartiner aux noisettes","pate a tartiner aux noisettes","pâte à tartiner au chocolat","pate a tartiner au chocolat","nutella","pâte à tartiner aux spéculoos","pate a tartiner aux speculoos","beurre de spéculoos","beurre de speculoos","sirop de liège","sirop de liege","cassonade de liège","cassonade de liege"]
+  },
+  {
+    "displayName": "Lait concentré sucré",
+    "category": "CANNED_JARRED",
+    "keywords": ["lait concentré sucré","lait concentre sucre","lait condensé","lait condense","lait concentré","lait concentre","lait condensé sucré","lait condense sucre","lait concentré en boîte","lait concentre en boite","lait condensé en boîte","lait condense en boite"]
+  },
+  {
+    "displayName": "Sardines",
+    "category": "CANNED_JARRED",
+    "keywords": ["sardine","sardines","sardines à l'huile","sardines à l’huile","sardines a l'huile","sardines a l’huile","sardines en boîte","sardines en boite","sardines en conserve","sardines à l'huile d'olive","sardines à l’huile d’olive","sardines a l'huile d'olive","sardines a l’huile d’olive"]
+  },
+  {
+    "displayName": "Tapenade",
+    "category": "CANNED_JARRED",
+    "keywords": ["tapenade","tapenades","tapenade noire","tapenade verte","tapenade d'olives","tapenade d’olives","tapenade d'olives noires","tapenade d’olives noires"]
+  },
+  {
+    "displayName": "Bouillon de bœuf",
+    "category": "CANNED_JARRED",
+    "keywords": ["bouillon de bœuf","bouillon de boeuf","bouillons de bœuf","bouillons de boeuf","fond de bœuf","fond de boeuf","fonds de bœuf","fonds de boeuf","bouillon de bœuf faible en sodium","bouillon de boeuf faible en sodium"]
+  },
+  {
+    "displayName": "Champignons en conserve",
+    "category": "CANNED_JARRED",
+    "keywords": ["champignon en conserve","champignons en conserve","champignon en boîte","champignon en boite","champignons en boîte","champignons en boite","champignons en conserve tranchés","champignons en conserve tranches","champignons en boîte tranchés","champignons en boite tranches"]
+  },
+  {
+    "displayName": "Fèves au lard",
+    "category": "CANNED_JARRED",
+    "keywords": ["fèves au lard","feves au lard","fève au lard","feve au lard","fèves au lard en conserve","feves au lard en conserve","fèves au lard en boîte","feves au lard en boite","fèves en conserve","feves en conserve","fèves en boîte","feves en boite","fèves cuites en conserve","feves cuites en conserve"]
+  },
+  {
+    "displayName": "Frites surgelées",
+    "category": "FROZEN",
+    "keywords": ["frites surgelées","frites surgelees","frites congelées","frites congelees","frite surgelée","frite surgelee","frites de pommes de terre surgelées","frites de pommes de terre surgelees","frites surgelées au four","frites surgelees au four","frites surgelées classiques","frites surgelees classiques"]
+  },
+  {
+    "displayName": "Spéculoos",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["spéculoos","speculoos","spéculoos en biscuits","speculoos en biscuits","biscuits spéculoos","biscuits speculoos","biscuits au caramel","biscuits de noël","biscuits de noel","biscuits à la cannelle","biscuits a la cannelle"]
+  },
+  {
+    "displayName": "Chocolat au lait en tablette",
+    "category": "SNACKS_BEVERAGES",
+    "keywords": ["tablette de chocolat au lait","tablettes de chocolat au lait","barre de chocolat noir","barres de chocolat noir","chocolat au lait en tablette","chocolat noir en tablette"]
+  },
+  {
+    "displayName": "Poudre de cacao sucrée",
+    "category": "PANTRY",
+    "keywords": ["chocolat chaud","cacao chaud","mélange pour chocolat chaud","melange pour chocolat chaud","poudre pour chocolat chaud","cacao sucré en poudre","cacao sucre en poudre"]
+  },
+  {
+    "displayName": "Pois cassés",
+    "category": "GRAINS_PASTA",
+    "keywords": ["pois cassé","pois casse","pois cassés","pois casses","pois jaunes cassés","pois jaunes casses","pois verts cassés","pois verts casses","pois secs cassés","pois secs casses"]
+  },
+  {
+    "displayName": "Millet",
+    "category": "GRAINS_PASTA",
+    "keywords": ["millet","millets","graines de millet","semoule de millet"]
+  },
+  {
+    "displayName": "Sarrasin",
+    "category": "GRAINS_PASTA",
+    "keywords": ["sarrasin","sarrasins","farine de sarrasin","graines de sarrasin","kasha","blé noir","ble noir","gruau de sarrasin"]
+  },
+  {
+    "displayName": "Riz sauvage",
+    "category": "GRAINS_PASTA",
+    "keywords": ["riz sauvage","riz sauvages","riz noir","riz rouge","riz complet"]
+  },
+    { "displayName":"Jus de tomate", "category":"SNACKS_BEVERAGES", "keywords":["jus de tomate","jus de tomates"] },
+    { "displayName":"Dinde", "category":"MEAT_SEAFOOD", "keywords":["dinde","escalope de dinde","escalopes de dinde","blanc de dinde","blancs de dinde","filet de dinde","cuisse de dinde","dindonneau","aiguillettes de dinde"] },
+    { "displayName":"Knacks", "category":"MEAT_SEAFOOD", "keywords":["knack","knacks","knacki","knackis","saucisse de strasbourg","saucisses de strasbourg","saucisse de francfort","saucisses de francfort","hot dog","hot dogs","saucisse viennoise"] },
+    { "displayName":"Charcuterie", "category":"MEAT_SEAFOOD", "keywords":["charcuterie","charcuteries","assortiment de charcuterie","viande froide","viandes froides","tranches de charcuterie"] },
+    { "displayName":"Palourdes", "category":"MEAT_SEAFOOD", "keywords":["palourde","palourdes","praire","praires","clams","clam","vongole","vongoles"] },
+    { "displayName":"Calamar", "category":"MEAT_SEAFOOD", "keywords":["calamar","calamars","seiche","seiches","chipirons","chipiron","anneaux de calamar","anneaux de calamars","rondelles de calamar","supions"] },
+    { "displayName":"Poulpe", "category":"MEAT_SEAFOOD", "keywords":["poulpe","poulpes","pieuvre","pieuvres","tentacules de poulpe","octopus"] },
+    { "displayName":"Anchois", "category":"CANNED_JARRED", "keywords":["anchois","anchois à l'huile","filet d'anchois","filets d'anchois","anchois marinés","anchois en conserve","anchois salés","pâte d'anchois"] },
+    { "displayName":"Soupe en conserve", "category":"CANNED_JARRED", "keywords":["crème de champignons","velouté de champignons","soupe de champignons","soupe en boîte","soupe en conserve","velouté en brique","soupe en brique","crème de poulet"] },
+    { "displayName":"Relish", "category":"CANNED_JARRED", "keywords":["relish","relish de cornichons","relish de concombre","relish de légumes","sweet relish"] },
+    { "displayName":"Crème de coco", "category":"WORLD_FOODS", "keywords":["crème de coco","crème de noix de coco","crème de coco en boîte","cream of coconut","crème de coco sucrée"] },
+    { "displayName":"Raisins secs", "category":"SNACKS_BEVERAGES", "keywords":["raisin sec","raisins secs","raisins de corinthe","raisins de smyrne","raisins sultanines","sultanines","raisins blonds","raisins de malaga"] },
+    { "displayName":"Guimauves", "category":"SNACKS_BEVERAGES", "keywords":["guimauve","guimauves","mini guimauves","mini-guimauves","marshmallow","marshmallows","chamallow","chamallows"] },
+    { "displayName":"Chocolat", "category":"SNACKS_BEVERAGES", "keywords": ["chocolat","chocolat à pâtisser","chocolat pâtissier","chocolat de ménage","tablettes de chocolat","carré de chocolat","carrés de chocolat","chocolat noir","tablette de chocolat noir"] },
+    { "displayName":"Espresso", "category":"SNACKS_BEVERAGES", "keywords":["espresso","expresso","café espresso","café expresso","café express"] },
+    { "displayName":"Tonic", "category":"SNACKS_BEVERAGES", "keywords":["tonic","eau tonique","tonic water","indian tonic"] },
+    { "displayName":"Cidre", "category":"SNACKS_BEVERAGES", "keywords":["cidre","cidre brut","cidre fermier","cidre de pomme","cidre bouché"] },
+    { "displayName":"Galettes de riz soufflé", "category":"SNACKS_BEVERAGES", "keywords":["galette de riz soufflé","galettes de riz soufflé","galettes de riz soufflées","galette de riz soufflée","gâteau de riz soufflé","gâteaux de riz soufflé"] },
+    { "displayName":"Décors en sucre", "category":"BAKING", "keywords":["vermicelles en sucre","vermicelle en sucre","vermicelles de chocolat","vermicelles colorés","vermicelles multicolores","paillettes de chocolat","billes de sucre","perles de sucre","décors en sucre","décoration en sucre","sprinkles","nonpareilles","nonpareil"] },
+    { "displayName":"Houmous", "category":"DAIRY_EGGS", "keywords":["houmous","hummus","humus","houmos","purée de pois chiches"] },
+    { "displayName":"Guacamole", "category":"DAIRY_EGGS", "keywords":["guacamole"] },
+    { "displayName":"Margarine", "category":"DAIRY_EGGS", "keywords":["margarine","margarines","margarine végétale","margarine allégée"] },
+    { "displayName":"Noix de coco râpée", "category":"BAKING", "keywords":["noix de coco râpée","coco râpée","noix de coco séchée","copeaux de noix de coco","copeaux de coco","noix de coco déshydratée","coco déshydratée","coco desséchée","noix de coco en copeaux","flocons de noix de coco","flocons de coco"] },
+    { "displayName":"Graisse végétale", "category":"PANTRY", "keywords":["graisse végétale","végétaline","graisse de cuisson","matière grasse végétale","graisse alimentaire"] },
+    { "displayName":"Saindoux", "category":"PANTRY", "keywords":["saindoux","graisse de porc","graisse de canard","graisse d'oie"] },
+    { "displayName":"Assaisonnement pour tacos", "category":"SPICES_HERBS", "keywords":["assaisonnement pour tacos","assaisonnement tacos","épices pour tacos","mélange d'épices pour tacos","mélange d'épices tacos","épices tacos","mélange pour tacos","assaisonnement pour fajitas","épices pour fajitas","mélange d'épices pour fajitas","taco seasoning"] },
+    { "displayName":"Épices pour tarte à la citrouille", "category":"SPICES_HERBS", "keywords":["mélange d'épices pour tarte à la citrouille","épices pour tarte à la citrouille","mélange d'épices pour tarte au potiron","épices pour tarte au potiron","épices pour pain d'épices","mélange d'épices pour pain d'épices","pumpkin pie spice"] },
+    { "displayName":"Sel d'ail", "category":"SPICES_HERBS", "keywords":["sel d'ail","sel à l'ail","sel ail"] },
+    { "displayName":"Mélasse", "category":"PANTRY", "keywords":["mélasse","mélasse noire","blackstrap","mélasse de canne","mélasse de canne à sucre","mélasse de betterave"] },
+    { "displayName":"Sirop de maïs", "category":"PANTRY", "keywords":["sirop de maïs","sirop de glucose","sirop de glucose-fructose","glucose","sirop de maïs léger","sirop de maïs foncé"] },
+    { "displayName":"Crème de tartre", "category":"BAKING", "keywords":["crème de tartre","tartre","tartre de potassium","crème tartre"] },
+    { "displayName":"Préparation pour pancakes", "category":"BAKING", "keywords":["préparation pour pancakes","préparation pour crêpes","préparation pour gaufres","préparation pour pancake","mélange pour pancakes","mélange à pancakes","mélange pour crêpes","mix pour pancakes","farine à pancakes","préparation pour blinis","pancake mix"] },
+    { "displayName":"Nouilles aux œufs", "category":"GRAINS_PASTA", "keywords":["nouilles aux œufs","nouilles à l'œuf","nouilles aux œufs frais","nouilles chinoises aux œufs","pâtes aux œufs"] },
+    { "displayName":"Tapioca", "category":"GRAINS_PASTA", "keywords":["tapioca","perles de tapioca","perles du japon","fécule de tapioca","farine de tapioca","amidon de tapioca","tapioca perlé"] },
+    { "displayName":"Pâte à wonton", "category":"WORLD_FOODS", "keywords":["pâte à wonton","pâtes à wonton","feuilles de wonton","feuille de wonton","feuilles de raviolis chinois","pâte à raviolis chinois","pâte à gyoza","pâtes à gyoza","feuilles de gyoza","feuilles à gyoza","wonton wrappers","pâte wonton"] },
+    { "displayName":"Naan", "category":"BAKERY", "keywords":["naan","pain naan","pains naan","naans","pain indien","naan au fromage","naan nature"] },
+    { "displayName":"Germes de soja", "category":"PRODUCE", "keywords":["germes de soja","germe de soja","pousses de soja","pousse de soja","germes de haricot mungo","germes de haricots mungo","pousses de haricot mungo","germes de mungo","soja germé","haricots mungo germés"] },
+    { "displayName":"Gombo", "category":"PRODUCE", "keywords":["gombo","gombos","okra","okras","gombo frais"] },
+    { "displayName":"Tomatille", "category":"PRODUCE", "keywords":["tomatille","tomatilles","tomatillo","tomatillos","tomate verte mexicaine","tomates vertes mexicaines"] },
+    { "displayName":"Piment oiseau", "category":"PRODUCE", "keywords":["piment oiseau","piments oiseaux","piment thaï","piments thaï","petit piment thaï","petits piments thaï","piment œil d'oiseau","bird's eye chili","piment langue d'oiseau"], "driedCategory": "SPICES_HERBS" },
+    { "displayName":"Feuilles de combava", "category":"PRODUCE", "keywords":["feuille de combava","feuilles de combava","combava","feuilles de citron kaffir","feuille de citron kaffir","feuilles de lime kaffir","feuilles de kaffir","feuille de kaffir","kaffir lime","citron combava","feuilles de makrut"], "driedCategory": "SPICES_HERBS" },
+    { "displayName":"Raifort", "category":"PRODUCE", "keywords":["raifort","raifort frais","racine de raifort","raifort râpé"] },
+    { "displayName":"Manioc", "category":"PRODUCE", "keywords":["manioc","racine de manioc","manioc frais","yuca","cassave","cassava","yucca"] },
+    { "displayName":"Chayotte", "category":"PRODUCE", "keywords":["chayotte","chayottes","chayote","chayotes","christophine","christophines","chouchou","chouchoute"] },
+    { "displayName":"Goyave", "category":"PRODUCE", "keywords":["goyave","goyaves","guava","goyavier"] },
+    { "displayName":"Pâté", "category":"MEAT_SEAFOOD", "keywords":["pâté","pâté de campagne","pâté de foie","pâté en croûte","rillettes","terrine","terrine de campagne","mousse de foie","foie gras"] },
+    { "displayName":"Purée de tomates", "category":"CANNED_JARRED", "keywords":["purée de tomates","purée de tomate","tomates en purée"] },
+    { "displayName":"Crème", "category":"DAIRY_EGGS", "keywords":["crème","crème épaisse","crème légère","crème allégée"] },
+    { "displayName":"Salade", "category":"PRODUCE", "keywords":["salade","batavia","feuilles de salade"] },
+    { "displayName":"Piment", "category":"PRODUCE", "keywords":["piment","piments","piment rouge","piments rouges","piment vert","piment frais","piment fort","piment de cayenne frais"], "driedCategory": "SPICES_HERBS" },
+    { "displayName":"Huîtres", "category":"MEAT_SEAFOOD", "keywords":["huître","huîtres","huîtres creuses","huîtres plates"] },
+    { "displayName":"Bouquet garni", "category":"SPICES_HERBS", "keywords":["bouquet garni","bouquets garnis","bouquet garni frais","bouquet garni séché","bouquet garni seche"] },
+    { "displayName": "Papier de riz", "category": "WORLD_FOODS", "keywords": ["papier de riz", "feuilles de riz", "feuille de riz", "galettes de riz vietnamiennes", "galette de riz vietnamienne"] },
+    { "displayName": "Herbes séchées", "category": "SPICES_HERBS", "keywords": ["herbes séchées", "herbes seches", "herbes sèches", "herbes aromatiques séchées", "mélange d'herbes", "herbes mélangées"] },
+    { "displayName": "Tamarin", "category": "WORLD_FOODS", "keywords": ["tamarin", "pâte de tamarin", "pate de tamarin"] },
+    { "displayName": "Wraps", "category": "BAKERY", "keywords": ["wrap", "wraps"] },
+    { "displayName": "Muesli", "category": "BREAKFAST_SPREADS", "keywords": ["muesli", "müesli", "muesli croustillant", "bircher muesli"] },
+    { "displayName": "Vin", "category": "SNACKS_BEVERAGES", "keywords": ["vin","vins"] }
+  ]
+}

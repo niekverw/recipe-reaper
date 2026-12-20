@@ -30,47 +30,71 @@ export const INGREDIENT_CATEGORIES: Record<string, IngredientCategory> = {
     emoji: '🥄',
     sortOrder: 4
   },
+  SPICES_HERBS: {
+    id: 'SPICES_HERBS',
+    name: 'Spices & Herbs',
+    emoji: '🌿',
+    sortOrder: 5
+  },
+  BAKING: {
+    id: 'BAKING',
+    name: 'Baking',
+    emoji: '🧁',
+    sortOrder: 6
+  },
+  BREAKFAST_SPREADS: {
+    id: 'BREAKFAST_SPREADS',
+    name: 'Breakfast & Spreads',
+    emoji: '🍯',
+    sortOrder: 7
+  },
+  WORLD_FOODS: {
+    id: 'WORLD_FOODS',
+    name: 'World Foods',
+    emoji: '🌏',
+    sortOrder: 8
+  },
   CANNED_JARRED: {
     id: 'CANNED_JARRED',
     name: 'Canned & Jarred',
     emoji: '🥫',
-    sortOrder: 5
+    sortOrder: 9
   },
   FROZEN: {
     id: 'FROZEN',
     name: 'Frozen',
     emoji: '🧊',
-    sortOrder: 6
+    sortOrder: 10
   },
   BAKERY: {
     id: 'BAKERY',
     name: 'Bakery',
     emoji: '🍞',
-    sortOrder: 7
+    sortOrder: 11
   },
   GRAINS_PASTA: {
     id: 'GRAINS_PASTA',
     name: 'Grains & Pasta',
     emoji: '🍝',
-    sortOrder: 8
+    sortOrder: 12
   },
   SNACKS_BEVERAGES: {
     id: 'SNACKS_BEVERAGES',
     name: 'Snacks & Beverages',
     emoji: '🥤',
-    sortOrder: 9
+    sortOrder: 13
   },
   PERSONAL_CARE: {
     id: 'PERSONAL_CARE',
     name: 'Personal Care',
     emoji: '🧴',
-    sortOrder: 10
+    sortOrder: 14
   },
   OTHER: {
     id: 'OTHER',
     name: 'Other',
     emoji: '📦',
-    sortOrder: 11
+    sortOrder: 15
   }
 }
 
@@ -85,5 +109,8 @@ export function getAllCategories(): IngredientCategory[] {
  * Get category by ID
  */
 export function getCategoryById(id: string): IngredientCategory {
-  return INGREDIENT_CATEGORIES[id] || INGREDIENT_CATEGORIES.OTHER
+  // Stored ids from older/newer versions may be unknown; never look up inherited keys ("constructor").
+  return Object.prototype.hasOwnProperty.call(INGREDIENT_CATEGORIES, id)
+    ? INGREDIENT_CATEGORIES[id]
+    : INGREDIENT_CATEGORIES.OTHER
 }

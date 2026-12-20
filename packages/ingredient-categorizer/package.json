@@ -1,7 +1,7 @@
 {
   "name": "ingredient-categorizer",
-  "version": "0.1.0",
-  "description": "Categorize grocery ingredient text into shopping list sections. ~380 built-in ingredients with 1500+ keywords (English), custom mappings supported.",
+  "version": "0.2.0",
+  "description": "Categorize grocery ingredient text into shopping list sections. Built-in data for English, Dutch, German, French, Spanish and Italian (~450 ingredients each), accent-insensitive, custom mappings supported.",
   "license": "MIT",
   "author": "Niek Verweij",
   "repository": {
@@ -19,7 +19,14 @@
     "grocery",
     "shopping",
     "food",
-    "recipe"
+    "recipe",
+    "i18n",
+    "multilingual",
+    "dutch",
+    "german",
+    "french",
+    "spanish",
+    "italian"
   ],
   "type": "commonjs",
   "sideEffects": false,

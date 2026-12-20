@@ -1,5 +1,6 @@
 import { ingredientParser } from '../utils/ingredientParser'
-import { ingredientCategorizer } from 'ingredient-categorizer'
+import { getCategorizer, resolveLanguage, SUPPORTED_LANGUAGES } from 'ingredient-categorizer'
+import type { CategorizedIngredient, IngredientLanguage } from 'ingredient-categorizer'
 
 export interface ShoppingListItem {
   id: string
@@ -25,7 +26,64 @@ export interface ParsedIngredient {
   originalText: string
 }
 
+export interface CategorizationLanguages {
+  /** Language of the recipe the ingredient comes from (`recipes.language`), if any. */
+  recipeLanguage?: string | null
+  /** The user's preferred language, tried first when the language has to be guessed. */
+  userLanguage?: string | null
+}
+
+/** Fallback matches in a guessed language must be whole-word/exact (confidence >= 0.85). */
+const GUESSED_LANGUAGE_MIN_CONFIDENCE = 0.85
+
 export class ShoppingListService {
+  /**
+   * Categorizes one ingredient line.
+   *
+   * - Recipe with a supported language: that language first; a non-OTHER result wins.
+   *   Otherwise (mistagged recipe) English, the user's language and the other languages
+   *   are tried; no match at all: the recipe-language result.
+   * - No recipe, or an unsupported recipe language: an exact match in the user's language,
+   *   then English at confidence >= 0.85, then the user's language and the other languages
+   *   (>= 0.85 each), and finally the weaker English result.
+   * Non-English guesses must be whole-word/exact matches (confidence >= 0.85).
+   */
+  static categorizeIngredient(text: string, languages: CategorizationLanguages = {}): CategorizedIngredient {
+    const recipeLanguage = resolveLanguage(languages.recipeLanguage)
+    const userLanguage = resolveLanguage(languages.userLanguage)
+    const run = (language: IngredientLanguage) => getCategorizer(language).categorizeIngredient(text)
+    const found = (result: CategorizedIngredient, minConfidence = 0) =>
+      result.category.id !== 'OTHER' && result.confidence >= minConfidence
+
+    const guess = (skip: Set<IngredientLanguage>): CategorizedIngredient | null => {
+      const order = new Set<IngredientLanguage>(['en'])
+      if (userLanguage) order.add(userLanguage)
+      SUPPORTED_LANGUAGES.forEach(language => order.add(language))
+      for (const language of order) {
+        if (skip.has(language)) continue
+        const result = run(language)
+        if (found(result, language === 'en' ? 0 : GUESSED_LANGUAGE_MIN_CONFIDENCE)) return result
+      }
+      return null
+    }
+
+    if (recipeLanguage) {
+      const own = run(recipeLanguage)
+      if (found(own)) return own
+      return guess(new Set([recipeLanguage])) ?? own
+    }
+
+    if (userLanguage && userLanguage !== 'en') {
+      const own = run(userLanguage)
+      if (found(own, 1)) return own
+    }
+    const english = run('en')
+    if (found(english, GUESSED_LANGUAGE_MIN_CONFIDENCE)) return english
+    const others = new Set<IngredientLanguage>(['en'])
+    const guessed = guess(others)
+    return guessed ?? english
+  }
+
   /**
    * Determines if two shopping list items should be combined based on their similarity
    */
@@ -99,7 +157,8 @@ export class ShoppingListService {
   static async processIngredientsForAddition(
     ingredients: string[],
     existingItems: ShoppingListItem[],
-    scale: number = 1
+    scale: number = 1,
+    languages: CategorizationLanguages = {}
   ): Promise<{
     itemsToAdd: Array<Omit<ShoppingListItem, 'id' | 'createdAt' | 'updatedAt'>>
     itemsToUpdate: Array<{ item: ShoppingListItem; newIngredient: string; newQuantity: string }>
@@ -129,7 +188,7 @@ export class ShoppingListService {
       const parsedIngredient = parsed.length > 0 ? parsed[0] : null
 
       // Categorize the ingredient
-      const categorized = ingredientCategorizer.categorizeIngredient(scaledIngredient)
+      const categorized = this.categorizeIngredient(scaledIngredient, languages)
 
       // Check if we already have this exact ingredient
       const normalizedNew = this.normalizeIngredientText(scaledIngredient)
