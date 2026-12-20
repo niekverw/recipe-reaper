@@ -48,9 +48,11 @@ export interface Recipe {
   authorHouseholdName?: string // feed items only
   // Feed items only (with authorUsername, authorHouseholdName and commentCount)
   lastActivityAt?: string
-  lastActivityType?: 'recipe' | 'comment'
+  lastActivityType?: 'recipe' | 'comment' | 'comment_photo'
   lastActivityUsername?: string
-  latestComments?: { id: string; username: string; displayName?: string; body: string; createdAt: string }[]
+  latestComments?: { id: string; username: string; displayName?: string; body: string; imageUrl?: string; createdAt: string }[]
+  /** Set when the newest activity is a photo comment (the feed shows a photo post) */
+  latestPhoto?: { commentId: string; username: string; displayName?: string; body: string; imageUrl: string; createdAt: string }
   shareToken?: string // secret for share links of non-public recipes; only sent to editors
   createdAt: string
   updatedAt: string

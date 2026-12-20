@@ -395,6 +395,19 @@ export class PostgreSQLDatabase {
       `)
       await client.query('CREATE INDEX IF NOT EXISTS idx_recipe_comments_recipe_created ON recipe_comments (recipe_id, created_at)')
 
+      // Comment photos (also in migrations/20261219_09_comment_photos.sql)
+      await client.query('ALTER TABLE recipe_comments ADD COLUMN IF NOT EXISTS image_id TEXT')
+      await client.query('ALTER TABLE recipe_comments DROP CONSTRAINT IF EXISTS recipe_comments_body_check')
+      await client.query(`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'recipe_comments_content_check' AND conrelid = 'recipe_comments'::regclass) THEN
+            ALTER TABLE recipe_comments ADD CONSTRAINT recipe_comments_content_check
+              CHECK (char_length(body) <= 1000 AND (char_length(body) >= 1 OR image_id IS NOT NULL));
+          END IF;
+        END $$
+      `)
+
       await client.query('COMMIT')
       logger.info('PostgreSQL tables and indexes created successfully')
     } catch (error) {

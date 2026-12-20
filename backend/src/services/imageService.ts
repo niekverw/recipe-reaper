@@ -161,6 +161,21 @@ class ImageService {
     }
   }
 
+  /**
+   * One display-size JPEG for a comment photo (HEIC converted, rotated, max 1600px, transparency flattened).
+   * sharp drops EXIF/GPS metadata unless withMetadata() is used, and it is not used here. Throws on non-images.
+   */
+  async processCommentPhoto(imageBuffer: Buffer, originalName?: string): Promise<Buffer> {
+    let input = imageBuffer
+    if (this.isHeicFile(originalName)) input = await this.convertHeicToJpeg(imageBuffer)
+    return sharp(input)
+      .rotate()
+      .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
+      .flatten({ background: { r: 255, g: 255, b: 255 } })
+      .jpeg({ quality: 82, progressive: true })
+      .toBuffer()
+  }
+
   /** Matches only names this service generates: <uuid>[_small|_medium].(jpg|webp) */
   static readonly FILENAME_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:_(?:small|medium))?\.(?:jpg|webp)$/i
 

@@ -3,6 +3,7 @@ import multer from 'multer'
 import { recipeController } from '../controllers/recipeController'
 import { commentController } from '../controllers/commentController'
 import { requireAuth, optionalAuth } from '../middleware/auth'
+import { createError } from '../middleware/errorHandler'
 
 // Helper function to conditionally apply auth based on environment
 // Ensures NODE_ENV set at runtime takes precedence over .env file
@@ -86,7 +87,13 @@ recipeRoutes.get('/:id', optionalAuth, recipeController.getRecipeById)
 
 // Comments: signed in always (not conditionalAuth), and 404 for anyone who may not comment
 recipeRoutes.get('/:id/comments', requireAuth, commentController.list)
-recipeRoutes.post('/:id/comments', requireAuth, commentController.create)
+// Optional photo (multipart field "photo"); same size and type rules as recipe images
+const commentPhoto = (req: Request, res: Response, next: NextFunction) =>
+  upload.single('photo')(req, res, (error: any) => {
+    if (!error) return next()
+    next(createError(error.code === 'LIMIT_FILE_SIZE' ? 'Photo is too large (max 10MB)' : 'Could not read the upload', 400))
+  })
+recipeRoutes.post('/:id/comments', requireAuth, commentPhoto, commentController.create)
 
 // POST /api/recipes/:id/copy - Copy a recipe (requires authentication in production)
 recipeRoutes.post('/:id/copy', conditionalAuth(requireAuth), recipeController.copyRecipe)

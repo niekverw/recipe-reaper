@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
+import { Fragment, useState, useEffect, useCallback, useRef, useMemo, type ReactNode } from 'react'
 import { nameSuffix } from '../utils/displayNameSuffix'
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import {
@@ -39,6 +39,7 @@ import { friendsApi } from '../services/friendsApi'
 import { useFriendRefresh } from '../hooks/useFriendRefresh'
 import { queryKeys } from '../query/keys'
 import { RecipeComments } from '../components/recipes/RecipeComments'
+import { RecipeImageSlides } from '../components/recipes/RecipeImageSlides'
 import { FriendRecipeTeaser } from '../components/FriendRecipeTeaser'
 import { FriendLinkBanner } from '../components/FriendLinkBanner'
 import { scaleIngredient } from '../utils/scaleIngredient'
@@ -307,6 +308,13 @@ function RecipeDetailPage() {
     queryFn: friendsApi.getCode,
     enabled: Boolean(household && recipe?.canEdit && recipe.visibility !== 'household')
   })
+  // Photos from the comments the viewer may read (the same query the comments dialog uses), newest first
+  const commentPhotos = useQuery({
+    queryKey: queryKeys.comments(recipe?.id ?? ''),
+    queryFn: () => apiService.getComments(recipe!.id),
+    enabled: Boolean(recipe?.canComment && (recipe.commentCount ?? 0) > 0 && !offline)
+  })
+  const photos = useMemo(() => (commentPhotos.data ?? []).filter(c => c.imageUrl).reverse(), [commentPhotos.data])
   const scaleMenuRef = useRef<HTMLDivElement | null>(null)
 
   // Section refs for mobile navigation
@@ -888,31 +896,30 @@ function RecipeDetailPage() {
       {/* Hero: title, photo, description, facts */}
       <header
         ref={descriptionRef}
-        className={`mb-8 grid gap-x-10 gap-y-5 sm:mb-10 ${recipe.image ? 'md:grid-cols-[minmax(0,1fr)_17rem] md:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_25rem]' : ''}`}
+        className={`mb-8 grid gap-x-10 gap-y-5 sm:mb-10 ${recipe.image || photos.length > 0 ? 'md:grid-cols-[minmax(0,1fr)_17rem] md:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_25rem]' : ''}`}
       >
         <h1 className="font-serif text-[2rem] font-semibold leading-[1.1] tracking-[-0.02em] text-stone-900 sm:text-display dark:text-stone-50 md:col-start-1 md:row-start-1">
           {recipe.name}
         </h1>
 
-        {recipe.image && (
-          <button
-            type="button"
-            onClick={openImageModal}
-            aria-label="View full-size photo"
-            className="relative block aspect-[3/2] w-full overflow-hidden rounded-xl bg-stone-100 dark:bg-stone-800 md:col-start-2 md:row-span-2 md:row-start-1 md:aspect-auto md:max-h-[25rem] md:min-h-60"
-          >
-            <ResponsiveImage
-              src={apiService.constructImageUrl(recipe.imageSizes?.small.url || recipe.image)}
-              alt={`${recipe.name} image`}
-              imageSizes={imageSizes}
-              blurDataUrl={recipe.blurDataUrl}
-              context="detail"
-              className="absolute inset-0 h-full w-full"
-              fetchPriority="high"
-              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-            />
-          </button>
-        )}
+        {(recipe.image || photos.length > 0) && (() => {
+          const heroClass = 'relative block aspect-[3/2] w-full overflow-hidden rounded-xl bg-stone-100 dark:bg-stone-800 md:col-start-2 md:row-span-2 md:row-start-1 md:aspect-auto md:max-h-[25rem] md:min-h-60'
+          const own = recipe.image && (
+            <button type="button" onClick={openImageModal} aria-label="View full-size photo" className={recipe.image && photos.length === 0 ? heroClass : 'absolute inset-0 block'}>
+              <ResponsiveImage
+                src={apiService.constructImageUrl(recipe.imageSizes?.small.url || recipe.image)}
+                alt={`${recipe.name} image`}
+                imageSizes={imageSizes}
+                blurDataUrl={recipe.blurDataUrl}
+                context="detail"
+                className="absolute inset-0 h-full w-full"
+                fetchPriority="high"
+                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+              />
+            </button>
+          )
+          return photos.length === 0 ? own : <RecipeImageSlides own={own || null} photos={photos} className={heroClass} />
+        })()}
 
         <div className="min-w-0 space-y-5 md:col-start-1 md:row-start-2">
           {(metaItems.length > 0 || showTagInput) && (

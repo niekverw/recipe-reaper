@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigationType } from 'react-router-dom'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { BookOpenIcon, ChatBubbleLeftIcon } from '@heroicons/react/24/outline'
+import { BookOpenIcon, ChatBubbleLeftIcon, PhotoIcon } from '@heroicons/react/24/outline'
 import AlertBanner from '../../../components/AlertBanner'
 import { RecipeCard } from '../../../components/RecipeCard'
+import { CommentPhoto } from '../../../components/recipes/CommentPhoto'
 import { CommentText } from '../../../components/recipes/commentEmoji'
 import { LoadMoreSentinel } from '../../../components/recipes/LoadMoreSentinel'
 import { Button } from '../../../components/ui/Button'
+import { Lightbox } from '../../../components/ui/Lightbox'
 import { useFriends } from '../../../hooks/useFriends'
 import { getNextOffset } from '../../../hooks/useRecipes'
 import { useSaveRecipe } from '../../../hooks/useSaveRecipe'
@@ -14,6 +16,7 @@ import { formatRelativeTime } from '../../../offline/relativeTime'
 import { queryKeys } from '../../../query/keys'
 import { apiService, type Recipe } from '../../../services/api'
 import { nameSuffix } from '../../../utils/displayNameSuffix'
+import { commentPhotoSrc } from '../../../utils/commentPhoto'
 import { useInviteFriends } from '../useInviteFriends'
 
 const PAGE_SIZE = 10
@@ -24,12 +27,39 @@ let feedScrollY = 0
 
 const link = 'rounded-sm font-medium text-accent-600 underline-offset-2 hover:underline dark:text-accent-400'
 
+/** A photo post: the newest activity is somebody's photo, shown large instead of the recipe card, with the recipe as a line below. */
+function PhotoPost({ recipe }: { recipe: Recipe }) {
+  const photo = recipe.latestPhoto!
+  const [open, setOpen] = useState(false)
+  const src = commentPhotoSrc(photo.imageUrl)
+  const who = `@${photo.username}${nameSuffix(photo.username, photo.displayName)}`
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label="View photo" className="flex w-full justify-center overflow-hidden rounded-xl bg-stone-100 dark:bg-stone-800">
+        <img src={src} alt={`Photo by @${photo.username}`} loading="lazy" className="max-h-[30rem] w-full object-contain" />
+      </button>
+      {open && <Lightbox src={src} alt={`Photo by @${photo.username}`} caption={who} onClose={() => setOpen(false)} />}
+      <p className="mt-1.5 px-1 text-[0.8125rem] leading-5 text-stone-700 dark:text-stone-300">
+        <span className="font-medium text-stone-900 dark:text-stone-50">@{photo.username}</span><span className="text-stone-500 dark:text-stone-400">{nameSuffix(photo.username, photo.displayName)}</span>
+        {photo.body && <> <CommentText text={photo.body} /></>}
+      </p>
+      <p className="mt-0.5 px-1 text-[0.8125rem] leading-5">
+        <Link to={`/recipe/${recipe.id}`} className={link}>
+          {recipe.name}{recipe.authorHouseholdName ? ` · ${recipe.authorHouseholdName}` : ''} →
+        </Link>
+      </p>
+    </>
+  )
+}
+
 /** One feed entry: why it is here, the recipe card, and its latest comments. Comment text is plain text. */
 function FeedItem({ recipe, onSave }: { recipe: Recipe; onSave: (recipe: Recipe) => void }) {
+  const photoPost = recipe.lastActivityType === 'comment_photo' && !!recipe.latestPhoto
   const commented = recipe.lastActivityType === 'comment'
-  const Icon = commented ? ChatBubbleLeftIcon : BookOpenIcon
+  const Icon = photoPost ? PhotoIcon : commented ? ChatBubbleLeftIcon : BookOpenIcon
   const when = recipe.lastActivityAt ? formatRelativeTime(Date.parse(recipe.lastActivityAt)) : ''
-  const comments = recipe.latestComments ?? []
+  // The photo post already shows its own photo comment
+  const comments = (recipe.latestComments ?? []).filter(c => !photoPost || c.id !== recipe.latestPhoto!.commentId)
   const total = recipe.commentCount ?? comments.length
   const commentsLink = `/recipe/${recipe.id}#comments`
 
@@ -38,15 +68,18 @@ function FeedItem({ recipe, onSave }: { recipe: Recipe; onSave: (recipe: Recipe)
       <p className="mb-1.5 flex items-center gap-1.5 text-xs leading-4 text-stone-500 dark:text-stone-400">
         <Icon className="size-4 shrink-0" aria-hidden="true" />
         <span className="truncate">
-          @{recipe.lastActivityUsername} {commented ? 'commented' : 'added a recipe'} · {when}
+          @{recipe.lastActivityUsername} {photoPost ? 'added a photo' : commented ? 'commented' : 'added a recipe'} · {when}
         </span>
       </p>
-      <RecipeCard recipe={recipe} layout="list" onCopy={onSave} />
+      {photoPost ? <PhotoPost recipe={recipe} /> : <RecipeCard recipe={recipe} layout="list" onCopy={onSave} />}
       <div className="mt-1.5 space-y-1 px-1 text-[0.8125rem] leading-5 text-stone-700 dark:text-stone-300">
         {comments.map(c => (
-          <p key={c.id} className="line-clamp-2 break-words">
-            <span className="font-medium text-stone-900 dark:text-stone-50">@{c.username}</span><span className="text-stone-500 dark:text-stone-400">{nameSuffix(c.username, c.displayName)}</span> <CommentText text={c.body} />
-          </p>
+          <div key={c.id}>
+            <p className="line-clamp-2 break-words">
+              <span className="font-medium text-stone-900 dark:text-stone-50">@{c.username}</span><span className="text-stone-500 dark:text-stone-400">{nameSuffix(c.username, c.displayName)}</span>{c.body && <> <CommentText text={c.body} /></>}
+            </p>
+            {c.imageUrl && <CommentPhoto imageUrl={c.imageUrl} alt={`Photo by @${c.username}`} caption={`@${c.username}${nameSuffix(c.username, c.displayName)}`} small />}
+          </div>
         ))}
         <p className="flex gap-4">
           {total > SHOWN_COMMENTS && <Link to={commentsLink} className={link}>View all {total} comments</Link>}

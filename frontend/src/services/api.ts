@@ -73,9 +73,11 @@ export interface Recipe {
   authorHouseholdName?: string
   /** Feed items: why the recipe is in the feed, and its latest two comments (oldest first); commentCount is the total */
   lastActivityAt?: string
-  lastActivityType?: 'recipe' | 'comment'
+  lastActivityType?: 'recipe' | 'comment' | 'comment_photo'
   lastActivityUsername?: string
   latestComments?: FeedComment[]
+  /** Set when the newest activity is a photo comment: the feed item is shown as a photo post */
+  latestPhoto?: FeedPhoto
   /** Secret for "anyone with the link" share URLs of Private recipes; only sent to editors */
   shareToken?: string
   createdAt: string
@@ -88,6 +90,17 @@ export interface FeedComment {
   username: string
   displayName?: string
   body: string
+  /** Photo of the comment (an authenticated API path) */
+  imageUrl?: string
+  createdAt: string
+}
+
+export interface FeedPhoto {
+  commentId: string
+  username: string
+  displayName?: string
+  body: string
+  imageUrl: string
   createdAt: string
 }
 
@@ -97,6 +110,8 @@ export interface RecipeComment {
   /** Only sent for people in your household or friends of it */
   displayName?: string
   body: string
+  /** Photo of the comment (an authenticated API path); body may then be empty */
+  imageUrl?: string
   createdAt: string
   /** The viewer wrote it, or belongs to the recipe's household */
   canDelete: boolean
@@ -375,10 +390,18 @@ class ApiService {
     return response.comments
   }
 
-  async addComment(recipeId: string, body: string): Promise<RecipeComment> {
+  async addComment(recipeId: string, body: string, photo?: File): Promise<RecipeComment> {
+    let payload: BodyInit
+    if (photo) {
+      payload = new FormData()
+      payload.append('body', body)
+      payload.append('photo', photo)
+    } else {
+      payload = JSON.stringify({ body })
+    }
     const response = await this.request<{ comment: RecipeComment }>(`/recipes/${recipeId}/comments`, {
       method: 'POST',
-      body: JSON.stringify({ body }),
+      body: payload,
     })
     return response.comment
   }

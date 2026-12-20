@@ -6,6 +6,7 @@ frontend/node_modules/
 
 # data: 
 backend/data/uploads/
+backend/data/comment-photos/
 backend/data/uploads-trash-*/
 # Vite / build outputs
 dist/

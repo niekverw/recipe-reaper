@@ -2,7 +2,8 @@ import { createError } from '../middleware/errorHandler'
 import { randomUUID } from 'crypto'
 import { normalizeStoredChefNotes } from '../utils/chefNotes'
 import { PostgreSQLDatabase } from './database-pg'
-import { commentModel } from './commentModel'
+import { commentModel, commentImageUrl } from './commentModel'
+import { commentPhotoService } from '../services/commentPhotoService'
 import { friendshipModel } from './friendshipModel'
 import { Recipe, CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, IngredientCategory, Visibility } from '../types/recipe'
 import { ingredientParser } from '../utils/ingredientParser'
@@ -349,10 +350,17 @@ export const recipeModel = {
     for (const r of recipes) {
       const comments = latest.get(r.id) ?? []
       r.commentCount = counts.get(r.id) ?? 0
-      r.latestComments = comments.map(({ id, username, displayName, householdId, body, createdAt }) => ({
-        id, username, ...(householdId && nameVisible.has(householdId) ? { displayName } : {}), body, createdAt
+      r.latestComments = comments.map(({ id, username, displayName, householdId, body, imageId, createdAt }) => ({
+        id, username, ...(householdId && nameVisible.has(householdId) ? { displayName } : {}), body,
+        ...(imageId ? { imageUrl: commentImageUrl(id) } : {}), createdAt
       }))
-      r.lastActivityUsername = r.lastActivityType === 'comment' ? comments[comments.length - 1]?.username : r.authorUsername
+      // The newest comment has a photo: the feed shows this item as a photo post
+      const newest = r.latestComments[r.latestComments.length - 1]
+      if (r.lastActivityType === 'comment' && newest?.imageUrl) {
+        r.lastActivityType = 'comment_photo'
+        r.latestPhoto = { commentId: newest.id, username: newest.username, displayName: newest.displayName, body: newest.body, imageUrl: newest.imageUrl, createdAt: newest.createdAt }
+      }
+      r.lastActivityUsername = r.lastActivityType !== 'recipe' ? comments[comments.length - 1]?.username : r.authorUsername
     }
     return { recipes, total }
   },
@@ -586,7 +594,10 @@ export const recipeModel = {
 
   async delete(id: string): Promise<void> {
     const db = PostgreSQLDatabase.getInstance()
+    // Comments cascade with the recipe; their photo files must go too
+    const photoIds = await commentModel.imageIdsForRecipe(id)
     await db.run('DELETE FROM recipes WHERE id = $1', [id])
+    await commentPhotoService.remove(photoIds)
   },
 
   async updateAiEnhancedNotes(id: string, enhancedNotes: string, viewer?: { userId?: string; householdId?: string }): Promise<Recipe> {

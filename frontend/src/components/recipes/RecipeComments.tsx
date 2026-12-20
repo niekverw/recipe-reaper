@@ -2,12 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 're
 import { nameSuffix } from '../../utils/displayNameSuffix'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpIcon, ChatBubbleLeftIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { ArrowUpIcon, ChatBubbleLeftIcon, PhotoIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import { apiService, type RecipeComment, type Visibility } from '../../services/api'
 import { queryKeys } from '../../query/keys'
 import { formatRelativeTime } from '../../offline/relativeTime'
 import { Button, IconButton, Spinner, buttonClass } from '../ui/Button'
 import { OneItemMenu } from '../ui/OneItemMenu'
+import { CommentPhoto } from './CommentPhoto'
 import { COMMENT_EMOJI, COMMENT_MAX_LENGTH, CommentText, EMOJI_FONT_CLASS, EmojiIcon, insertEmoji, loadEmojiFont, type EmojiKind } from './commentEmoji'
 
 /**
@@ -78,6 +79,9 @@ function CommentsBody({ recipeId, audience, onCountChange }: { recipeId: string;
   const key = queryKeys.comments(recipeId)
   const query = useQuery({ queryKey: key, queryFn: () => apiService.getComments(recipeId), gcTime: 0 })
   const [text, setText] = useState('')
+  const [photo, setPhoto] = useState<File | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const textRef = useRef<HTMLTextAreaElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const scrollDownRef = useRef(false)
@@ -87,6 +91,14 @@ function CommentsBody({ recipeId, audience, onCountChange }: { recipeId: string;
   const [postError, setPostError] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const comments = query.data
+
+  // A small preview of the chosen photo
+  useEffect(() => {
+    if (!photo) { setPreview(null); return }
+    const url = URL.createObjectURL(photo)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [photo])
 
   // The text box draws the custom emoji with a small font: load it now, before the first emoji is typed
   useEffect(loadEmojiFont, [])
@@ -131,15 +143,16 @@ function CommentsBody({ recipeId, audience, onCountChange }: { recipeId: string;
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const body = text.trim()
-    if (!body || postingRef.current) return
+    if ((!body && !photo) || postingRef.current) return
     postingRef.current = true
     setPosting(true)
     setPostError(null)
     try {
-      const comment = await apiService.addComment(recipeId, body)
+      const comment = await (photo ? apiService.addComment(recipeId, body, photo) : apiService.addComment(recipeId, body))
       queryClient.setQueryData<RecipeComment[]>(key, old => [...(old ?? []), comment])
       void queryClient.invalidateQueries({ queryKey: queryKeys.feed })
       setText('')
+      setPhoto(null)
       scrollDownRef.current = true
     } catch (err) {
       // The typed text stays so it can be sent again
@@ -164,7 +177,7 @@ function CommentsBody({ recipeId, audience, onCountChange }: { recipeId: string;
     }
   }
 
-  const canPost = text.trim() !== ''
+  const canPost = text.trim() !== '' || photo !== null
 
   return (
     <>
@@ -192,7 +205,8 @@ function CommentsBody({ recipeId, audience, onCountChange }: { recipeId: string;
                     <span className="text-stone-500 dark:text-stone-400"> · {formatRelativeTime(new Date(c.createdAt).getTime())}</span>
                   </p>
                   {/* Plain text: rendered as a text node, never as HTML */}
-                  <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-[1.375rem] text-stone-800 dark:text-stone-200"><CommentText text={c.body} allowLarge /></p>
+                  {c.body && <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-[1.375rem] text-stone-800 dark:text-stone-200"><CommentText text={c.body} allowLarge /></p>}
+                  {c.imageUrl && <CommentPhoto imageUrl={c.imageUrl} alt={`Photo by @${c.username}`} caption={`@${c.username}${nameSuffix(c.username, c.displayName)}`} />}
                 </div>
                 {c.canDelete && <OneItemMenu label="Comment actions" itemLabel="Delete" itemIcon={TrashIcon} size="sm" placement="beside"
                   onSelect={() => void remove(c.id)} busy={deletingId === c.id} />}
@@ -210,8 +224,21 @@ function CommentsBody({ recipeId, audience, onCountChange }: { recipeId: string;
             <EmojiButton key={e.kind} kind={e.kind} name={e.name} align={i < 2 ? 'start' : 'center'} onPick={() => addEmoji(e.char)} />
           ))}
         </div>
+        {preview && (
+          <div className="relative mb-2 ml-0.5 size-16 w-fit">
+            <img src={preview} alt="Photo to post" className="size-16 rounded-xl object-cover" />
+            <button type="button" aria-label="Remove photo" onClick={() => setPhoto(null)}
+              className="absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full bg-stone-900 text-white shadow dark:bg-stone-100 dark:text-stone-900">
+              <XMarkIcon aria-hidden="true" className="size-4" />
+            </button>
+          </div>
+        )}
         {/* One rounded field: the text box with the send button inside it */}
-        <div className="flex items-end gap-1 rounded-[1.25rem] bg-surface py-1 pl-3.5 pr-1 ring-1 ring-inset ring-stone-300 transition-shadow focus-within:ring-2 focus-within:ring-accent-600 dark:ring-stone-700 dark:focus-within:ring-accent-400">
+        <div className="flex items-end gap-1 rounded-[1.25rem] bg-surface py-1 pl-1 pr-1 ring-1 ring-inset ring-stone-300 transition-shadow focus-within:ring-2 focus-within:ring-accent-600 dark:ring-stone-700 dark:focus-within:ring-accent-400">
+          {/* No capture attribute: phones offer both the library and the camera */}
+          <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-label="Choose a photo"
+            onChange={(e) => { setPhoto(e.target.files?.[0] ?? null); e.target.value = '' }} />
+          <IconButton icon={PhotoIcon} label="Add a photo" size="sm" className="self-end !rounded-full" onClick={() => fileRef.current?.click()} />
           <label htmlFor="comment-text" className="sr-only">Write a comment</label>
           <textarea
             id="comment-text"

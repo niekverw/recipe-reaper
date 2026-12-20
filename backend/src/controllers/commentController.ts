@@ -1,8 +1,9 @@
 import { Request, Response, NextFunction } from 'express'
-import { commentModel, Comment, COMMENT_MAX_LENGTH } from '../models/commentModel'
+import { commentModel, Comment, COMMENT_MAX_LENGTH, commentImageUrl } from '../models/commentModel'
 import { recipeModel } from '../models/recipeModel'
 import { friendshipModel } from '../models/friendshipModel'
 import { authorizationService } from '../services/authorizationService'
+import { commentPhotoService, commentPhotoPath } from '../services/commentPhotoService'
 import { createError } from '../middleware/errorHandler'
 import { User } from '../types/user'
 
@@ -35,6 +36,7 @@ function present(comment: Comment, user: User, isHouseholdMember: boolean, nameV
     username: comment.username,
     ...(comment.householdId && nameVisible.has(comment.householdId) ? { displayName: comment.displayName } : {}),
     body: comment.body,
+    ...(comment.imageId ? { imageUrl: commentImageUrl(comment.id) } : {}),
     createdAt: comment.createdAt,
     canDelete: isHouseholdMember || comment.userId === user.id
   }
@@ -55,7 +57,7 @@ export const commentController = {
     }
   },
 
-  // POST /api/recipes/:id/comments { body } - 201 { comment }
+  // POST /api/recipes/:id/comments { body } or multipart (body, photo) - 201 { comment }; text, photo or both
   async create(req: Request, res: Response, next: NextFunction) {
     try {
       const user = req.user as User
@@ -63,10 +65,25 @@ export const commentController = {
       const body = typeof req.body?.body === 'string' ? req.body.body.trim() : ''
       // Count characters the way Postgres does (code points), not UTF-16 units
       const length = [...body].length
-      if (length < 1 || length > COMMENT_MAX_LENGTH) {
-        throw createError(`A comment must be between 1 and ${COMMENT_MAX_LENGTH} characters`, 400)
+      const file = req.file as Express.Multer.File | undefined
+      if (length > COMMENT_MAX_LENGTH || (length < 1 && !file)) {
+        throw createError(`A comment needs a photo or between 1 and ${COMMENT_MAX_LENGTH} characters`, 400)
       }
-      const comment = await commentModel.create(req.params.id, user.id, body)
+      let imageId: string | null = null
+      if (file) {
+        try {
+          imageId = await commentPhotoService.store(file.buffer, file.originalname)
+        } catch {
+          throw createError('That file could not be read as a photo', 400)
+        }
+      }
+      let comment: Comment
+      try {
+        comment = await commentModel.create(req.params.id, user.id, body, imageId)
+      } catch (error) {
+        await commentPhotoService.remove([imageId])
+        throw error
+      }
       const isMember = await authorizationService.canEditRecipe(user, access.userId, access.householdId)
       res.status(201).json({ comment: present(comment, user, isMember, await nameVisibleTo(user, [comment])) })
     } catch (error) {
@@ -86,7 +103,29 @@ export const commentController = {
         throw createError('You can only delete your own comments', 403)
       }
       await commentModel.delete(comment.id)
+      await commentPhotoService.remove([comment.imageId])
       res.status(204).end()
+    } catch (error) {
+      next(error)
+    }
+  },
+
+  // GET /api/comments/:id/image - the photo, for anyone who may read the comment (404 for everyone else)
+  async image(req: Request, res: Response, next: NextFunction) {
+    try {
+      const user = req.user as User
+      const comment = await commentModel.findById(req.params.id)
+      if (!comment) throw createError('Photo not found', 404)
+      await recipeForCommenter(user, comment.recipeId)
+      const path = comment.imageId ? commentPhotoPath(comment.imageId) : null
+      if (!path) throw createError('Photo not found', 404)
+      // Never in a shared cache; the photo of a comment never changes
+      res.setHeader('Cache-Control', 'private, max-age=86400')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      res.type('image/jpeg')
+      res.sendFile(path, error => {
+        if (error && !res.headersSent) next(createError('Photo not found', 404))
+      })
     } catch (error) {
       next(error)
     }
