@@ -69,3 +69,21 @@ describe('settings page layout', () => {
     expect(screen.getByLabelText('Username', { selector: 'input' })).toHaveFocus()
   })
 })
+
+describe('who can see each setting', () => {
+  it('shows a visibility line for email, name, username, household name and invite code, and none for password or language', async () => {
+    renderWithProviders(<MemoryRouter><SettingsPage /></MemoryRouter>)
+    expect(screen.getByText(/Only you and the people in your household/)).toBeInTheDocument()
+    expect(screen.getByText('Your household and friends can see this.')).toBeInTheDocument()
+    expect(screen.getByText(/Everyone on the app can see this/)).toBeInTheDocument()
+    expect(screen.getByText(/Your friends, their friends, and anyone with your friend link/)).toBeInTheDocument()
+    expect(await screen.findByText(/Anyone with this code can join your household/)).toBeInTheDocument()
+    expect(document.querySelectorAll('svg.size-3\\.5[aria-hidden="true"]').length).toBeGreaterThanOrEqual(5)
+  })
+
+  it('keeps the name line while editing', async () => {
+    renderWithProviders(<MemoryRouter><SettingsPage /></MemoryRouter>)
+    await userEvent.click(screen.getByRole('button', { name: 'Edit name' }))
+    expect(screen.getByText('Your household and friends can see this.')).toBeInTheDocument()
+  })
+})

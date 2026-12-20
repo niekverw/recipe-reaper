@@ -9,7 +9,7 @@ import { Button } from '../ui/Button'
 import { useConfirm } from '../ui/ConfirmDialog'
 import { useToast } from '../ui/Toast'
 import { FIELD, FIELD_H } from '../ui/fieldStyles'
-import { FieldError, HINT, INVALID, RowForm, SettingRow, SettingsCard, SettingsGroup } from './SettingRow'
+import { FieldError, HINT, INVALID, RowForm, SettingRow, SettingsCard, SettingsGroup, Visibility } from './SettingRow'
 
 /** Single-field form for creating or joining a household. */
 function HouseholdForm({ id, placeholder, mono, saveText, hint, onSave, close }: {
@@ -214,8 +214,11 @@ function HouseholdSection() {
                 </p>
               )}
             </div>
+            <div className="px-4 pb-1 sm:px-5">
+              <Visibility kind="shared">Your friends, their friends, and anyone with your friend link can see the household name.</Visibility>
+            </div>
             {members.length > 0 && (
-              <ul className="px-4 pb-3 sm:px-5" aria-label="Members">
+              <ul className="px-4 pt-1 pb-3 sm:px-5" aria-label="Members">
                 {members.map(m => (
                   <li key={m.id} className="flex items-center gap-3 py-1.5">
                     <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-100 text-sm font-medium text-accent-700 dark:bg-accent-900 dark:text-accent-300">
@@ -249,7 +252,9 @@ function HouseholdSection() {
                   </Button>
                 </div>
               </div>
-              <p className={HINT}>Share it with the people you live with so they can join.</p>
+              <div className="mt-1.5">
+                <Visibility kind="private">Anyone with this code can join your household. Only share it with people you live with.</Visibility>
+              </div>
             </div>
           )}
 

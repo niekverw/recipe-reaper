@@ -7,11 +7,13 @@ import AlertBanner from '../components/AlertBanner'
 import { getRandomSettingsHumor } from '../utils/humor'
 import { Button } from '../components/ui/Button'
 import { textLinkClass } from '../components/auth/formStyles'
-import { SettingRow, SettingsCard, SettingsGroup } from '../components/settings/SettingRow'
+import { SettingRow, SettingsCard, SettingsGroup, Visibility } from '../components/settings/SettingRow'
 import NameRow from '../components/settings/NameRow'
 import UsernameRow from '../components/settings/UsernameRow'
 import PasswordRow from '../components/settings/PasswordRow'
 import LanguageRow from '../components/settings/LanguageRow'
+import { isStandalone, isMobileDevice } from '../pwa/installPrompt'
+import InstallAppRow from '../components/settings/InstallAppRow'
 import HouseholdSection from '../components/settings/HouseholdSection'
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
@@ -27,6 +29,7 @@ function SettingsPage() {
   const { user, logout } = useAuth()
   const location = useLocation()
   const [error, setError] = useState<string | null>(null)
+  const showInstall = !isStandalone() && isMobileDevice()
   const [humor] = useState(getRandomSettingsHumor)
 
   const handleLogout = async () => {
@@ -74,6 +77,7 @@ function SettingsPage() {
             <UsernameRow startEditing={location.hash === '#username'} />
             <SettingRow
               label="Email"
+              visibility={<Visibility kind="private">Only you and the people in your household. Never shown to anyone else.</Visibility>}
               value={
                 <>
                   {user.email}
@@ -89,6 +93,14 @@ function SettingsPage() {
             <PasswordRow />
           </SettingsCard>
         </SettingsGroup>
+
+        {showInstall && (
+          <SettingsGroup id="settings-app" title="App">
+            <SettingsCard>
+              <InstallAppRow />
+            </SettingsCard>
+          </SettingsGroup>
+        )}
 
         <SettingsGroup id="settings-recipes" title="Recipes">
           <SettingsCard>

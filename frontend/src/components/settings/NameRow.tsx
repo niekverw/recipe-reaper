@@ -3,7 +3,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../ui/Toast'
 import { FIELD, FIELD_H } from '../ui/fieldStyles'
 import { usersApi, MAX_DISPLAY_NAME_LENGTH } from '../../services/usersApi'
-import { FieldError, HINT, INVALID, RowForm, SettingRow } from './SettingRow'
+import { FieldError, INVALID, RowForm, SettingRow, Visibility } from './SettingRow'
 
 const FIELD_ID = 'settings-name'
 
@@ -56,11 +56,9 @@ function NameForm({ close }: { close: () => void }) {
           autoCapitalize="words"
           spellCheck={false}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${FIELD_ID}-error` : `${FIELD_ID}-hint`}
+          aria-describedby={error ? `${FIELD_ID}-error` : `${FIELD_ID}-visibility`}
         />
-        {error
-          ? <FieldError id={`${FIELD_ID}-error`}>{error}</FieldError>
-          : <p id={`${FIELD_ID}-hint`} className={HINT}>Your housemates and friends see this name.</p>}
+        {error && <FieldError id={`${FIELD_ID}-error`}>{error}</FieldError>}
       </div>
     </RowForm>
   )
@@ -74,6 +72,7 @@ function NameRow() {
       value={user?.displayName}
       actionLabel="Edit name"
       fieldId={FIELD_ID}
+      visibility={<Visibility kind="shared">Your household and friends can see this.</Visibility>}
       editor={(close) => <NameForm close={close} />}
     />
   )

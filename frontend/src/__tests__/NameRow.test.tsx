@@ -42,7 +42,7 @@ describe('NameRow', () => {
     open()
     expect(input()).toHaveFocus()
     expect(input().value).toBe('Niek Verweij')
-    expect(screen.getByText('Your housemates and friends see this name.')).toBeInTheDocument()
+    expect(screen.getByText('Your household and friends can see this.')).toBeInTheDocument()
   })
 
   it('saves the trimmed name, refreshes the user and closes with focus back on Edit', async () => {
@@ -86,7 +86,7 @@ describe('NameRow', () => {
     expect(mockRefreshUser).not.toHaveBeenCalled()
     // typing clears the error
     fireEvent.change(input(), { target: { value: 'Anna' } })
-    expect(input()).toHaveAccessibleDescription('Your housemates and friends see this name.')
+    expect(input()).toHaveAccessibleDescription('Your household and friends can see this.')
   })
 
   it('an unchanged name just closes', async () => {

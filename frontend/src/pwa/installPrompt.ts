@@ -8,6 +8,10 @@ export interface BeforeInstallPromptEvent extends Event {
 
 export const FLAG_KEY = 'rr:first-recipe-saved'
 export const DISMISS_KEY = 'rr:pwa-install-dismissed'
+export const VISIT_COUNT_KEY = 'rr:visit-count'
+export const LAST_VISIT_KEY = 'rr:last-visit'
+export const VISIT_GAP_MS = 30 * 60 * 1000
+export const MIN_VISITS = 2
 export const NOT_NOW_MS = 30 * 24 * 60 * 60 * 1000
 export const CLOSE_MS = 180 * 24 * 60 * 60 * 1000
 const FORM_ROUTES = [/^\/add-recipe\/?$/, /^\/recipe\/[^/]+\/edit\/?$/, /^\/share-target\/?$/]
@@ -45,6 +49,21 @@ export function markFirstRecipeSaved() {
 }
 export function hasSavedFirstRecipe() {
   return safeGet(FLAG_KEY) === '1'
+}
+
+/** Count a visit: the app was loaded more than 30 minutes after the last recorded one. */
+export function recordVisit(now = Date.now()) {
+  const last = Number(safeGet(LAST_VISIT_KEY))
+  const count = parseInt(safeGet(VISIT_COUNT_KEY) ?? '', 10)
+  const known = Number.isFinite(last) && last > 0
+  if (!known || now - last > VISIT_GAP_MS || now < last) {
+    safeSet(VISIT_COUNT_KEY, String((Number.isFinite(count) ? count : 0) + 1))
+  }
+  safeSet(LAST_VISIT_KEY, String(now))
+}
+export function getVisitCount() {
+  const n = parseInt(safeGet(VISIT_COUNT_KEY) ?? '', 10)
+  return Number.isFinite(n) ? n : 0
 }
 
 export function isStandalone(): boolean {
@@ -95,11 +114,21 @@ export function isFormRoute(pathname: string) {
   return FORM_ROUTES.some((re) => re.test(pathname))
 }
 
-export function shouldShowInstallPrompt(pathname: string, now = Date.now()): boolean {
-  return hasSavedFirstRecipe() && !isStandalone() && !isDismissed(now) && !isFormRoute(pathname)
+/** Signed in, and either saved a recipe or on at least the 2nd visit; not installed, dismissed or on a form. */
+export function shouldShowInstallPrompt(pathname: string, signedIn: boolean, now = Date.now()): boolean {
+  const engaged = hasSavedFirstRecipe() || getVisitCount() >= MIN_VISITS
+  return signedIn && engaged && !isStandalone() && !isDismissed(now) && !isFormRoute(pathname)
+}
+
+/** Phones and tablets: touch device or small screen. */
+export function isMobileDevice(): boolean {
+  if (typeof window === 'undefined') return false
+  const mq = (q: string) => typeof window.matchMedia === 'function' && window.matchMedia(q).matches
+  return mq('(pointer: coarse)') || 'ontouchstart' in window || window.innerWidth < 768
 }
 
 if (typeof window !== 'undefined') {
+  recordVisit()
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault()
     deferred = e as BeforeInstallPromptEvent

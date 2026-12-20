@@ -1,6 +1,7 @@
 import { useState, useEffect, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
 import { XMarkIcon, DevicePhoneMobileIcon } from '@heroicons/react/24/outline'
+import { useAuth } from '../contexts/AuthContext'
 import { buttonClass } from './ui/Button'
 import {
   subscribe,
@@ -9,33 +10,21 @@ import {
   dismiss,
   shouldShowInstallPrompt,
 } from '../pwa/installPrompt'
+import { getInstallInstructions, isChromeLike } from '../pwa/installInstructions'
 
 function PWAInstallPrompt() {
   const { pathname } = useLocation()
   // Re-render whenever the module state changes (deferred prompt, flag, dismissal)
   const deferredPrompt = useSyncExternalStore(subscribe, getDeferredPrompt)
   const [, force] = useState(0)
-  const [browserInfo, setBrowserInfo] = useState<{
-    isIOS: boolean
-    isSafari: boolean
-    isChrome: boolean
-    isFirefox: boolean
-  }>({ isIOS: false, isSafari: false, isChrome: false, isFirefox: false })
+  const { user } = useAuth()
 
-  useEffect(() => {
-    const ua = navigator.userAgent
-    const isIOS = /iPad|iPhone|iPod/.test(ua)
-    const isSafari = /Safari/.test(ua) && !/Chrome/.test(ua) && !/Firefox/.test(ua)
-    const isChrome = /Chrome/.test(ua) && !/Edge/.test(ua)
-    const isFirefox = /Firefox/.test(ua)
-    setBrowserInfo({ isIOS, isSafari, isChrome, isFirefox })
-    return subscribe(() => force((n) => n + 1))
-  }, [])
+  useEffect(() => subscribe(() => force((n) => n + 1)), [])
 
-  const eligible = shouldShowInstallPrompt(pathname)
+  const eligible = shouldShowInstallPrompt(pathname, !!user)
   const showPrompt = eligible && !!deferredPrompt
   // Browsers without beforeinstallprompt (iOS, Firefox, ...) get manual steps
-  const showManualPrompt = eligible && !deferredPrompt && !browserInfo.isChrome
+  const showManualPrompt = eligible && !deferredPrompt && !isChromeLike(navigator.userAgent)
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) return
@@ -47,49 +36,6 @@ function PWAInstallPrompt() {
 
   const handleDismiss = (temporary = false) => {
     dismiss(temporary ? 'notNow' : 'close')
-  }
-
-  const getInstallInstructions = () => {
-    const { isIOS, isChrome, isFirefox } = browserInfo
-
-    if (isIOS) {
-      return {
-        title: "To Install App",
-        steps: [
-          "Tap the Share button",
-          "Select \"Add to Home Screen\"",
-          "Tap \"Add\" to confirm"
-        ]
-      }
-    } else {
-      if (isChrome) {
-        return {
-          title: "To Install App",
-          steps: [
-            "Tap the menu (⋮) in the top right",
-            "Select \"Add to Home screen\"",
-            "Tap \"Add\" to confirm"
-          ]
-        }
-      } else if (isFirefox) {
-        return {
-          title: "To Install App",
-          steps: [
-            "Tap the menu (⋮) in the top right",
-            "Select \"Install\"",
-            "Tap \"Add\" to confirm"
-          ]
-        }
-      } else {
-        return {
-          title: "To Install App",
-          steps: [
-            "Look for an \"Install\" option in your browser menu",
-            ""
-          ]
-        }
-      }
-    }
   }
 
   return (
@@ -138,7 +84,7 @@ function PWAInstallPrompt() {
 
       {/* Manual Install Instructions */}
       {showManualPrompt && (() => {
-        const instructions = getInstallInstructions()
+        const instructions = getInstallInstructions(navigator.userAgent)
         return (
           <div className="fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:max-w-sm z-50">
             <div className="bg-surface border border-stone-200 dark:border-stone-700 rounded-xl shadow-[0_8px_24px_-12px_rgb(28_25_23/0.35)] p-4">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { EyeIcon, LockClosedIcon } from '@heroicons/react/24/outline'
 import { Button } from '../ui/Button'
 
 /** A card of rows, divided by hairlines. Used for every settings group. */
@@ -34,6 +35,19 @@ interface SettingRowProps {
   startEditing?: boolean
   /** The editor. Call close() after saving or to cancel; focus goes back to the action. */
   editor?: (close: () => void) => ReactNode
+  /** Who can see this value: a <Visibility> line, shown under the value and kept while editing */
+  visibility?: ReactNode
+}
+
+/** One quiet line saying who can see a setting. `private` shows a lock, `shared` an eye. */
+export function Visibility({ kind, children }: { kind: 'private' | 'shared'; children: ReactNode }) {
+  const Icon = kind === 'private' ? LockClosedIcon : EyeIcon
+  return (
+    <p className="flex items-start gap-1.5 text-xs text-stone-500 dark:text-stone-400">
+      <Icon className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  )
 }
 
 const LABEL = 'text-sm text-stone-500 dark:text-stone-400'
@@ -42,7 +56,7 @@ const LABEL = 'text-sm text-stone-500 dark:text-stone-400'
  * One line of a settings card: label, value as text, and a quiet action that opens an
  * inline editor in place of the value. Escape inside the editor cancels.
  */
-export function SettingRow({ label, value, actionText = 'Edit', actionLabel, fieldId, startEditing = false, editor }: SettingRowProps) {
+export function SettingRow({ label, value, actionText = 'Edit', actionLabel, fieldId, startEditing = false, editor, visibility }: SettingRowProps) {
   const [editing, setEditing] = useState(startEditing)
   const actionRef = useRef<HTMLButtonElement>(null)
   const editorRef = useRef<HTMLDivElement>(null)
@@ -91,6 +105,9 @@ export function SettingRow({ label, value, actionText = 'Edit', actionLabel, fie
             {actionText}
           </Button>
         </div>
+      )}
+      {visibility && (
+        <div id={fieldId ? `${fieldId}-visibility` : undefined} className="col-span-2 col-start-1 row-start-3 mt-1 sm:col-start-2 sm:row-start-2">{visibility}</div>
       )}
     </div>
   )

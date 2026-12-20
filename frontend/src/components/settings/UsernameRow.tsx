@@ -5,7 +5,7 @@ import { buttonClass } from '../ui/Button'
 import { useToast } from '../ui/Toast'
 import { FIELD, FIELD_H } from '../ui/fieldStyles'
 import { usersApi, type UsernameAvailability } from '../../services/usersApi'
-import { INVALID, RowForm, SettingRow } from './SettingRow'
+import { INVALID, RowForm, SettingRow, Visibility } from './SettingRow'
 
 const CHECK_DELAY_MS = 400
 const FIELD_ID = 'settings-username'
@@ -108,7 +108,7 @@ function UsernameForm({ close }: { close: () => void }) {
               spellCheck={false}
               maxLength={24}
               aria-invalid={bad ? true : undefined}
-              aria-describedby={`${FIELD_ID}-status ${FIELD_ID}-hint`}
+              aria-describedby={`${FIELD_ID}-status ${FIELD_ID}-visibility`}
             />
           </div>
           <button
@@ -123,7 +123,7 @@ function UsernameForm({ close }: { close: () => void }) {
           </button>
         </div>
         <p
-          id={`${FIELD_ID}-status`}
+          id={`${FIELD_ID}-status ${FIELD_ID}-visibility`}
           role="status"
           aria-live="polite"
           className={`mt-1.5 min-h-5 text-sm ${
@@ -133,9 +133,6 @@ function UsernameForm({ close }: { close: () => void }) {
           }`}
         >
           {status?.text}
-        </p>
-        <p id={`${FIELD_ID}-hint`} className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-          People find you and add you as a friend by this name.
         </p>
       </div>
     </RowForm>
@@ -151,6 +148,7 @@ function UsernameRow({ startEditing = false }: { startEditing?: boolean }) {
       actionLabel="Edit username"
       fieldId={FIELD_ID}
       startEditing={startEditing}
+      visibility={<Visibility kind="shared">Everyone on the app can see this. People find and add you by it.</Visibility>}
       editor={(close) => <UsernameForm close={close} />}
     />
   )
