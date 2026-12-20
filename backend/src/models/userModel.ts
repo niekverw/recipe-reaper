@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto'
 import bcrypt from 'bcryptjs'
-import { PostgreSQLDatabase } from './database-pg'
+import { PostgreSQLDatabase, Queryable } from './database-pg'
 import { User, CreateUserRequest, UserRow } from '../types/user'
 import { normalizeEmail } from '../utils/email'
 import { isEmailIdentifier } from '../utils/loginIdentifier'
@@ -273,14 +273,14 @@ export const userModel = {
 
   /**
    * Delete the user's stored login sessions (log out other devices).
-   * Pass exceptSessionId to keep the current session alive.
+   * `except` keeps that session alive; `client` runs it inside a transaction.
    */
-  async deleteSessions(userId: string, exceptSessionId?: string): Promise<void> {
-    const db = PostgreSQLDatabase.getInstance()
+  async deleteSessions(userId: string, { except: exceptSessionId, client }: { except?: string; client?: Queryable } = {}): Promise<void> {
+    const db = client ?? PostgreSQLDatabase.getInstance()
     // connect-pg-simple creates the table lazily; nothing to delete if it isn't there yet
-    const exists = await db.get<{ t: string | null }>(`SELECT to_regclass('session') AS t`)
-    if (!exists?.t) return
-    await db.run(
+    const exists = await db.query(`SELECT to_regclass('session') AS t`)
+    if (!exists.rows[0]?.t) return
+    await db.query(
       `DELETE FROM session WHERE sess->'passport'->>'user' = $1 AND sid <> $2`,
       [userId, exceptSessionId ?? '']
     )

@@ -16,6 +16,7 @@ import PasswordRow from '../components/settings/PasswordRow'
 import LanguageRow from '../components/settings/LanguageRow'
 import { isStandalone, isMobileDevice, subscribe } from '../pwa/installPrompt'
 import InstallAppRow from '../components/settings/InstallAppRow'
+import AccountDataActions from '../components/settings/AccountDataActions'
 import HouseholdSection from '../components/settings/HouseholdSection'
 
 function SettingsPage() {
@@ -96,8 +97,12 @@ function SettingsPage() {
           )}
         </div>
 
+        <AccountDataActions />
+
         <p className="text-sm text-stone-500 dark:text-stone-400">
-          <Link to="/about" className={textLinkClass}>About, bookmarklet and Chrome extension</Link>
+          <Link to="/about" className={textLinkClass}>About</Link>
+          {' · '}
+          <Link to="/privacy" className={textLinkClass}>Privacy</Link>
         </p>
       </div>
     </div>

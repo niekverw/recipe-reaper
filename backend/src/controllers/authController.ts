@@ -15,8 +15,17 @@ declare module 'express-session' {
   interface SessionData {
     oauthState?: string
     codeVerifier?: string
+    /** ms epoch of the last real sign-in (password or Google); account deletion for Google-only accounts needs it recent */
+    authAt?: number
   }
 }
+
+/** req.login that also stamps the session with the sign-in time (passport regenerates the session, so it's set after). */
+const loginAndStamp = (req: Request, user: any, cb: (err?: any) => void, authAt: number = Date.now()) =>
+  req.login(user, (err) => {
+    if (!err && req.session) req.session.authAt = authAt
+    cb(err)
+  })
 
 export const authController = {
   // Register new user
@@ -36,7 +45,7 @@ export const authController = {
       const user = await authService.registerUser({ username, email, password, displayName })
 
       // Log the user in automatically
-      req.login(user, (err) => {
+      loginAndStamp(req, user, (err) => {
         if (err) {
           logger.error('Auto-login failed after registration:', err)
           return res.status(201).json({
@@ -77,7 +86,7 @@ export const authController = {
         })
       }
 
-      req.login(user, (loginErr) => {
+      loginAndStamp(req, user, (loginErr) => {
         if (loginErr) {
           logger.error('Session creation error:', loginErr)
           return res.status(500).json({
@@ -199,7 +208,7 @@ export const authController = {
         logger.debug('No user returned from passport')
         return res.redirect(`${frontendUrl}/login?error=auth_failed`)
       }
-      req.login(user, (loginErr) => {
+      loginAndStamp(req, user, (loginErr) => {
         if (loginErr) {
           logger.error('Google login error:', loginErr)
           return res.redirect(`${frontendUrl}/login?error=login_failed`)
@@ -308,15 +317,17 @@ export const authController = {
 
         const sessionUser = mapUserRowToUser(updatedUser)
 
+        const previousAuthAt = req.session?.authAt // refreshing the session user is not a new sign-in
         await new Promise<void>((resolve, reject) => {
-          req.login(sessionUser, (loginErr) => {
+          loginAndStamp(req, sessionUser, (loginErr) => {
             if (loginErr) {
               reject(loginErr)
             } else {
               resolve()
             }
-          })
+          }, previousAuthAt)
         })
+        if (previousAuthAt === undefined && req.session) delete req.session.authAt
 
       res.json({
         message: 'Translation preference updated successfully',

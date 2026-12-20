@@ -22,6 +22,9 @@ interface StoredImageResult {
 // Tests point UPLOADS_DIR at a temporary folder
 export const getUploadsDir = (): string => process.env.UPLOADS_DIR || join(process.cwd(), 'data', 'uploads')
 
+/** Decoded-pixel cap for every re-encode (decompression-bomb guard) */
+const MAX_INPUT_PIXELS = 40_000_000
+
 class ImageService {
   private uploadsDir: string
 
@@ -162,23 +165,85 @@ class ImageService {
   }
 
   /**
-   * One display-size JPEG for a comment photo (HEIC converted, rotated, max 1600px, transparency flattened).
+   * Shared re-encode for comment photos and AI input: HEIC converted (when the name says so), EXIF orientation
+   * applied, resized to fit `maxPx`, transparency flattened to white, JPEG out.
    * sharp drops EXIF/GPS metadata unless withMetadata() is used, and it is not used here. Throws on non-images.
    */
-  async processCommentPhoto(imageBuffer: Buffer, originalName?: string): Promise<Buffer> {
-    let input = imageBuffer
-    if (this.isHeicFile(originalName)) input = await this.convertHeicToJpeg(imageBuffer)
+  private async reencodeJpeg(buf: Buffer, originalName: string | undefined, maxPx: number, quality: number): Promise<Buffer> {
+    const input = await this.toJpegIfHeic(buf, originalName)
     // limitInputPixels: a tiny file that decodes to a huge bitmap (decompression bomb) fails instead of eating memory
-    return sharp(input, { limitInputPixels: 40_000_000 })
+    return sharp(input, { limitInputPixels: MAX_INPUT_PIXELS })
       .rotate()
-      .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
+      .resize(maxPx, maxPx, { fit: 'inside', withoutEnlargement: true })
       .flatten({ background: { r: 255, g: 255, b: 255 } })
-      .jpeg({ quality: 82, progressive: true })
+      .jpeg({ quality, progressive: true })
       .toBuffer()
   }
 
+  /** One display-size JPEG for a comment photo (max 1600px). */
+  processCommentPhoto(imageBuffer: Buffer, originalName?: string): Promise<Buffer> {
+    return this.reencodeJpeg(imageBuffer, originalName, 1600, 82)
+  }
+
+  /**
+   * JPEG sent to AI providers (max 1200px, no metadata). Pass `originalName` only for a buffer that is still HEIC;
+   * a buffer already converted with toJpegIfHeic needs no name, so HEIC is decoded once per request.
+   */
+  processForAi(imageBuffer: Buffer, originalName?: string): Promise<Buffer> {
+    return this.reencodeJpeg(imageBuffer, originalName, 1200, 85)
+  }
+
+  /** HEIC/HEIF upload -> JPEG buffer (so callers can decode once and reuse it); anything else is returned as is. */
+  async toJpegIfHeic(buf: Buffer, originalName?: string): Promise<Buffer> {
+    return this.isHeicFile(originalName) ? this.convertHeicToJpeg(buf) : buf
+  }
+
+  /**
+   * Deletes every file of an upload: the current <uuid>[_size].(jpg|webp) family and legacy .jpeg/.png/.heic/.heif
+   * variants. Missing files are fine; one failing unlink doesn't stop the rest.
+   */
+  async deleteAllVariants(base: string): Promise<{ deleted: string[]; failed: { file: string; error: unknown }[] }> {
+    if (!ImageService.UUID_PATTERN.test(base)) throw new Error('Invalid image id')
+    const root = resolve(this.uploadsDir)
+    const pattern = new RegExp(`^${base}(?:_(?:small|medium|large))?\\.(?:jpg|jpeg|webp|png|heic|heif)$`, 'i')
+    let names: string[]
+    try {
+      names = await fs.readdir(root)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { deleted: [], failed: [] }
+      throw error
+    }
+    const deleted: string[] = []
+    const failed: { file: string; error: unknown }[] = []
+    for (const file of names.filter(n => pattern.test(n))) {
+      const filePath = resolve(root, file)
+      if (!filePath.startsWith(root + sep)) continue
+      try {
+        await fs.unlink(filePath)
+        deleted.push(file)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') failed.push({ file, error })
+      }
+    }
+    return { deleted, failed }
+  }
+
+  static readonly UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
   /** Matches only names this service generates: <uuid>[_small|_medium].(jpg|webp) */
   static readonly FILENAME_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:_(?:small|medium))?\.(?:jpg|webp)$/i
+
+  /** The distinct upload UUIDs (lowercase) mentioned in image URLs / file names / image_sizes JSON. */
+  static imageBasesIn(...texts: string[]): string[] {
+    const found = texts.join(' ').toLowerCase().match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g)
+    return [...new Set(found ?? [])]
+  }
+
+  /** The file names (e.g. `<uuid>_small.webp`) mentioned in image URLs / image_sizes JSON. */
+  static imageFilesIn(...texts: string[]): string[] {
+    const found = texts.join(' ').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:_(?:small|medium|large))?\.(?:jpg|jpeg|webp|png|heic|heif)/gi)
+    return [...new Set(found ?? [])]
+  }
 
   static isValidImageFilename(filename: unknown): filename is string {
     return typeof filename === 'string' && ImageService.FILENAME_PATTERN.test(filename)
@@ -404,4 +469,6 @@ class ImageService {
 }
 
 export const isValidImageFilename = ImageService.isValidImageFilename
+export const imageBasesIn = ImageService.imageBasesIn
+export const imageFilesIn = ImageService.imageFilesIn
 export const imageService = new ImageService()

@@ -52,8 +52,8 @@ export const shoppingListKey = (userId: string, householdId: string | null | und
 export const recentKey = (userId: string) => `recent:${userId}`
 
 const IMAGE_CACHE = 'recipe-images'
-/** localStorage keys that hold user data and must not survive a user switch / logout. */
-const LEGACY_LOCAL_STORAGE_KEYS = ['recipe-draft:new']
+/** localStorage keys that hold user data and must not survive a user switch / logout (pwa-api-calls: request URLs). */
+const LEGACY_LOCAL_STORAGE_KEYS = ['recipe-draft:new', 'pwa-api-calls']
 
 let store: UseStore | null = null
 function getStore(): UseStore {

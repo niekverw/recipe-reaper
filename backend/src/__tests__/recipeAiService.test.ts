@@ -2,7 +2,9 @@ const mockGenerate = jest.fn()
 jest.mock('../services/ai/llm', () => ({ generate: (...a: any[]) => mockGenerate(...a) }))
 jest.mock('sharp', () => {
   const chain: any = {}
+  chain.rotate = jest.fn(() => chain)
   chain.resize = jest.fn(() => chain)
+  chain.flatten = jest.fn(() => chain)
   chain.jpeg = jest.fn(() => chain)
   chain.toBuffer = jest.fn(async () => Buffer.from('jpegbytes'))
   return jest.fn(() => chain)

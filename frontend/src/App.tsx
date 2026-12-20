@@ -32,6 +32,7 @@ const SocialPage = lazy(() => import('./pages/SocialPage/SocialPage'))
 const FriendPage = lazy(() => import('./pages/SocialPage/FriendPage'))
 const FriendLinkPage = lazy(() => import('./pages/FriendLinkPage'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 
@@ -107,6 +108,7 @@ function App() {
                     <Route path="/f/:code" element={<FriendLinkPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                     <Route path="/about" element={<AboutPage />} />
+                    <Route path="/privacy" element={<PrivacyPage />} />
                   </Routes>
                 </Suspense>
               </main>

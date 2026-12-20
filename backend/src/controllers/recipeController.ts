@@ -698,10 +698,13 @@ export const recipeController = {
 
       const { targetLanguage } = req.body
 
-      const storedImage = await imageService.storeImage(req.file.buffer, req.file.originalname)
+      // Decode HEIC once; storing and AI parsing both work from the resulting JPEG
+      const jpeg = await imageService.toJpegIfHeic(req.file.buffer, req.file.originalname)
+      const imageName = jpeg === req.file.buffer ? req.file.originalname : 'upload.jpg'
+      const storedImage = await imageService.storeImage(jpeg, imageName)
 
       // Parse the image directly using Gemini Vision to create a recipe
-      const parsedData = await recipeAiService.parseRecipeFromImage(req.file.buffer, targetLanguage)
+      const parsedData = await recipeAiService.parseRecipeFromImage(jpeg, targetLanguage, imageName)
 
       // Transform to match expected response format
       const transformedData = {

@@ -16,6 +16,7 @@ import { ingredientRoutes } from './routes/ingredients'
 import { authRoutes } from './routes/auth'
 import { householdRoutes } from './routes/households'
 import { userRoutes } from './routes/users'
+import { startRetentionJob } from './services/retentionService'
 import { friendRoutes } from './routes/friends'
 import { commentRoutes } from './routes/comments'
 import { shoppingListRoutes } from './routes/shoppingList'
@@ -86,7 +87,10 @@ const notFoundRateLimitMax = parsePositiveInt(
   isProduction ? 10 : 50
 )
 
-const sessionMaxAgeMs = 400 * 24 * 60 * 60 * 1000 // 400 days (browser max)
+// SESSION_MAX_AGE_DAYS: rolling login lifetime, default 90, never above 400 (the browser cookie maximum).
+// The privacy page (frontend/src/pages/PrivacyPage.tsx, SESSION_DAYS) states this number: keep them equal.
+const sessionMaxAgeDays = Math.min(parsePositiveInt(process.env.SESSION_MAX_AGE_DAYS, 90), 400)
+const sessionMaxAgeMs = sessionMaxAgeDays * 24 * 60 * 60 * 1000
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -139,6 +143,7 @@ const conditionalNotFoundLimiter = (req: any, res: any, next: any) => {
     '/recipe/',           // Covers /recipe/:id and /recipe/:id/edit
     '/add-recipe',
     '/settings',
+    '/privacy',
     '/social',            // Social page (+ /social/friends/:id)
     '/social/',
     '/f/',                // Friend links /f/:code
@@ -189,7 +194,7 @@ const sessionStore = new PgStore({
     conString: `postgresql://${process.env.DB_USER || 'recipeapp_user'}:${process.env.DB_PASSWORD || 'recipeapp123'}@${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || '5432'}/${resolveDbName()}`,
     tableName: 'session',
     createTableIfMissing: true,
-    ttl: 400 * 24 * 60 * 60 // 400 days (browser max)
+    ttl: sessionMaxAgeDays * 24 * 60 * 60
 })
 
 app.use(session({
@@ -205,6 +210,17 @@ app.use(session({
     sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax' // Allow cross-site cookies for OAuth in production
   }
 }))
+
+// express-session renews a session with the lifetime stored in it, so sessions from before the limit was lowered
+// would keep their old, longer lifetime forever: cap them here.
+app.use((req, _res, next) => {
+  const cookie = req.session?.cookie
+  if (cookie && (cookie.originalMaxAge ?? 0) > sessionMaxAgeMs) {
+    cookie.originalMaxAge = sessionMaxAgeMs
+    cookie.maxAge = sessionMaxAgeMs
+  }
+  next()
+})
 
 // Passport middleware
 app.use(passport.initialize())
@@ -341,6 +357,7 @@ if (true) { // Always apply whitelist - was: process.env.NODE_ENV === 'productio
       '/add-recipe',
       '/shopping-list',
       '/settings',
+      '/privacy',
       '/social',            // Social page
       '/social/',           // /social/friends/:id
       '/f/',                // Friend links /f/:code
@@ -434,6 +451,7 @@ async function startServer() {
       throw new Error('Refusing to start with NODE_ENV=test against a non-test database')
     }
     await PostgreSQLDatabase.getInstance().initialize()
+    startRetentionJob()
 
     app.listen(PORT, () => {
       logger.info(`Server running on port ${PORT}`)

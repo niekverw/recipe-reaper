@@ -1,4 +1,5 @@
 import type { User } from '../types/user'
+import { ApiError } from '../offline/errors'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
 
@@ -13,9 +14,30 @@ async function request<T>(path: string, init: RequestInit, fallbackError: string
   const response = await fetch(`${API_BASE_URL}${path}`, { credentials: 'include', ...init })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
-    throw new Error(data.error?.message || fallbackError)
+    throw new ApiError(data.error?.message || fallbackError, response.status, data.error?.code)
   }
   return data as T
+}
+
+/** Fetches the personal-data export and hands it to the browser as a file download. */
+async function downloadExport(): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/users/me/export`, { credentials: 'include' })
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}))
+    throw new Error(data.error?.message || 'Could not download your data')
+  }
+  const blob = await response.blob()
+  const disposition = response.headers.get('Content-Disposition') ?? ''
+  const filename = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? 'recipe-reaper-data.json'
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  // Revoking right away can cancel the download in Safari/iOS
+  setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
 
 export const usersApi = {
@@ -47,5 +69,28 @@ export const usersApi = {
       '/users/me/username',
       { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username }) },
       'Could not update your username'
-    )
+    ),
+
+  /** `currentPassword` is required for accounts that have a password. */
+  deleteAccount: async (confirmUsername: string, currentPassword?: string): Promise<void> => {
+    try {
+      await request<void>(
+        '/users/me',
+        {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirmUsername, ...(currentPassword !== undefined && { currentPassword }) })
+        },
+        'Could not delete your account'
+      )
+    } catch (err) {
+      if (!(err instanceof ApiError) || err.status !== 401) throw err
+      // Signed out: either an earlier attempt deleted the account and its response got lost, or the session just
+      // expired. Only a username that is free again proves the account is gone.
+      const gone = await usersApi.checkUsername(confirmUsername).then(r => r.available, () => false)
+      if (!gone) throw new ApiError('Your session has ended. Reload the page, sign in again and retry.', 401)
+    }
+  },
+
+  exportData: downloadExport
 }

@@ -4,6 +4,7 @@ import { userModel, mapUserRowToUser, UsernameTakenError } from '../models/userM
 import { normalizeUsername, validateUsernameFormat } from '../utils/usernameGenerator'
 import { normalizeDisplayName, validateOptionalDisplayName } from '../utils/displayName'
 import { authService, AuthError } from '../services/authService'
+import { accountService } from '../services/accountService'
 import { logger } from '../utils/logger'
 
 type Availability = { available: boolean; reason?: string; current?: boolean }
@@ -67,10 +68,45 @@ export const userController = {
       res.json({ message: row.email ? 'Email updated' : 'Email removed', user: mapUserRowToUser(row) })
     } catch (error) {
       if (error instanceof AuthError) {
-        return res.status(error.status).json({ error: { message: error.message } })
+        return res.status(error.status).json({ error: { message: error.message, ...(error.code && { code: error.code }) } })
       }
       logger.error('Change email error:', error)
       res.status(500).json({ error: { message: 'Failed to update your email' } })
+    }
+  },
+
+  async deleteAccount(req: Request, res: Response) {
+    const { currentPassword, confirmUsername } = req.body ?? {}
+    try {
+      await accountService.deleteAccount((req.user as User).id, confirmUsername, currentPassword, req.session?.authAt)
+    } catch (error) {
+      if (error instanceof AuthError) {
+        return res.status(error.status).json({ error: { message: error.message, ...(error.code && { code: error.code }) } })
+      }
+      logger.error('Delete account error:', error)
+      return res.status(500).json({ error: { message: 'Failed to delete your account' } })
+    }
+    // The session row is already gone; this ends the passport session on this request and clears the cookie
+    req.logout(() => {
+      req.session?.destroy(() => {
+        res.clearCookie('connect.sid')
+        res.status(204).end()
+      })
+    })
+  },
+
+  async exportData(req: Request, res: Response) {
+    const user = req.user as User
+    try {
+      const data = await accountService.exportData(user.id)
+      res.setHeader('Content-Disposition', `attachment; filename="${accountService.exportFilename(data.profile.username)}"`)
+      res.json(data)
+    } catch (error) {
+      if (error instanceof AuthError) {
+        return res.status(error.status).json({ error: { message: error.message, ...(error.code && { code: error.code }) } })
+      }
+      logger.error('Export data error:', error)
+      res.status(500).json({ error: { message: 'Failed to export your data' } })
     }
   },
 

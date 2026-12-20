@@ -10,6 +10,7 @@ import {
   normalizeUsername, passwordTooShortMessage, validateUsernameFormat
 } from '../../utils/validation'
 import { inputClass, labelClass } from './formStyles'
+import PrivacyLink from './PrivacyLink'
 
 interface RegisterFormProps {
   onSuccess?: () => void
@@ -238,6 +239,7 @@ function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) {
           >
             {isLoading ? 'Creating Account...' : 'Create Account'}
           </button>
+          <PrivacyLink />
         </form>
 
         {onSwitchToLogin && (

@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { requireAuth } from '../middleware/auth'
 import { userController } from '../controllers/userController'
-import { accountChangeLimiter, usernameLookupLimiter } from '../middleware/rateLimiters'
+import { accountChangeLimiter, dataExportLimiter, usernameLookupLimiter } from '../middleware/rateLimiters'
 import { friendController } from '../controllers/friendController'
 
 export const userRoutes = Router()
@@ -24,6 +24,12 @@ userRoutes.put('/me/display-name', userController.changeDisplayName)
 
 // PUT /api/users/me/email - { email: string | null, currentPassword } -> { user }
 userRoutes.put('/me/email', accountChangeLimiter, userController.changeEmail)
+
+// GET /api/users/me/export - JSON download of all the user's data (attachment)
+userRoutes.get('/me/export', dataExportLimiter, userController.exportData)
+
+// DELETE /api/users/me - { currentPassword?, confirmUsername } -> 204; deletes the account and all its data
+userRoutes.delete('/me', accountChangeLimiter, userController.deleteAccount)
 
 // GET /api/users/search?q= - { results: [{ username, status, requestId? }] }
 userRoutes.get('/search', friendController.searchUsers)

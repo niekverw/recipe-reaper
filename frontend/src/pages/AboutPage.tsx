@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { buttonClass } from '../components/ui/Button'
+import PrivacyLink from '../components/auth/PrivacyLink'
 
 const steps = [
   'Download or copy the contents of the chrome-extension folder from GitHub.',
@@ -158,6 +159,7 @@ function AboutPage() {
         >
           ← Back to recipes
         </Link>
+        <PrivacyLink className="mt-3" />
       </div>
     </div>
   )

@@ -3,6 +3,8 @@ import request from 'supertest'
 import { promises as fs } from 'fs'
 import { join } from 'path'
 import { app } from '../index'
+import { PostgreSQLDatabase } from '../models/database-pg'
+import { registerUser } from './helpers/registerUser'
 
 describe('Server Basic Tests', () => {
   describe('Health Check', () => {
@@ -46,6 +48,26 @@ describe('Server Basic Tests', () => {
       const response = await request(app).get(path).expect(200)
       expect(response.headers['cache-control']).toBe('no-cache')
     })
+  })
+
+  it('serves /privacy as the React app (linked from outside, so it must open directly)', async () => {
+    const response = await request(app).get('/privacy').expect(200)
+    expect(response.headers['cache-control']).toBe('no-cache')
+  })
+
+  it('shortens a session that was stored with a longer lifetime than the current maximum', async () => {
+    const { agent, user } = await registerUser()
+    const day = 24 * 60 * 60 * 1000
+    const db = PostgreSQLDatabase.getInstance()
+    await db.run(
+      `UPDATE session SET expire = now() + interval '1000 days',
+         sess = jsonb_set(sess::jsonb, '{cookie,originalMaxAge}', to_jsonb($2::bigint))::text::json
+       WHERE sess->'passport'->>'user' = $1`, [user.id, 1000 * day])
+    const res = await agent.get('/api/auth/profile').expect(200)
+    const expires = /Expires=([^;]+)/.exec(String(res.headers['set-cookie']))![1]
+    expect(new Date(expires).getTime()).toBeLessThan(Date.now() + 401 * day)
+    const row = await db.get<{ expire: Date }>(`SELECT expire FROM session WHERE sess->'passport'->>'user' = $1`, [user.id])
+    expect(new Date(row!.expire).getTime()).toBeLessThan(Date.now() + 401 * day)
   })
 
   describe('/uploads caching', () => {

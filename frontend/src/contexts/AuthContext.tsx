@@ -5,6 +5,7 @@ import { NetworkError, isNetworkError } from '../offline/errors'
 import * as outbox from '../offline/outbox'
 import { activate as activateShoppingList } from '../offline/shoppingListStore'
 import { queryClient } from '../query/client'
+import { usersApi } from '../services/usersApi'
 import { useConfirm } from '../components/ui/ConfirmDialog'
 
 interface AuthContextType {
@@ -14,6 +15,8 @@ interface AuthContextType {
   login: (data: LoginData) => Promise<void>
   register: (data: RegisterData) => Promise<void>
   logout: () => Promise<void>
+  /** Permanently deletes the account; `currentPassword` only for accounts with a password. */
+  deleteAccount: (confirmUsername: string, currentPassword?: string) => Promise<void>
   createHousehold: (data: CreateHouseholdData) => Promise<void>
   joinHousehold: (data: JoinHouseholdData) => Promise<void>
   leaveHousehold: () => Promise<void>
@@ -179,6 +182,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setHousehold(null) // New users don't have households
   }, [syncOwner])
 
+  // Forget the user and everything cached for them on this device (shared by logout and account deletion)
+  const endLocalSession = useCallback(async () => {
+    offlineSession.current = false
+    setUser(null)
+    setHousehold(null)
+    await wipeAll()
+    queryClient.clear()
+  }, [])
+
   const logout = useCallback(async () => {
     // Last chance to sync queued changes before the session (and local data) goes away
     await outbox.drain()
@@ -199,15 +211,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     })
 
     if (response.ok) {
-      offlineSession.current = false
-      setUser(null)
-      setHousehold(null)
-      await wipeAll()
-      queryClient.clear()
+      await endLocalSession()
     } else {
       throw new Error('Logout failed')
     }
-  }, [confirm])
+  }, [confirm, endLocalSession])
+
+  const deleteAccount = useCallback(async (confirmUsername: string, currentPassword?: string) => {
+    await usersApi.deleteAccount(confirmUsername, currentPassword)
+    await endLocalSession()
+  }, [endLocalSession])
 
   const refreshUser = useCallback(async () => {
     await checkAuthStatus()
@@ -296,11 +309,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     login,
     register,
     logout,
+    deleteAccount,
     createHousehold,
     joinHousehold,
     leaveHousehold,
     refreshUser
-  }), [user, household, isLoading, login, register, logout, createHousehold, joinHousehold, leaveHousehold, refreshUser])
+  }), [user, household, isLoading, login, register, logout, deleteAccount, createHousehold, joinHousehold, leaveHousehold, refreshUser])
 
   return (
     <AuthContext.Provider value={value}>

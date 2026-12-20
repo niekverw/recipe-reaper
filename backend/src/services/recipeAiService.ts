@@ -1,4 +1,4 @@
-import sharp from 'sharp'
+import { imageService } from './imageService'
 import { generate } from './ai/llm'
 import { parseJsonResponse } from './ai/json'
 import { toServiceError } from './ai/errors'
@@ -92,7 +92,7 @@ class RecipeAiService {
     }
   }
 
-  async parseRecipeFromImage(imageBuffer: Buffer, targetLanguage?: string): Promise<ParsedRecipeData> {
+  async parseRecipeFromImage(imageBuffer: Buffer, targetLanguage?: string, originalName?: string): Promise<ParsedRecipeData> {
     if (!imageBuffer || imageBuffer.length === 0) {
       throw new Error('Image buffer is required')
     }
@@ -102,11 +102,8 @@ class RecipeAiService {
 
     try {
       logger.debug(`Original image size: ${(imageBuffer.length / 1024 / 1024).toFixed(2)} MB`)
-      // Downsample to cut cost/latency; recipe text stays readable at lower resolutions
-      const processed = await sharp(imageBuffer)
-        .resize(1200, 1200, { fit: 'inside', withoutEnlargement: true })
-        .jpeg({ quality: 85, progressive: true })
-        .toBuffer()
+      // Downsampled (cost/latency) and stripped of EXIF/GPS before it leaves the server
+      const processed = await imageService.processForAi(imageBuffer, originalName)
       logger.debug(`Processed image size: ${(processed.length / 1024 / 1024).toFixed(2)} MB`)
 
       const content = await generate({

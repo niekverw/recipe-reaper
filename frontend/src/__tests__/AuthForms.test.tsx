@@ -27,14 +27,14 @@ describe('RegisterForm', () => {
   const submit = () => userEvent.click(screen.getByRole('button', { name: 'Create Account' }))
 
   it('registers with just username and password', async () => {
-    render(<RegisterForm />)
+    render(<MemoryRouter><RegisterForm /></MemoryRouter>)
     await fill('Ghoul_One')
     await submit()
     expect(register).toHaveBeenCalledWith({ username: 'ghoul_one', password: 'secret1', email: '', displayName: '' })
   })
 
   it('sends the optional email and name', async () => {
-    render(<RegisterForm />)
+    render(<MemoryRouter><RegisterForm /></MemoryRouter>)
     await fill('ghoul')
     await userEvent.type(screen.getByLabelText('Email'), 'a@b.co')
     await userEvent.type(screen.getByLabelText('Name'), 'Gus')
@@ -43,7 +43,7 @@ describe('RegisterForm', () => {
   })
 
   it('marks the username for password managers and explains the optional fields', () => {
-    render(<RegisterForm />)
+    render(<MemoryRouter><RegisterForm /></MemoryRouter>)
     expect(screen.getByLabelText('Username')).toHaveAttribute('autocomplete', 'username')
     expect(screen.getByText('Optional')).toBeInTheDocument()
     expect(screen.getByText(/a forgotten password can't be recovered/)).toBeInTheDocument()
@@ -55,7 +55,7 @@ describe('RegisterForm', () => {
     ['ab', 'Username must be 3 to 24 characters'],
     ['bad name', 'Use only lowercase letters'],
   ])('rejects username %j', async (name, message) => {
-    render(<RegisterForm />)
+    render(<MemoryRouter><RegisterForm /></MemoryRouter>)
     if (name) await userEvent.type(screen.getByLabelText('Username'), name)
     await userEvent.type(screen.getByLabelText('Password'), 'secret1')
     await userEvent.type(screen.getByLabelText('Confirm Password'), 'secret1')
@@ -66,7 +66,7 @@ describe('RegisterForm', () => {
 
   it('prefills a suggested username that the user can still replace', async () => {
     suggest.mockResolvedValue({ username: 'cursed-ramen-666' })
-    render(<RegisterForm />)
+    render(<MemoryRouter><RegisterForm /></MemoryRouter>)
     await waitFor(() => expect(screen.getByLabelText('Username')).toHaveValue('cursed-ramen-666'))
     await userEvent.clear(screen.getByLabelText('Username'))
     await userEvent.type(screen.getByLabelText('Username'), 'mine')
@@ -76,7 +76,7 @@ describe('RegisterForm', () => {
   it('does not overwrite a username typed before the suggestion arrives', async () => {
     let resolve!: (v: { username: string }) => void
     suggest.mockReturnValue(new Promise(r => { resolve = r }))
-    render(<RegisterForm />)
+    render(<MemoryRouter><RegisterForm /></MemoryRouter>)
     await userEvent.type(screen.getByLabelText('Username'), 'mine')
     resolve({ username: 'late-suggestion' })
     await waitFor(() => expect(check).toHaveBeenCalledWith('mine'))
@@ -85,14 +85,14 @@ describe('RegisterForm', () => {
 
   it('checks availability live and shows the result', async () => {
     check.mockResolvedValue({ available: false, reason: 'That username is already taken' })
-    render(<RegisterForm />)
+    render(<MemoryRouter><RegisterForm /></MemoryRouter>)
     await userEvent.type(screen.getByLabelText('Username'), 'taken')
     expect(await screen.findByText('That username is already taken')).toBeInTheDocument()
     expect(check).toHaveBeenCalledTimes(1)
   })
 
   it('rejects an invalid email, short password and mismatch', async () => {
-    render(<RegisterForm />)
+    render(<MemoryRouter><RegisterForm /></MemoryRouter>)
     await fill('ghoul', 'secret1', 'other12')
     await submit()
     expect(await screen.findByText('Passwords do not match')).toBeInTheDocument()
@@ -104,7 +104,7 @@ describe('RegisterForm', () => {
 
   it('shows the server error, e.g. a taken username', async () => {
     register.mockRejectedValue(new Error('Username is taken'))
-    render(<RegisterForm />)
+    render(<MemoryRouter><RegisterForm /></MemoryRouter>)
     await fill('ghoul')
     await submit()
     expect(await screen.findByText('Username is taken')).toBeInTheDocument()

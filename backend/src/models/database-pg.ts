@@ -14,6 +14,11 @@ export function resolveDbName(): string {
   return configured
 }
 
+/** Anything that can run a query: the pool wrapper or a transaction client. */
+export interface Queryable {
+  query(text: string, params?: any[]): Promise<any>
+}
+
 export class PostgreSQLDatabase {
   private static instance: PostgreSQLDatabase
   private pool: Pool | null = null

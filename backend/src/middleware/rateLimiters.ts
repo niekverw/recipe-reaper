@@ -56,14 +56,17 @@ export const registerLimiter = makeLimiter({
   message: 'Too many sign-ups from this network. Please try again later.'
 })
 
-/** Signed-in account changes (change password / email): per account, not per IP. */
-export const accountChangeLimiter = makeLimiter({
-  windowMs: 15 * MINUTES, max: 10,
-  key: (req) => {
-    const user = req.user as User | undefined
-    return user?.id ? `user:${user.id}` : `ip:${clientIp(req)}`
-  }
-})
+/** Signed-in endpoints are limited per account, not per IP. */
+const userKey = (req: Request): string => {
+  const user = req.user as User | undefined
+  return user?.id ? `user:${user.id}` : `ip:${clientIp(req)}`
+}
+
+/** Signed-in account changes (change password / email / delete account): per account, not per IP. */
+export const accountChangeLimiter = makeLimiter({ windowMs: 15 * MINUTES, max: 10, key: userKey })
+
+/** Personal data export: heavier than a normal read, so 5 per hour per account. */
+export const dataExportLimiter = makeLimiter({ windowMs: 60 * MINUTES, max: 5, key: userKey })
 
 /** Public username availability / suggestion lookups (used by the signup form): per IP. */
 export const usernameLookupLimiter = makeLimiter({ windowMs: 15 * MINUTES, max: 60, key: clientIp })

@@ -20,7 +20,7 @@
  *   const confirm = useConfirm()
  *   if (!(await confirm({ title: 'Delete this recipe?', confirmLabel: 'Delete', tone: 'danger' }))) return
  */
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useId, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from './Button'
 
 export interface ConfirmOptions {
@@ -35,12 +35,16 @@ export type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>
 
 interface ConfirmDialogProps extends ConfirmOptions {
   open: boolean
+  /** Extra content (e.g. a form) shown under the description */
+  children?: ReactNode
+  confirmDisabled?: boolean
+  confirmLoading?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
 
 export function ConfirmDialog({
-  open, title, description, confirmLabel = 'Confirm', cancelLabel = 'Cancel', tone = 'default', onConfirm, onCancel
+  open, title, description, confirmLabel = 'Confirm', cancelLabel = 'Cancel', tone = 'default', children, confirmDisabled, confirmLoading, onConfirm, onCancel
 }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
@@ -52,15 +56,18 @@ export function ConfirmDialog({
     if (open && !dialog.open) {
       if (typeof dialog.showModal === 'function') dialog.showModal()
       else dialog.setAttribute('open', '')
-      ;(tone === 'danger' ? cancelRef.current : confirmRef.current)?.focus()
+      // A form (children) gets its first field focused; otherwise danger focuses Cancel, default focuses Confirm
+      const firstField = dialog.querySelector<HTMLElement>('input, select, textarea')
+      ;(firstField ?? (tone === 'danger' ? cancelRef.current : confirmRef.current))?.focus()
     } else if (!open && dialog.open) {
       if (typeof dialog.close === 'function') dialog.close()
       else dialog.removeAttribute('open')
     }
   }, [open, tone])
 
-  const titleId = 'confirm-dialog-title'
-  const descId = 'confirm-dialog-desc'
+  const uid = useId()
+  const titleId = `${uid}-title`
+  const descId = `${uid}-desc`
 
   return (
     <dialog
@@ -74,12 +81,13 @@ export function ConfirmDialog({
       {open && (
         <div className="p-6">
           <h2 id={titleId} className="text-heading">{title}</h2>
-          {description && <p id={descId} className="mt-2 text-sm text-stone-600 dark:text-stone-300">{description}</p>}
+          {description && <div id={descId} className="mt-2 text-sm text-stone-600 dark:text-stone-300">{description}</div>}
+          {children}
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button ref={cancelRef} variant="secondary" onClick={onCancel}>
               {cancelLabel}
             </Button>
-            <Button ref={confirmRef} variant={tone === 'danger' ? 'destructive' : 'primary'} onClick={onConfirm}>
+            <Button ref={confirmRef} variant={tone === 'danger' ? 'destructive' : 'primary'} onClick={onConfirm} disabled={confirmDisabled} loading={confirmLoading}>
               {confirmLabel}
             </Button>
           </div>

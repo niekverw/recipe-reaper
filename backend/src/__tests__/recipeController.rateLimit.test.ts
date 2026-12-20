@@ -9,7 +9,7 @@ jest.mock('../services/recipeEnhancementService', () => ({
   recipeEnhancementService: { enhanceRecipe: jest.fn() }
 }))
 jest.mock('../services/imageService', () => ({
-  imageService: { storeImage: jest.fn().mockResolvedValue({ url: '/uploads/x.jpg' }), deleteImage: jest.fn() }
+  imageService: { toJpegIfHeic: jest.fn(async (b: Buffer) => b), storeImage: jest.fn().mockResolvedValue({ url: '/uploads/x.jpg' }), deleteImage: jest.fn() }
 }))
 jest.mock('../services/scraperService', () => ({ scraperService: { scrapeRecipe: jest.fn() } }))
 jest.mock('../models/recipeModel', () => ({

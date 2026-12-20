@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { LoginData } from '../../types/user'
-import { generatePKCEPair } from '../../utils/pkce'
+import { startGoogleSignIn } from '../../utils/googleAuth'
 import AlertBanner from '../AlertBanner'
 import { buttonClass } from '../ui/Button'
 import GoogleIcon from '../GoogleIcon'
 import { inputClass, labelClass, textLinkClass } from './formStyles'
+import PrivacyLink from './PrivacyLink'
 
 interface LoginFormProps {
   onSuccess?: () => void
@@ -132,13 +133,7 @@ function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
           <button
             onClick={async () => {
               try {
-                // Generate PKCE pair for enhanced security
-                const { codeVerifier, codeChallenge } = await generatePKCEPair()
-
-                // Redirect to backend with PKCE challenge and verifier
-                const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
-                const authUrl = `${baseUrl}/auth/google?code_challenge=${encodeURIComponent(codeChallenge)}&code_challenge_method=S256&code_verifier=${encodeURIComponent(codeVerifier)}`
-                window.location.href = authUrl
+                await startGoogleSignIn()
               } catch (error) {
                 console.error('Failed to generate PKCE pair:', error)
                 setError('Failed to initiate Google authentication. Please try again.')
@@ -165,6 +160,7 @@ function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
             </p>
           </div>
         )}
+        <PrivacyLink className="mt-4" />
       </div>
     </div>
   )

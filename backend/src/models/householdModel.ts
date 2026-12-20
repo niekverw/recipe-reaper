@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto'
-import { PostgreSQLDatabase } from './database-pg'
+import { PostgreSQLDatabase, Queryable } from './database-pg'
 import { Household, CreateHouseholdRequest, HouseholdRow, HouseholdMember } from '../types/household'
 import { userModel } from './userModel'
 
@@ -24,12 +24,12 @@ function generateInviteCode(): string {
  * (household_id NULL) would become unreachable. Whoever puts a user into a household calls this in the same transaction.
  */
 /** Locks the user row; true when they already have a household (callers then refuse, so two creations can't both win). */
-async function hasHouseholdLocked(client: { query: (sql: string, params: any[]) => Promise<any> }, userId: string): Promise<boolean> {
+async function hasHouseholdLocked(client: Queryable, userId: string): Promise<boolean> {
   const res = await client.query('SELECT household_id FROM users WHERE id = $1 FOR UPDATE', [userId])
   return Boolean(res.rows[0]?.household_id)
 }
 
-async function attachOwnShoppingItems(client: { query: (sql: string, params: any[]) => Promise<any> }, userId: string, householdId: string) {
+async function attachOwnShoppingItems(client: Queryable, userId: string, householdId: string) {
   await client.query('UPDATE shopping_lists SET household_id = $1 WHERE user_id = $2 AND household_id IS NULL', [householdId, userId])
 }
 
@@ -122,22 +122,41 @@ export const householdModel = {
    */
   async removeMember(userId: string, householdId: string): Promise<void> {
     const db = PostgreSQLDatabase.getInstance()
-    await db.transaction(async (client) => {
-      await client.query('SELECT id FROM households WHERE id = $1 FOR UPDATE', [householdId])
+    await db.transaction(client => this.removeMemberIn(client, userId, householdId))
+  },
+
+  /** removeMember inside the caller's transaction; true when the household is now empty. */
+  async removeMemberIn(client: Queryable, userId: string, householdId: string): Promise<boolean> {
+    await client.query('SELECT id FROM households WHERE id = $1 FOR UPDATE', [householdId])
+    await client.query(
+      'UPDATE users SET household_id = NULL, updated_at = $1 WHERE id = $2 AND household_id = $3',
+      [new Date().toISOString(), userId, householdId]
+    )
+    const left = await client.query('SELECT 1 FROM users WHERE household_id = $1 LIMIT 1', [householdId])
+    if (left.rowCount > 0) {
+      // The creator left: the earliest remaining member takes over (they can regenerate the invite code)
       await client.query(
-        'UPDATE users SET household_id = NULL, updated_at = $1 WHERE id = $2 AND household_id = $3',
-        [new Date().toISOString(), userId, householdId]
+        `UPDATE households SET created_by = (SELECT id FROM users WHERE household_id = $1 ORDER BY created_at, id LIMIT 1)
+          WHERE id = $1 AND created_by = $2`,
+        [householdId, userId]
       )
-      const left = await client.query('SELECT 1 FROM users WHERE household_id = $1 LIMIT 1', [householdId])
-      if (left.rowCount === 0) {
-        await client.query(
-          'DELETE FROM household_friendships WHERE household_a = $1 OR household_b = $1',
-          [householdId]
-        )
-        // Nobody is left to share the list with: the leaver takes their items along to their next household
-        await client.query('UPDATE shopping_lists SET household_id = NULL WHERE household_id = $1 AND user_id = $2', [householdId, userId])
-      }
-    })
+      return false
+    }
+    await client.query(
+      'DELETE FROM household_friendships WHERE household_a = $1 OR household_b = $1',
+      [householdId]
+    )
+    // Nobody is left to share the list with: the leaver takes their items along to their next household
+    await client.query('UPDATE shopping_lists SET household_id = NULL WHERE household_id = $1 AND user_id = $2', [householdId, userId])
+    return true
+  },
+
+  /** Deletes an empty household (after removeMemberIn returned true) and detaches what still points at it. */
+  async deleteEmptyIn(client: Queryable, householdId: string): Promise<void> {
+    // Nobody can see leftover shared-list rows any more: delete them instead of letting them re-attach to someone later
+    await client.query('DELETE FROM shopping_lists WHERE household_id = $1', [householdId])
+    await client.query('UPDATE recipes SET household_id = NULL WHERE household_id = $1', [householdId])
+    await client.query('DELETE FROM households WHERE id = $1', [householdId])
   },
 
   /**

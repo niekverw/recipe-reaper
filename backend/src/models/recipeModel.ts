@@ -387,6 +387,18 @@ export const recipeModel = {
     return row ? rowToRecipe(row, userId, householdId) : null
   },
 
+  /** Of the given upload UUIDs, those that some remaining recipe still references (friends' saved copies share files). */
+  async referencedImageBases(bases: string[]): Promise<Set<string>> {
+    if (bases.length === 0) return new Set()
+    const db = PostgreSQLDatabase.getInstance()
+    const rows = await db.all<{ image: string | null; image_sizes: string | null }>(
+      'SELECT image, image_sizes FROM recipes WHERE image LIKE ANY($1) OR image_sizes LIKE ANY($1)',
+      [bases.map(b => `%${b}%`)]
+    )
+    const text = rows.map(r => `${r.image ?? ''} ${r.image_sizes ?? ''}`).join(' ').toLowerCase()
+    return new Set(bases.filter(b => text.includes(b)))
+  },
+
   /** Recipes whose image or image_sizes reference the given upload UUID (with canEdit for the caller). */
   async findByImageBase(imageBase: string, userId?: string, householdId?: string): Promise<Recipe[]> {
     const db = PostgreSQLDatabase.getInstance()
@@ -431,7 +443,7 @@ export const recipeModel = {
     const { valid: validIngredients, invalid: invalidIngredients } = ingredientParser.validateIngredients(flatIngredients)
 
     if (invalidIngredients.length > 0) {
-      console.warn('Some ingredients could not be parsed:', invalidIngredients)
+      console.warn(`${invalidIngredients.length} ingredient(s) could not be parsed`) // no recipe text in the logs
     }
 
     // Normalize tags before storing

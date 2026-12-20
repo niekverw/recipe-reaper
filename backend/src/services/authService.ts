@@ -15,7 +15,7 @@ const RESET_TOKEN_TTL_MS = 60 * 60 * 1000 // 1 hour
 
 /** Error whose message is safe to show to the user */
 export class AuthError extends Error {
-  constructor(message: string, public status: number = 400) {
+  constructor(message: string, public status: number = 400, public code?: string) {
     super(message)
     this.name = 'AuthError'
   }
@@ -181,7 +181,7 @@ export class AuthService {
   }
 
   /** Passwordless (Google-only) accounts have nothing to check; otherwise the password must match. */
-  private async verifyCurrentPassword(user: UserRow, currentPassword: unknown): Promise<void> {
+  async verifyCurrentPassword(user: UserRow, currentPassword: unknown): Promise<void> {
     if (!user.password_hash) return
     const ok = typeof currentPassword === 'string' && await bcrypt.compare(currentPassword, user.password_hash)
     if (!ok) throw new AuthError('Current password is incorrect')
@@ -246,7 +246,7 @@ export class AuthService {
     await this.verifyCurrentPassword(user, currentPassword)
 
     await userModel.updatePassword(userId, newPassword as string)
-    await userModel.deleteSessions(userId, currentSessionId)
+    await userModel.deleteSessions(userId, { except: currentSessionId })
   }
 }
 
