@@ -35,7 +35,7 @@ const ChangesDialog = ({ open, onClose, saved, current }: ChangesDialogProps) =>
       className="m-auto w-[calc(100vw-2rem)] max-w-2xl rounded-2xl border border-stone-200 bg-surface p-0 text-stone-900 shadow-[0_16px_40px_-16px_rgb(28_25_23/0.35)] backdrop:bg-stone-950/45 dark:border-stone-700 dark:text-stone-100"
     >
       {open && saved && (
-        <div className="flex max-h-[85vh] flex-col p-6">
+        <div className="flex max-h-[85dvh] flex-col p-6">
           <h2 id="changes-dialog-title" className="text-heading">Changes</h2>
           <div className="mt-4 overflow-y-auto">
             <ChangesDiff saved={saved} current={current} open={open} />

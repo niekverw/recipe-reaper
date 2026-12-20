@@ -1034,8 +1034,8 @@ function RecipeDetailPage() {
               blurDataUrl={recipe.blurDataUrl}
               context="detail"
               loading="eager"
-              className="flex items-center justify-center max-h-[90vh] max-w-[90vw] rounded-xl bg-black overflow-hidden"
-              imageClassName="!w-auto !h-auto max-h-[90vh] max-w-[90vw] object-contain"
+              className="flex items-center justify-center max-h-[90dvh] max-w-[90vw] rounded-xl bg-black overflow-hidden"
+              imageClassName="!w-auto !h-auto max-h-[90dvh] max-w-[90vw] object-contain"
               objectFit="contain"
               disableAspectRatio
               onClick={(e) => e?.stopPropagation()}

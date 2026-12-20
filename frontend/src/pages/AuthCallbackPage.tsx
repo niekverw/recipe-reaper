@@ -65,7 +65,7 @@ function AuthCallbackPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-stone-50 dark:bg-stone-900 flex items-center justify-center">
+      <div className="min-h-dvh bg-stone-50 dark:bg-stone-900 flex items-center justify-center">
         <div className="text-center max-w-md mx-auto p-6">
           <div className="text-red-600 dark:text-red-400 mb-4">
             <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -81,7 +81,7 @@ function AuthCallbackPage() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 dark:bg-stone-900 flex items-center justify-center">
+    <div className="min-h-dvh bg-stone-50 dark:bg-stone-900 flex items-center justify-center">
       <div className="text-center max-w-md mx-auto p-6">
         <div className="text-accent-600 dark:text-accent-400 mb-4">
           <svg className="w-16 h-16 mx-auto animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">

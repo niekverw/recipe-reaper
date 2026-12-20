@@ -84,7 +84,7 @@ function App() {
             <ScrollToTop />
             <PageTracker />
             <PendingFriendLink />
-            <div className="min-h-screen bg-canvas text-stone-900 dark:text-stone-100">
+            <div className="min-h-dvh bg-canvas text-stone-900 dark:text-stone-100">
               <OfflineIndicator />
               <Navigation />
               {/* Offset content for fixed mobile header */}
