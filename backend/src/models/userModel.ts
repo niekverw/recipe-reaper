@@ -2,12 +2,11 @@ import { randomUUID } from 'crypto'
 import bcrypt from 'bcryptjs'
 import { PostgreSQLDatabase } from './database-pg'
 import { User, CreateUserRequest, UserRow } from '../types/user'
-import { generateUsername, generateFallbackUsername, normalizeUsername } from '../utils/usernameGenerator'
+import { generateUsername, generateThreeWordUsername, generateFallbackUsername, TWO_WORD_ATTEMPTS, THREE_WORD_ATTEMPTS, normalizeUsername } from '../utils/usernameGenerator'
 
 export const USERNAME_INDEX = 'idx_users_username_lower'
-const MAX_USERNAME_ATTEMPTS = 10
-// After this many themed collisions switch to random-hex names
-const THEMED_ATTEMPTS = 5
+// Two-word tries, then three-word tries, then a few random-hex names
+const MAX_USERNAME_ATTEMPTS = TWO_WORD_ATTEMPTS + THREE_WORD_ATTEMPTS + 5
 
 export class UsernameTakenError extends Error {
   constructor() {
@@ -28,7 +27,8 @@ export function isUsernameConflict(error: unknown): boolean {
  */
 async function insertWithGeneratedUsername(insert: (username: string) => Promise<void>): Promise<string> {
   for (let attempt = 0; attempt < MAX_USERNAME_ATTEMPTS; attempt++) {
-    const username = attempt < THEMED_ATTEMPTS ? generateUsername() : generateFallbackUsername()
+    const username = attempt < TWO_WORD_ATTEMPTS ? generateUsername()
+      : attempt < TWO_WORD_ATTEMPTS + THREE_WORD_ATTEMPTS ? generateThreeWordUsername() : generateFallbackUsername()
     try {
       await insert(username)
       return username
@@ -102,7 +102,8 @@ export const userModel = {
   /** A generated handle nobody has right now (a race is still possible, writers handle 23505). */
   async suggestUsername(): Promise<string> {
     for (let i = 0; i < MAX_USERNAME_ATTEMPTS; i++) {
-      const candidate = i < THEMED_ATTEMPTS ? generateUsername() : generateFallbackUsername()
+      const candidate = i < TWO_WORD_ATTEMPTS ? generateUsername()
+      : i < TWO_WORD_ATTEMPTS + THREE_WORD_ATTEMPTS ? generateThreeWordUsername() : generateFallbackUsername()
       if (!(await this.usernameTaken(candidate))) return candidate
     }
     return generateFallbackUsername()

@@ -1,16 +1,16 @@
-import { generateUsername, generateFallbackUsername } from '../utils/usernameGenerator'
+import { generateUsername, generateThreeWordUsername, generateFallbackUsername, TWO_WORD_ATTEMPTS, THREE_WORD_ATTEMPTS } from '../utils/usernameGenerator'
 import { logger } from '../utils/logger'
 
 interface Db {
   query(text: string, params?: any[]): Promise<{ rows: any[]; rowCount?: number | null }>
 }
 
-const MAX_ATTEMPTS = 10
-const THEMED_ATTEMPTS = 5
+const MAX_ATTEMPTS = TWO_WORD_ATTEMPTS + THREE_WORD_ATTEMPTS + 5
 
 async function assignUsername(db: Db, userId: string): Promise<void> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const candidate = attempt < THEMED_ATTEMPTS ? generateUsername() : generateFallbackUsername()
+    const candidate = attempt < TWO_WORD_ATTEMPTS ? generateUsername()
+      : attempt < TWO_WORD_ATTEMPTS + THREE_WORD_ATTEMPTS ? generateThreeWordUsername() : generateFallbackUsername()
     try {
       await db.query('UPDATE users SET username = $1 WHERE id = $2 AND username IS NULL', [candidate, userId])
       return

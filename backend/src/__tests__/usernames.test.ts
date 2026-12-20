@@ -4,7 +4,7 @@ import { PostgreSQLDatabase } from '../models/database-pg'
 import { userModel } from '../models/userModel'
 import { ensureUsernames } from '../models/usernameBackfill'
 import {
-  generateUsername, generateFallbackUsername, validateUsernameFormat, RESERVED_USERNAMES,
+  generateUsername, generateThreeWordUsername, generateFallbackUsername, validateUsernameFormat, RESERVED_USERNAMES,
   ADJECTIVES, NOUNS, FOODS
 } from '../utils/usernameGenerator'
 
@@ -25,6 +25,20 @@ describe('username generator', () => {
       expect(validateUsernameFormat(name)).toBeNull()
       expect(name.length).toBeLessThanOrEqual(24)
       expect(name).toBe(name.toLowerCase())
+      expect(name).not.toMatch(/\d/)
+      expect(RESERVED_USERNAMES.has(name)).toBe(false)
+    }
+  })
+
+  it('three-word fallback is valid, digit-free and themed', () => {
+    const words = new Set([...ADJECTIVES, ...NOUNS, ...FOODS])
+    for (let i = 0; i < 2000; i++) {
+      const name = generateThreeWordUsername()
+      expect(validateUsernameFormat(name)).toBeNull()
+      expect(name).not.toMatch(/\d/)
+      const parts = name.split('-')
+      expect(parts).toHaveLength(3)
+      parts.forEach(p => expect(words.has(p)).toBe(true))
     }
   })
 
@@ -32,8 +46,7 @@ describe('username generator', () => {
     const words = new Set([...ADJECTIVES, ...NOUNS, ...FOODS, 'reaper', 'of'])
     for (let i = 0; i < 200; i++) {
       const parts = generateUsername().split('-')
-      expect(/^\d+$/.test(parts[parts.length - 1])).toBe(true)
-      parts.slice(0, -1).forEach(p => expect(words.has(p)).toBe(true))
+      parts.forEach(p => expect(words.has(p)).toBe(true))
     }
   })
 

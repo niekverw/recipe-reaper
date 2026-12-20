@@ -39,8 +39,6 @@ export const FOODS = [
   'mango', 'lemon', 'lime', 'cherry', 'plum', 'fig', 'quince', 'rhubarb', 'zucchini', 'eggplant'
 ]
 
-const SPECIAL_NUMBERS = [13, 66, 404, 666]
-
 function pick<T>(list: readonly T[]): T {
   return list[randomInt(list.length)]
 }
@@ -54,32 +52,38 @@ function pickAlliterative(list: readonly string[], letter: string): string {
   return pick(list)
 }
 
-function pickNumber(): number {
-  if (randomInt(10) === 0) return pick(SPECIAL_NUMBERS)
-  return randomInt(1, 1000)
-}
-
-/** One random reaper-themed handle, e.g. grim-garlic-13. Always valid by the rules below. */
+/** Two-word-ish reaper-themed handle, e.g. grim-garlic or garlic-ghoul. No digits. */
 export function generateUsername(): string {
   for (let attempt = 0; attempt < 20; attempt++) {
-    const n = pickNumber()
     const roll = randomInt(100)
     let candidate: string
     if (roll < 70) {
       const adjective = pick(ADJECTIVES)
-      const food = pickAlliterative(FOODS, adjective[0])
-      candidate = `${adjective}-${food}-${n}`
+      candidate = `${adjective}-${pickAlliterative(FOODS, adjective[0])}`
     } else if (roll < 95) {
       const food = pick(FOODS)
-      const noun = pickAlliterative(NOUNS, food[0])
-      candidate = `${food}-${noun}-${n}`
+      candidate = `${food}-${pickAlliterative(NOUNS, food[0])}`
     } else {
-      candidate = `reaper-of-${pick(FOODS)}-${n}`
+      candidate = `reaper-of-${pick(FOODS)}`
     }
     if (validateUsernameFormat(candidate) === null) return candidate
   }
   return generateFallbackUsername()
 }
+
+/** Three-word handle (e.g. grim-garlic-ghoul) for when two-word names keep colliding. No digits. */
+export function generateThreeWordUsername(): string {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const adjective = pick(ADJECTIVES)
+    const candidate = `${adjective}-${pickAlliterative(FOODS, adjective[0])}-${pick(NOUNS)}`
+    if (validateUsernameFormat(candidate) === null) return candidate
+  }
+  return generateFallbackUsername()
+}
+
+/** Callers retry collisions: TWO_WORD_ATTEMPTS two-word names, THREE_WORD_ATTEMPTS three-word names, then the hex fallback. */
+export const TWO_WORD_ATTEMPTS = 30
+export const THREE_WORD_ATTEMPTS = 20
 
 /** Collision-proof-ish handle (32 random bits) used when themed names keep colliding. */
 export function generateFallbackUsername(): string {
