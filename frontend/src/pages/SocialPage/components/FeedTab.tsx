@@ -13,6 +13,7 @@ import { useSaveRecipe } from '../../../hooks/useSaveRecipe'
 import { formatRelativeTime } from '../../../offline/relativeTime'
 import { queryKeys } from '../../../query/keys'
 import { apiService, type Recipe } from '../../../services/api'
+import { nameSuffix } from '../../../utils/displayNameSuffix'
 import { useInviteFriends } from '../useInviteFriends'
 
 const PAGE_SIZE = 10
@@ -44,7 +45,7 @@ function FeedItem({ recipe, onSave }: { recipe: Recipe; onSave: (recipe: Recipe)
       <div className="mt-1.5 space-y-1 px-1 text-[0.8125rem] leading-5 text-stone-700 dark:text-stone-300">
         {comments.map(c => (
           <p key={c.id} className="line-clamp-2 break-words">
-            <span className="font-medium text-stone-900 dark:text-stone-50">@{c.username}</span> <CommentText text={c.body} />
+            <span className="font-medium text-stone-900 dark:text-stone-50">@{c.username}</span><span className="text-stone-500 dark:text-stone-400">{nameSuffix(c.username, c.displayName)}</span> <CommentText text={c.body} />
           </p>
         ))}
         <p className="flex gap-4">

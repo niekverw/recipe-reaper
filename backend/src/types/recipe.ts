@@ -43,13 +43,14 @@ export interface Recipe {
   savedRecipeId?: string // detail view of someone else's recipe: the caller's household's saved copy, if any
   canComment?: boolean // detail view: only present (true) for viewers who may see and write comments
   commentCount?: number // detail view: only with canComment
-  authorUsername?: string // detail view (housemates and friends only, not the owner) and feed items
+  authorDisplayName?: string // detail view, only for the author's household and its friends
+  authorUsername?: string // detail view (everyone who can open it except the owner) and feed items
   authorHouseholdName?: string // feed items only
   // Feed items only (with authorUsername, authorHouseholdName and commentCount)
   lastActivityAt?: string
   lastActivityType?: 'recipe' | 'comment'
   lastActivityUsername?: string
-  latestComments?: { id: string; username: string; body: string; createdAt: string }[]
+  latestComments?: { id: string; username: string; displayName?: string; body: string; createdAt: string }[]
   shareToken?: string // secret for share links of non-public recipes; only sent to editors
   createdAt: string
   updatedAt: string

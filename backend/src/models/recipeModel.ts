@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto'
 import { normalizeStoredChefNotes } from '../utils/chefNotes'
 import { PostgreSQLDatabase } from './database-pg'
 import { commentModel } from './commentModel'
+import { friendshipModel } from './friendshipModel'
 import { Recipe, CreateRecipeRequest, UpdateRecipeRequest, RecipeFilters, IngredientCategory, Visibility } from '../types/recipe'
 import { ingredientParser } from '../utils/ingredientParser'
 import { IngredientCategoryParser } from '../utils/ingredientCategoryParser'
@@ -343,10 +344,14 @@ export const recipeModel = {
     const { recipes, total } = await this.findPage({ ...filters, scope: 'feed' }, true)
     const ids = recipes.map(r => r.id)
     const [counts, latest] = await Promise.all([commentModel.countsFor(ids), commentModel.latestFor(ids, 2)])
+    const nameVisible = await friendshipModel.nameVisibleHouseholds(
+      filters.householdId, [...latest.values()].flat().map(c => c.householdId))
     for (const r of recipes) {
       const comments = latest.get(r.id) ?? []
       r.commentCount = counts.get(r.id) ?? 0
-      r.latestComments = comments.map(({ id, username, body, createdAt }) => ({ id, username, body, createdAt }))
+      r.latestComments = comments.map(({ id, username, displayName, householdId, body, createdAt }) => ({
+        id, username, ...(householdId && nameVisible.has(householdId) ? { displayName } : {}), body, createdAt
+      }))
       r.lastActivityUsername = r.lastActivityType === 'comment' ? comments[comments.length - 1]?.username : r.authorUsername
     }
     return { recipes, total }
@@ -698,13 +703,13 @@ export const recipeModel = {
     return row?.id
   },
 
-  /** @username of the user who created the recipe, or undefined if that user no longer exists. */
-  async findAuthor(recipeId: string): Promise<{ authorUsername: string } | undefined> {
-    const row = await PostgreSQLDatabase.getInstance().get<{ username: string | null }>(
-      `SELECT u.username FROM recipes r JOIN users u ON u.id = r.user_id WHERE r.id = $1`,
+  /** @username and display-name data of the user who created the recipe, or undefined if that user no longer exists. */
+  async findAuthor(recipeId: string): Promise<{ username: string; displayName: string; householdId: string | null } | undefined> {
+    const row = await PostgreSQLDatabase.getInstance().get<{ username: string | null; display_name: string; household_id: string | null }>(
+      `SELECT u.username, u.display_name, u.household_id FROM recipes r JOIN users u ON u.id = r.user_id WHERE r.id = $1`,
       [recipeId]
     )
-    return row?.username ? { authorUsername: row.username } : undefined
+    return row?.username ? { username: row.username, displayName: row.display_name, householdId: row.household_id } : undefined
   },
 
   /**

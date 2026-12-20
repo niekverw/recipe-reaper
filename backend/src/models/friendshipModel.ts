@@ -95,6 +95,16 @@ export const friendshipModel = {
     return row?.status === 'accepted'
   },
 
+  /** Of `ids`, the households whose members' display names the viewer may see: their own and their friends'. */
+  async nameVisibleHouseholds(viewerHouseholdId: string | undefined, ids: Array<string | null | undefined>): Promise<Set<string>> {
+    const visible = new Set<string>()
+    if (!viewerHouseholdId) return visible
+    for (const id of new Set(ids.filter((h): h is string => Boolean(h)))) {
+      if (id === viewerHouseholdId || await this.areFriends(viewerHouseholdId, id)) visible.add(id)
+    }
+    return visible
+  },
+
   async list(householdId: string): Promise<{ friends: FriendEntry[]; incoming: IncomingRequest[]; outgoing: OutgoingRequest[] }> {
     const rows = await db().all<FriendshipRow & { other_id: string; other_name: string }>(
       `SELECT f.*, h.id AS other_id, h.name AS other_name

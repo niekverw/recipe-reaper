@@ -1,4 +1,5 @@
 import { Fragment, useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
+import { nameSuffix } from '../utils/displayNameSuffix'
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import {
   ArrowLeftIcon,
@@ -739,7 +740,7 @@ function RecipeDetailPage() {
   const tags = recipe.tags ?? []
   const metaItems: ReactNode[] = []
   if (recipe.authorUsername) {
-    metaItems.push(<span className="[overflow-wrap:anywhere]">by @{recipe.authorUsername}</span>)
+    metaItems.push(<span className="[overflow-wrap:anywhere]">by @{recipe.authorUsername}<span className="text-stone-500 dark:text-stone-400">{nameSuffix(recipe.authorUsername, recipe.authorDisplayName)}</span></span>)
   }
   if (recipe.sourceUrl) metaItems.push(<SourceAttribution sourceUrl={recipe.sourceUrl} />)
   if (recipe.copiedFrom && recipe.copiedFromName) {

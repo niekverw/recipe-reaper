@@ -159,6 +159,15 @@ describe('Feed tab', () => {
     expect(screen.getByText(/@bob commented · 5 minutes ago/)).toBeInTheDocument()
   })
 
+  it('shows the commenter display name in parentheses when sent', async () => {
+    api.getRecipesPage.mockResolvedValue(page([
+      item({ commentCount: 2, latestComments: [{ ...cm('c1', 'bob', 'Nice'), displayName: 'Bobby' }, cm('c2', 'cy', 'Fine')] })
+    ]))
+    renderFeed()
+    expect(await screen.findByText(/Nice/, { selector: 'p' })).toHaveTextContent('@bob (Bobby) Nice')
+    expect(screen.getByText(/Fine/, { selector: 'p' })).toHaveTextContent(/^@cy Fine/)
+  })
+
   it('shows the card with the author line, and Save to my recipes for a friend\'s recipe', async () => {
     api.getRecipesPage.mockResolvedValue(page([item()]))
     renderFeed()

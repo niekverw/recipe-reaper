@@ -174,8 +174,17 @@ export const recipeController = {
       if (user && await authorizationService.canCommentOnRecipe(user, access)) {
         recipe.canComment = true
         recipe.commentCount = await commentModel.count(id)
-        // Author: housemates and friends see who added it; the owner knows, so nothing is sent
-        if (access.userId !== user.id) Object.assign(recipe, await recipeModel.findAuthor(id))
+      }
+
+      // Author @username goes to everyone who can open the recipe (the owner knows, so nothing is sent);
+      // the display name only to the author's own household and its friends.
+      if (!user || access.userId !== user.id) {
+        const author = await recipeModel.findAuthor(id)
+        if (author) {
+          recipe.authorUsername = author.username
+          const visible = await friendshipModel.nameVisibleHouseholds(user?.householdId, [author.householdId])
+          if (author.householdId && visible.has(author.householdId)) recipe.authorDisplayName = author.displayName
+        }
       }
 
       res.json({ recipe })

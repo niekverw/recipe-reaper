@@ -24,13 +24,8 @@ async function recipeForCommenter(user: User, recipeId: string) {
  * Households whose members' display names the viewer may see: their own and their friends'. Everyone else who can
  * read a comment (a friend of the owner who is not a friend of the commenter) only gets the @username.
  */
-async function nameVisibleTo(user: User, comments: Comment[]): Promise<Set<string>> {
-  const visible = new Set<string>()
-  if (!user.householdId) return visible
-  for (const id of new Set(comments.map(c => c.householdId).filter((h): h is string => Boolean(h)))) {
-    if (id === user.householdId || await friendshipModel.areFriends(user.householdId, id)) visible.add(id)
-  }
-  return visible
+function nameVisibleTo(user: User, comments: Comment[]): Promise<Set<string>> {
+  return friendshipModel.nameVisibleHouseholds(user.householdId, comments.map(c => c.householdId))
 }
 
 /** The public shape of a comment; `canDelete` is for the signed-in viewer. */

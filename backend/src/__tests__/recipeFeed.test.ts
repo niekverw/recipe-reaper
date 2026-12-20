@@ -246,8 +246,21 @@ describe('feed (GET /api/recipes?scope=feed)', () => {
         lastActivityType: 'comment', lastActivityUsername: 'fd-mate', lastActivityAt: at(12)
       })
       expect(talk.latestComments.map((c: any) => [c.username, c.body])).toEqual([['fd-friend', 'second'], ['fd-mate', 'third']])
-      expect(Object.keys(talk.latestComments[0]).sort()).toEqual(['body', 'createdAt', 'id', 'username'])
+      expect(Object.keys(talk.latestComments[0]).sort()).toEqual(['body', 'createdAt', 'displayName', 'id', 'username'])
       expect(quiet).toMatchObject({ commentCount: 0, latestComments: [], lastActivityType: 'recipe' })
+    })
+
+    it('gives the commenter display name only for own household and friends', async () => {
+      await db().run(`INSERT INTO users (id, email, password_hash, display_name, google_id, username, household_id)
+        VALUES ('fd-ff', 'fd-ff@example.com', 'x', 'fd-ff Display', 'fd-ff', 'fd-ff', 'fd-h5')`)
+      await setFriendship('fd-h5', 'fd-h2', 'accepted')
+      const r = await makeRecipe('names', 'friends', 'fd-friend', 1)
+      await comment(r.id, 'fd-friend', 'one', 10)
+      await comment(r.id, 'fd-ff', 'two', 11)
+      const talk = (await feed('me')).body.recipes.find((x: any) => x.name === 'FeedTest names')
+      expect(talk.latestComments[0]).toMatchObject({ username: 'fd-friend', displayName: 'fd-friend Display' })
+      expect(talk.latestComments[1].username).toBe('fd-ff')
+      expect(talk.latestComments[1]).not.toHaveProperty('displayName')
     })
 
     it('shows comment text unchanged (rendered as text by the client)', async () => {
@@ -263,7 +276,7 @@ describe('feed (GET /api/recipes?scope=feed)', () => {
       await comment(r.id, 'fd-me', 'hello', 2)
       const res = await feed('me')
       const text = JSON.stringify(res.body)
-      expect(text).not.toMatch(/example\.com|password|private note|tok-123|ingredients|instructions|Display|googleId|email/i)
+      expect(text).not.toMatch(/example\.com|password|private note|tok-123|ingredients|instructions|googleId|email/i)
       const allowed = [
         'authorHouseholdName', 'authorUsername', 'blurDataUrl', 'canEdit', 'commentCount', 'cookTimeMinutes', 'createdAt', 'description',
         'householdId', 'id', 'image', 'imageSizes', 'lastActivityAt', 'lastActivityType', 'lastActivityUsername', 'latestComments',

@@ -66,8 +66,10 @@ export interface Recipe {
   /** Detail view, only for people who may comment: whether to offer comments, and how many there are */
   canComment?: boolean
   commentCount?: number
-  /** Detail view of a friend's recipe: "by @username · Household" */
+  /** Detail view: "by @username (Name)" */
   authorUsername?: string
+  /** Only for the author's household and its friends */
+  authorDisplayName?: string
   authorHouseholdName?: string
   /** Feed items: why the recipe is in the feed, and its latest two comments (oldest first); commentCount is the total */
   lastActivityAt?: string
@@ -84,6 +86,7 @@ export interface Recipe {
 export interface FeedComment {
   id: string
   username: string
+  displayName?: string
   body: string
   createdAt: string
 }

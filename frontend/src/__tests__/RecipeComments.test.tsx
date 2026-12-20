@@ -132,6 +132,20 @@ describe('comments modal', () => {
     expect(getComments).toHaveBeenCalledWith('r1')
   })
 
+  it('shows the display name in parentheses only when sent and different from the username', async () => {
+    getComments.mockResolvedValue([
+      comment({ id: 'a', username: 'ann', displayName: 'Anna', body: 'first' }),
+      comment({ id: 'b', username: 'bob', displayName: undefined, body: 'second' }),
+      comment({ id: 'c', username: 'cy', displayName: 'CY', body: 'third' })
+    ])
+    const dialog = await openModal({ count: 3 })
+    expect(await within(dialog).findByText('@ann')).toBeInTheDocument()
+    const items = within(dialog).getAllByRole('listitem').map(li => li.textContent)
+    expect(items[0]).toContain('@ann (Anna)')
+    expect(items[1]).not.toContain('(')
+    expect(items[2]).not.toContain('(')
+  })
+
   it.each([
     ['Household recipe of your own household', { own: true, visibility: 'household' as Visibility }, 'Only your household can see this'],
     ['Friends recipe of your own household', { own: true, visibility: 'friends' as Visibility }, 'Your household and friends can see this'],
@@ -465,6 +479,18 @@ describe('recipe detail page', () => {
     expect(await screen.findByRole('button', { name: 'Comments (2)' })).toBeInTheDocument()
     expect(screen.getByText('by @ann')).toBeInTheDocument()
     expect(screen.queryByText(/The Annes/)).not.toBeInTheDocument()
+  })
+
+  it('shows the author display name in parentheses when sent', async () => {
+    getRecipe.mockResolvedValue(recipe({ canComment: true, commentCount: 0, authorUsername: 'ann', authorDisplayName: 'Anna' }))
+    renderPage()
+    expect(await screen.findByText(/^by @ann/)).toHaveTextContent('by @ann (Anna)')
+  })
+
+  it('shows only the username to someone who may not see the name, also without comments', async () => {
+    getRecipe.mockResolvedValue(recipe({ authorUsername: 'ann' }))
+    renderPage()
+    expect(await screen.findByText('by @ann')).toBeInTheDocument()
   })
 
   it("a housemate's recipe: the author is shown, and the recipe can still be edited", async () => {

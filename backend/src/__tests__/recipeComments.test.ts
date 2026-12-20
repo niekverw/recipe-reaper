@@ -327,23 +327,34 @@ describe('recipe comments', () => {
     const detail = async (id: string, who?: string, query = '') =>
       (await as(request(app).get(`/api/recipes/${id}${query}`), who)).body.recipe
 
-    it('gives count and canComment to household and friends, and the author to housemates and friends, not the owner', async () => {
+    it('gives count and canComment to household and friends, and the author with display name to housemates and friends, not the owner', async () => {
       const r = await makeRecipe('friends')
       await post(r.id, 'owner', 'one')
       await post(r.id, 'friend', 'two')
       expect(await detail(r.id, 'owner')).toMatchObject({ canComment: true, commentCount: 2 })
       expect((await detail(r.id, 'owner')).authorUsername).toBeUndefined()
-      expect(await detail(r.id, 'mate')).toMatchObject({ canComment: true, authorUsername: 'cm-owner' })
+      expect(await detail(r.id, 'mate')).toMatchObject({ canComment: true, authorUsername: 'cm-owner', authorDisplayName: 'cm-owner Display' })
       const friend = await detail(r.id, 'friend')
       expect(friend).toMatchObject({ canComment: true, commentCount: 2, authorUsername: 'cm-owner' })
       expect(friend).not.toHaveProperty('authorHouseholdName')
     })
 
-    it('sends no author on a Public recipe to a stranger or a signed-out visitor, but does to a friend', async () => {
+    it('sends the author username on a Public recipe to everyone, but the display name only to household and friends', async () => {
       const r = await makeRecipe('public')
-      expect(await detail(r.id, 'stranger')).not.toHaveProperty('authorUsername')
-      expect(await detail(r.id)).not.toHaveProperty('authorUsername')
-      expect((await detail(r.id, 'friend')).authorUsername).toBe('cm-owner')
+      const { share_token } = await db().get('SELECT share_token FROM recipes WHERE id = $1', [r.id])
+      for (const rec of [await detail(r.id, 'stranger'), await detail(r.id), await detail(r.id, 'stranger', `?s=${share_token}`)]) {
+        expect(rec.authorUsername).toBe('cm-owner')
+        expect(rec).not.toHaveProperty('authorDisplayName')
+      }
+      expect(await detail(r.id, 'friend')).toMatchObject({ authorUsername: 'cm-owner', authorDisplayName: 'cm-owner Display' })
+      expect(await detail(r.id, 'mate')).toMatchObject({ authorUsername: 'cm-owner', authorDisplayName: 'cm-owner Display' })
+      expect(await detail(r.id, 'owner')).not.toHaveProperty('authorUsername')
+    })
+
+    it('sends no display name to a pending friend', async () => {
+      const r = await makeRecipe('public')
+      expect(await detail(r.id, 'pending')).toMatchObject({ authorUsername: 'cm-owner' })
+      expect(await detail(r.id, 'pending')).not.toHaveProperty('authorDisplayName')
     })
 
     it('says nothing about comments to anyone else', async () => {
@@ -352,7 +363,7 @@ describe('recipe comments', () => {
       const { share_token } = await db().get('SELECT share_token FROM recipes WHERE id = $1', [r.id])
       for (const rec of [await detail(r.id, 'stranger'), await detail(r.id, 'pending'), await detail(r.id), await detail(r.id, 'stranger', `?s=${share_token}`)]) {
         expect(rec.name).toBe(r.name)
-        for (const key of ['canComment', 'commentCount', 'authorUsername', 'authorHouseholdName']) expect(rec).not.toHaveProperty(key)
+        for (const key of ['canComment', 'commentCount', 'authorHouseholdName']) expect(rec).not.toHaveProperty(key)
       }
     })
 

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { nameSuffix } from '../../utils/displayNameSuffix'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpIcon, ChatBubbleLeftIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline'
@@ -187,6 +188,7 @@ function CommentsBody({ recipeId, audience, onCountChange }: { recipeId: string;
                 <div className="min-w-0 flex-1">
                   <p className="text-[0.8125rem] leading-5">
                     <span className="font-medium text-stone-900 dark:text-stone-50">@{c.username}</span>
+                    <span className="text-stone-500 dark:text-stone-400">{nameSuffix(c.username, c.displayName)}</span>
                     <span className="text-stone-500 dark:text-stone-400"> · {formatRelativeTime(new Date(c.createdAt).getTime())}</span>
                   </p>
                   {/* Plain text: rendered as a text node, never as HTML */}
