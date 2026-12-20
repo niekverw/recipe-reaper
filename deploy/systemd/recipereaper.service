@@ -1,0 +1,22 @@
+[Unit]
+Description=Recipe Reaper app
+Wants=network-online.target
+After=network-online.target postgresql.service
+# Never give up restarting (e.g. while PostgreSQL is still recovering)
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=tafelplankje
+WorkingDirectory=/home/tafelplankje/repos/recipeapp/backend
+Environment=NODE_ENV=production
+Environment=PATH=/home/tafelplankje/.nvm/versions/node/v20.19.5/bin:/usr/local/bin:/usr/bin:/bin
+# Runs the existing build; deploy/deploy.sh makes a new one
+ExecStart=/home/tafelplankje/.nvm/versions/node/v20.19.5/bin/node dist/index.js
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

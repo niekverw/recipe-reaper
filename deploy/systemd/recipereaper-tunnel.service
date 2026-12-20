@@ -1,0 +1,17 @@
+[Unit]
+Description=Recipe Reaper Cloudflare tunnel
+Wants=network-online.target
+After=network-online.target recipereaper.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=tafelplankje
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run recipe-reaper
+Restart=always
+RestartSec=5
+TimeoutStopSec=40
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

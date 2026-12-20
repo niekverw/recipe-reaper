@@ -1,6 +1,7 @@
 import { config } from 'dotenv'
 import { join, resolve } from 'path'
 import { existsSync } from 'fs'
+import type { Server } from 'http'
 
 // Load .env from the root directory (parent of backend)
 config({ path: join(__dirname, '../../.env') })
@@ -445,6 +446,8 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' })
 })
 
+let server: Server | undefined
+
 // Initialize database and start server
 async function startServer() {
   try {
@@ -454,7 +457,7 @@ async function startServer() {
     await PostgreSQLDatabase.getInstance().initialize()
     startRetentionJob()
 
-    app.listen(PORT, () => {
+    server = app.listen(PORT, () => {
       logger.info(`Server running on port ${PORT}`)
       logger.info(`Health check available at http://localhost:${PORT}/health`)
       // Build the lazily-initialised categorizers after listening so the first shopping-list request is fast.
@@ -468,12 +471,31 @@ async function startServer() {
   }
 }
 
-// Handle graceful shutdown
-process.on('SIGINT', async () => {
-  logger.info('Shutting down server...')
-  await PostgreSQLDatabase.getInstance().close()
+// Graceful shutdown: systemd stops the service with SIGTERM, Ctrl+C sends SIGINT.
+// Finish running requests first, but never hang longer than the timeout.
+const SHUTDOWN_TIMEOUT_MS = 10_000
+let shuttingDown = false
+
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return
+  shuttingDown = true
+  logger.info(`${signal} received, shutting down server...`)
+  setTimeout(() => {
+    logger.warn('Shutdown timed out, exiting now')
+    process.exit(0)
+  }, SHUTDOWN_TIMEOUT_MS).unref()
+
+  try {
+    if (server) await new Promise<void>(done => server!.close(() => done()))
+    await PostgreSQLDatabase.getInstance().close()
+  } catch (error) {
+    logger.error('Error during shutdown:', error)
+  }
   process.exit(0)
-})
+}
+
+process.on('SIGTERM', () => void shutdown('SIGTERM'))
+process.on('SIGINT', () => void shutdown('SIGINT'))
 
 if (require.main === module) {
   startServer()

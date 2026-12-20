@@ -45,6 +45,9 @@ export class PostgreSQLDatabase {
     }
 
     this.pool = new Pool(config)
+    // Without a listener, losing an idle connection (e.g. PostgreSQL restarting) crashes the process.
+    // The pool drops the broken client and reconnects on the next query.
+    this.pool.on('error', error => logger.error('Idle PostgreSQL connection lost:', error.message))
 
     // Test the connection
     try {
