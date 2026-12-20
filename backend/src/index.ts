@@ -87,9 +87,9 @@ const notFoundRateLimitMax = parsePositiveInt(
   isProduction ? 10 : 50
 )
 
-// SESSION_MAX_AGE_DAYS: rolling login lifetime, default 90, never above 400 (the browser cookie maximum).
-// The privacy page (frontend/src/pages/PrivacyPage.tsx, SESSION_DAYS) states this number: keep them equal.
-const sessionMaxAgeDays = Math.min(parsePositiveInt(process.env.SESSION_MAX_AGE_DAYS, 90), 400)
+// SESSION_MAX_AGE_DAYS: rolling login lifetime, default 465. Some browsers (e.g. Chrome) cap cookies at 400 days.
+// The privacy page says "a little over a year": update it if this changes much.
+const sessionMaxAgeDays = parsePositiveInt(process.env.SESSION_MAX_AGE_DAYS, 465)
 const sessionMaxAgeMs = sessionMaxAgeDays * 24 * 60 * 60 * 1000
 
 app.use(cors({

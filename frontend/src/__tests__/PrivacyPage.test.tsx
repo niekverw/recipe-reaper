@@ -14,9 +14,9 @@ describe('PrivacyPage', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Privacy')
     const text = document.body.textContent ?? ''
     for (const name of ['Google', 'Groq', 'Resend', 'Cloudflare', 'Backblaze']) expect(text).toContain(name)
-    for (const word of ['access', 'erased', 'portable', 'object', 'restrict']) expect(text).toContain(word)
+    for (const word of ['see', 'correct', 'download', 'delete', 'object', 'restrict']) expect(text).toContain(word)
     expect(screen.getByRole('link', { name: 'Autoriteit Persoonsgegevens' })).toHaveAttribute('href', expect.stringContaining('autoriteitpersoonsgegevens'))
-    expect(within(screen.getByRole('region', { name: /Summoning the Reaper/ })).getByText('[contact email not configured]')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: /Your rights/ })).getByText('[contact email not configured]')).toBeInTheDocument()
     expect(text).toContain('2026-12-20')
   })
 
