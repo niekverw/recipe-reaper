@@ -286,6 +286,25 @@ describe('feed (GET /api/recipes?scope=feed)', () => {
       expect(res.body.recipes[0].canEdit).toBe(false)
     })
 
+    it('does not leak a non-friend commenter display name, and items only have the allowed keys', async () => {
+      const r = await makeRecipe('leak', 'public', 'fd-friend', 1)
+      await comment(r.id, 'fd-stranger', 'from a stranger', 10)
+      const photoComment = await commentModel.create(r.id, 'fd-friend', 'with photo', '11111111-1111-1111-1111-111111111111')
+      await db().run('UPDATE recipe_comments SET created_at = $1 WHERE id = $2', [at(11), photoComment.id])
+      const res = await feed('me')
+      const item = res.body.recipes.find((x: any) => x.name === 'FeedTest leak')
+      const stranger = item.latestComments.find((c: any) => c.username === 'fd-stranger')
+      expect(stranger).toBeDefined()
+      expect(stranger).not.toHaveProperty('displayName')
+      expect(JSON.stringify(res.body)).not.toContain('fd-stranger Display')
+      const commentKeys = ['body', 'createdAt', 'displayName', 'id', 'imageUrl', 'username']
+      for (const c of item.latestComments) for (const key of Object.keys(c)) expect(commentKeys).toContain(key)
+      expect(item.lastActivityType).toBe('comment_photo')
+      const photoKeys = ['body', 'commentId', 'createdAt', 'displayName', 'imageUrl', 'username']
+      expect(item.latestPhoto).toBeDefined()
+      for (const key of Object.keys(item.latestPhoto)) expect(photoKeys).toContain(key)
+    })
+
     it('marks own household recipes as editable', async () => {
       await makeRecipe('mine', 'friends', 'fd-mate', 1)
       expect((await feed('me')).body.recipes[0].canEdit).toBe(true)

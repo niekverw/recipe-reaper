@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline'
 import { Lightbox } from '../ui/Lightbox'
 import { nameSuffix } from '../../utils/displayNameSuffix'
@@ -17,6 +17,15 @@ export function RecipeImageSlides({ own, photos, className }: { own: ReactNode |
   const [index, setIndex] = useState(0)
   const [lightbox, setLightbox] = useState<RecipeComment | null>(null)
   const count = photos.length + (own ? 1 : 0)
+  // Slides can disappear (a photo comment is deleted): never point past the last one
+  const current = Math.min(index, Math.max(count - 1, 0))
+  useEffect(() => {
+    if (index !== current) {
+      setIndex(current)
+      const el = track.current
+      el?.scrollTo?.({ left: current * el.clientWidth })
+    }
+  }, [index, current])
 
   const go = (i: number) => {
     const el = track.current
@@ -29,8 +38,8 @@ export function RecipeImageSlides({ own, photos, className }: { own: ReactNode |
     if (el && el.clientWidth) setIndex(Math.round(el.scrollLeft / el.clientWidth))
   }
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1) }
-    if (e.key === 'ArrowRight') { e.preventDefault(); go(index + 1) }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1) }
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1) }
   }
 
   return (
@@ -57,23 +66,23 @@ export function RecipeImageSlides({ own, photos, className }: { own: ReactNode |
           </div>
         ))}
       </div>
-      {index > 0 && (
-        <button type="button" aria-label="Previous photo" onClick={() => go(index - 1)} className={`${ARROW} left-2`}>
+      {count > 1 && current > 0 && (
+        <button type="button" aria-label="Previous photo" onClick={() => go(current - 1)} className={`${ARROW} left-2`}>
           <ChevronLeftIcon aria-hidden="true" className="size-5" />
         </button>
       )}
-      {index < count - 1 && (
-        <button type="button" aria-label="Next photo" onClick={() => go(index + 1)} className={`${ARROW} right-2`}>
+      {count > 1 && current < count - 1 && (
+        <button type="button" aria-label="Next photo" onClick={() => go(current + 1)} className={`${ARROW} right-2`}>
           <ChevronRightIcon aria-hidden="true" className="size-5" />
         </button>
       )}
-      <div className="pointer-events-none absolute inset-x-0 bottom-1 z-10 flex justify-center">
+      {count > 1 && <div className="pointer-events-none absolute inset-x-0 bottom-1 z-10 flex justify-center">
         {Array.from({ length: count }, (_, i) => (
-          <button key={i} type="button" aria-label={`Photo ${i + 1} of ${count}`} aria-current={i === index || undefined} onClick={() => go(i)} className="pointer-events-auto p-1.5">
-            <span className={`block size-2 rounded-full ${i === index ? 'bg-white' : 'bg-white/50'} shadow-[0_0_2px_rgb(0_0_0/0.5)]`} />
+          <button key={i} type="button" aria-label={`Photo ${i + 1} of ${count}`} aria-current={i === current || undefined} onClick={() => go(i)} className="pointer-events-auto p-1.5">
+            <span className={`block size-2 rounded-full ${i === current ? 'bg-white' : 'bg-white/50'} shadow-[0_0_2px_rgb(0_0_0/0.5)]`} />
           </button>
         ))}
-      </div>
+      </div>}
       {lightbox && (
         <Lightbox src={commentPhotoSrc(lightbox.imageUrl!)} alt={`Photo by @${lightbox.username}`}
           caption={`@${lightbox.username}${nameSuffix(lightbox.username, lightbox.displayName)}`} onClose={() => setLightbox(null)} />

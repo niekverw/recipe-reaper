@@ -168,7 +168,8 @@ class ImageService {
   async processCommentPhoto(imageBuffer: Buffer, originalName?: string): Promise<Buffer> {
     let input = imageBuffer
     if (this.isHeicFile(originalName)) input = await this.convertHeicToJpeg(imageBuffer)
-    return sharp(input)
+    // limitInputPixels: a tiny file that decodes to a huge bitmap (decompression bomb) fails instead of eating memory
+    return sharp(input, { limitInputPixels: 40_000_000 })
       .rotate()
       .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
       .flatten({ background: { r: 255, g: 255, b: 255 } })

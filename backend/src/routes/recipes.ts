@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express'
 import multer from 'multer'
+import { rateLimit } from 'express-rate-limit'
 import { recipeController } from '../controllers/recipeController'
 import { commentController } from '../controllers/commentController'
 import { requireAuth, optionalAuth } from '../middleware/auth'
@@ -88,12 +89,37 @@ recipeRoutes.get('/:id', optionalAuth, recipeController.getRecipeById)
 // Comments: signed in always (not conditionalAuth), and 404 for anyone who may not comment
 recipeRoutes.get('/:id/comments', requireAuth, commentController.list)
 // Optional photo (multipart field "photo"); same size and type rules as recipe images
+// A file that is not an image is rejected (400), not silently dropped.
+const commentUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ext = file.originalname.toLowerCase().substring(file.originalname.lastIndexOf('.'))
+    const ok = file.mimetype.startsWith('image/') || ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.heif'].includes(ext)
+    if (ok) cb(null, true)
+    else cb(Object.assign(new Error('Only photos can be attached'), { code: 'NOT_A_PHOTO' }))
+  }
+})
 const commentPhoto = (req: Request, res: Response, next: NextFunction) =>
-  upload.single('photo')(req, res, (error: any) => {
+  commentUpload.single('photo')(req, res, (error: any) => {
     if (!error) return next()
-    next(createError(error.code === 'LIMIT_FILE_SIZE' ? 'Photo is too large (max 10MB)' : 'Could not read the upload', 400))
+    const message = error.code === 'LIMIT_FILE_SIZE' ? 'Photo is too large (max 10MB)'
+      : error.code === 'NOT_A_PHOTO' ? 'Only photos can be attached' : 'Could not read the upload'
+    next(createError(message, 400))
   })
-recipeRoutes.post('/:id/comments', requireAuth, commentPhoto, commentController.create)
+// Photo comments cost image processing: at most 30 per user per 15 minutes (text-only comments are not counted).
+// COMMENT_PHOTO_LIMIT overrides the limit (tests); under test it is otherwise effectively off.
+const commentPhotoLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: () => Number(process.env.COMMENT_PHOTO_LIMIT) || (process.env.NODE_ENV === 'test' ? 1_000_000 : 30),
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => !req.file,
+  keyGenerator: (req) => String((req as any).user?.id || 'anonymous'),
+  validate: { keyGeneratorIpFallback: false },
+  handler: (_req, _res, next) => next(createError('Too many photo comments, try again in a few minutes', 429))
+})
+recipeRoutes.post('/:id/comments', requireAuth, commentPhoto, commentPhotoLimiter, commentController.create)
 
 // POST /api/recipes/:id/copy - Copy a recipe (requires authentication in production)
 recipeRoutes.post('/:id/copy', conditionalAuth(requireAuth), recipeController.copyRecipe)

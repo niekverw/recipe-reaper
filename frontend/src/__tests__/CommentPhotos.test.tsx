@@ -204,6 +204,6 @@ describe('recipe page photos', () => {
     await renderPage([withPhoto('p', 'ann')])
     const region = await screen.findByRole('group', { name: 'Photos' })
     expect(within(region).getAllByRole('img').map(i => i.getAttribute('alt'))).toEqual(['Photo by @ann'])
-    expect(screen.getByRole('button', { name: 'Photo 1 of 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Photo 1 of 1' })).toBeNull()
   })
 })

@@ -111,9 +111,39 @@ describe('comment photos', () => {
     const before = photoFiles().length
     expect((await post(r.id, 'owner', 'bad', Buffer.from('not an image'), 'x.png')).status).toBe(400)
     expect(photoFiles().length).toBe(before)
+    // a text file is rejected outright, not silently dropped (no comment is created either)
+    const txt = await post(r.id, 'owner', 'with text', Buffer.from('just text'), 'notes.txt')
+    expect(txt.status).toBe(400)
+    expect(txt.body.error.message).toBe('Only photos can be attached')
+    expect(photoFiles().length).toBe(before)
+    expect((await as(request(app).get(`/api/recipes/${r.id}/comments`), 'mate')).body.comments.map((c: any) => c.body)).not.toContain('with text')
 
     const listed = await as(request(app).get(`/api/recipes/${r.id}/comments`), 'mate')
     expect(listed.body.comments.filter((c: any) => c.imageUrl)).toHaveLength(2)
+  })
+
+  it('rejects a decompression bomb with 400 and stores nothing', async () => {
+    const r = await makeRecipe()
+    const bomb = await sharp({ create: { width: 9000, height: 9000, channels: 3, background: '#fff' } }).png().toBuffer()
+    const before = photoFiles().length
+    expect((await post(r.id, 'owner', 'big', bomb)).status).toBe(400)
+    expect(photoFiles().length).toBe(before)
+  })
+
+  it('limits photo comments per user (429) but not text comments', async () => {
+    const r = await makeRecipe()
+    process.env.COMMENT_PHOTO_LIMIT = '2'
+    try {
+      expect((await post(r.id, 'mate', undefined, photo)).status).toBe(201)
+      expect((await post(r.id, 'mate', undefined, photo)).status).toBe(201)
+      const limited = await post(r.id, 'mate', undefined, photo)
+      expect(limited.status).toBe(429)
+      expect(limited.body.error.message).toMatch(/too many photo comments/i)
+      expect((await post(r.id, 'mate', 'text only')).status).toBe(201)
+      expect((await post(r.id, 'friend', undefined, photo)).status).toBe(201)
+    } finally {
+      delete process.env.COMMENT_PHOTO_LIMIT
+    }
   })
 
   it('stores a resized JPEG without metadata, outside the uploads folder', async () => {
@@ -208,7 +238,13 @@ describe('comment photos', () => {
   })
 
   describe('migration', () => {
-    const sql = readFileSync(join(__dirname, '../../migrations/20261219_09_comment_photos.sql'), 'utf8')
+    const file = readFileSync(join(__dirname, '../../migrations/20261219_09_comment_photos.sql'), 'utf8')
+    // The file is atomic by itself (BEGIN/COMMIT); this test already runs in its own transaction, so strip those lines
+    const sql = file.replace(/^(BEGIN|COMMIT);$/gm, '')
+    it('is wrapped in BEGIN/COMMIT', () => {
+      expect(file).toMatch(/^BEGIN;$/m)
+      expect(file.trim().endsWith('COMMIT;')).toBe(true)
+    })
     const OLD = `CHECK (char_length(body) BETWEEN 1 AND 1000)`
 
     it('upgrades the old schema, keeps rows, and is safe to repeat', async () => {
