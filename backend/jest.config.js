@@ -12,6 +12,6 @@ module.exports = {
   globalTeardown: '<rootDir>/src/__tests__/globalTeardown.ts',
   setupFilesAfterEnv: ['<rootDir>/src/__tests__/setup.ts'],
   moduleNameMapper: {
-    '@ingredient-categorizer/core': '<rootDir>/../packages/ingredient-categorizer/src/index.ts'
+    '^ingredient-categorizer$': '<rootDir>/../packages/ingredient-categorizer/src/index.ts'
   }
 }

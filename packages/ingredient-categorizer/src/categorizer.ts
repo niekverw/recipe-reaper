@@ -2,6 +2,8 @@ import pluralize from 'pluralize'
 import { INGREDIENT_CATEGORIES } from './categories'
 import ingredientMappingsData from './data/ingredients.json'
 import type {
+  CategoryId,
+  IngredientCategorizerOptions,
   IngredientCategory,
   CategorizedIngredient,
   IngredientMapping,
@@ -11,11 +13,106 @@ import type {
   PatternMatch
 } from './types'
 
-class IngredientCategorizer {
-  private ingredientMappings: IngredientMapping[] = ingredientMappingsData
-  private normalizedMappings: NormalizedMapping[] = []
+const hasOwn = (obj: object, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(obj, key)
+
+function isCategoryId(id: unknown): id is CategoryId {
+  return typeof id === 'string' && hasOwn(INGREDIENT_CATEGORIES, id)
+}
+
+function validateMappings(mappings: unknown, optionName: string): asserts mappings is IngredientMapping[] {
+  if (!Array.isArray(mappings)) {
+    throw new TypeError(`IngredientCategorizer: "${optionName}" must be an array`)
+  }
+  mappings.forEach((mapping, index) => {
+    const where = `${optionName}[${index}]`
+    if (!mapping || typeof mapping !== 'object') {
+      throw new TypeError(`IngredientCategorizer: ${where} must be an object`)
+    }
+    if (typeof mapping.displayName !== 'string' || !mapping.displayName.trim()) {
+      throw new TypeError(`IngredientCategorizer: ${where}.displayName must be a non-empty string`)
+    }
+    if (!isCategoryId(mapping.category)) {
+      throw new RangeError(
+        `IngredientCategorizer: ${where} ("${mapping.displayName}") has unknown category ${JSON.stringify(mapping.category)}. ` +
+        `Valid categories: ${Object.keys(INGREDIENT_CATEGORIES).join(', ')}`
+      )
+    }
+    if (!Array.isArray(mapping.keywords) || mapping.keywords.some((k: unknown) => typeof k !== 'string')) {
+      throw new TypeError(`IngredientCategorizer: ${where}.keywords must be an array of strings`)
+    }
+    if (mapping.excludeKeywords !== undefined &&
+        (!Array.isArray(mapping.excludeKeywords) || mapping.excludeKeywords.some((k: unknown) => typeof k !== 'string'))) {
+      throw new TypeError(`IngredientCategorizer: ${where}.excludeKeywords must be an array of strings`)
+    }
+  })
+}
+
+function cloneMapping(mapping: IngredientMapping): IngredientMapping {
+  return {
+    displayName: mapping.displayName,
+    category: mapping.category,
+    keywords: [...mapping.keywords],
+    ...(mapping.excludeKeywords ? { excludeKeywords: [...mapping.excludeKeywords] } : {})
+  }
+}
+
+// The JSON import is typed as `category: string`; the data is checked by tests/data-integrity.test.ts.
+const BUILT_IN_MAPPINGS = ingredientMappingsData as IngredientMapping[]
+
+/**
+ * The built-in English ingredient mappings (deeply frozen). Read-only; use
+ * `extendMappings` or `mappings` to customize.
+ */
+export const DEFAULT_INGREDIENT_MAPPINGS: readonly IngredientMapping[] = Object.freeze(
+  BUILT_IN_MAPPINGS.map(mapping => {
+    Object.freeze(mapping.keywords)
+    if (mapping.excludeKeywords) Object.freeze(mapping.excludeKeywords)
+    return Object.freeze(mapping)
+  })
+)
+
+/**
+ * Categorizes free-text ingredient lines into grocery categories.
+ *
+ * Normalization of the mapping list is done lazily on the first call to
+ * {@link IngredientCategorizer.categorizeIngredient}, so creating an instance is cheap.
+ *
+ * Custom mappings are validated in the constructor. An unknown `category`
+ * id (or a malformed mapping) throws a `RangeError` / `TypeError`
+ * immediately instead of silently falling back to `OTHER`.
+ *
+ * Priority rule: matches are scored; the highest score wins. A keyword in
+ * `extendMappings` overrides the same keyword (including its generated
+ * singular/plural forms, case-insensitive) in the base list (the built-in data
+ * or `mappings`): the base entry no longer matches through that keyword, so
+ * the extension wins regardless of category. Base entries with a longer, more
+ * specific keyword (e.g. `'cherry tomato'` vs an extension `'tomato'`) can
+ * still win. On an exactly equal score the earlier entry wins, with
+ * `extendMappings` entries placed before the base list.
+ */
+export class IngredientCategorizer {
+  private baseMappings: IngredientMapping[]
+  private extensionMappings: IngredientMapping[]
+  private normalizedMappings: NormalizedMapping[] | null = null
+
+  /**
+   * @param options.mappings Replaces the built-in mapping list entirely.
+   * @param options.extendMappings Added to the base list (the built-in data, or
+   *   `mappings` when given). Their keywords override the same keywords in the base list.
+   */
+  constructor(options: IngredientCategorizerOptions = {}) {
+    const { mappings, extendMappings } = options
+    if (mappings !== undefined) validateMappings(mappings, 'mappings')
+    if (extendMappings !== undefined) validateMappings(extendMappings, 'extendMappings')
+    // Copy custom entries so later mutation by the caller cannot bypass validation
+    // (normalization is lazy).
+    this.baseMappings = mappings ? mappings.map(cloneMapping) : BUILT_IN_MAPPINGS
+    this.extensionMappings = (extendMappings ?? []).map(cloneMapping)
+  }
+
   // Basic term patterns for quick matching
-  private basicPatterns = [
+  private basicPatterns: { keywords: string[], category: CategoryId, confidence: number }[] = [
     { keywords: ['can', 'canned', 'tinned','cans'], category: 'CANNED_JARRED', confidence: 0.8 },
     { keywords: ['frozen', 'freeze'], category: 'FROZEN', confidence: 0.9 },
     { keywords: ['ground', 'dried','powder'], category: 'PANTRY', confidence: 0.7 },
@@ -24,63 +121,18 @@ class IngredientCategorizer {
   ]
 
   /**
-   * Categorize an ingredient and provide a display name
+   * Categorize an ingredient line and provide a display name.
+   *
+   * Non-string input is treated as an empty string. Empty input yields the
+   * `OTHER` category with confidence 0.1.
+   *
+   * @param ingredientText e.g. `'2 cups chopped tomato'`
    */
   categorizeIngredient(ingredientText: string): CategorizedIngredient {
-    const originalText = ingredientText.trim()
+    const originalText = (typeof ingredientText === 'string' ? ingredientText : '').trim()
     const lowerText = originalText.toLowerCase()
 
-    if (this.normalizedMappings.length === 0) {
-      this.normalizedMappings = this.ingredientMappings.map(mapping => {
-        const normalizedKeywords = this.normalizeKeywords(mapping.keywords)
-        const variantSet = new Set<string>()
-        const variants: VariantInfo[] = []
-
-        const addVariant = (value: string) => {
-          const trimmed = value.trim().toLowerCase()
-          if (!trimmed || variantSet.has(trimmed)) {
-            return
-          }
-
-          const tokens = trimmed.split(/\s+/).filter(Boolean)
-          const charCount = trimmed.replace(/\s+/g, '').length
-          const useRegex = tokens.length === 1 && charCount <= 4
-          const boundaryRegex = useRegex ? new RegExp(`\\b${this.escapeRegExp(trimmed)}\\b`) : undefined
-
-          variantSet.add(trimmed)
-          variants.push({
-            value: trimmed,
-            tokens,
-            wordCount: tokens.length,
-            charCount,
-            useRegex,
-            boundaryRegex
-          })
-        }
-
-        normalizedKeywords.forEach(keyword => {
-          const base = keyword.toLowerCase()
-          addVariant(base)
-          addVariant(pluralize.singular(base))
-          addVariant(pluralize.plural(base))
-        })
-
-        const excludeRegexes = (mapping.excludeKeywords ?? [])
-          .map(keyword => keyword.trim().toLowerCase())
-          .filter(keyword => keyword.length > 0)
-          .map(keyword => this.createWordBoundaryRegex(keyword))
-        const categorySortOrder = INGREDIENT_CATEGORIES[mapping.category]?.sortOrder ?? INGREDIENT_CATEGORIES.OTHER.sortOrder
-
-        return {
-          ...mapping,
-          normalizedKeywords,
-          variantSet,
-          variants,
-          excludeRegexes,
-          categorySortOrder
-        }
-      })
-    }
+    const normalizedMappings = this.getNormalizedMappings()
     const words = lowerText.split(/\s+/).filter(Boolean)
     const patternMatches = this.getPatternMatches(lowerText, words)
     const patternBoosts = new Map<string, number>()
@@ -105,7 +157,7 @@ class IngredientCategorizer {
       score: number
     } | null = null
 
-    for (const mapping of this.normalizedMappings) {
+    for (const mapping of normalizedMappings) {
       if (this.matchesExcludeKeyword(mapping, lowerText)) {
         continue
       }
@@ -148,7 +200,7 @@ class IngredientCategorizer {
     }
 
     if (bestMatch) {
-      const category = INGREDIENT_CATEGORIES[bestMatch.mapping.category] ?? INGREDIENT_CATEGORIES.OTHER
+      const category = INGREDIENT_CATEGORIES[bestMatch.mapping.category]
       return {
         originalText,
         displayName: bestMatch.mapping.displayName,
@@ -190,6 +242,74 @@ class IngredientCategorizer {
       displayName: this.capitalizeWords(originalText),
       category: INGREDIENT_CATEGORIES.OTHER,
       confidence: 0.1
+    }
+  }
+
+  private getNormalizedMappings(): NormalizedMapping[] {
+    if (this.normalizedMappings) {
+      return this.normalizedMappings
+    }
+    const extensions = this.extensionMappings.map(mapping => this.normalizeMapping(mapping))
+    const overridden = new Set<string>()
+    for (const mapping of extensions) {
+      for (const variant of mapping.variants) overridden.add(variant.value)
+    }
+    const base = this.baseMappings.map(mapping => this.normalizeMapping(mapping, overridden))
+    // Extension entries come first: the match loop keeps the first of equal scores.
+    this.normalizedMappings = [...extensions, ...base]
+    return this.normalizedMappings
+  }
+
+  /**
+   * @param overridden Variant values claimed by `extendMappings`; they are dropped from this mapping.
+   */
+  private normalizeMapping(mapping: IngredientMapping, overridden?: Set<string>): NormalizedMapping {
+    const normalizedKeywords = this.normalizeKeywords(mapping.keywords)
+    const variantSet = new Set<string>()
+    const variants: VariantInfo[] = []
+
+    const addVariant = (value: string) => {
+      const trimmed = value.trim().toLowerCase()
+      if (!trimmed || variantSet.has(trimmed) || overridden?.has(trimmed)) {
+        return
+      }
+
+      const tokens = trimmed.split(/\s+/).filter(Boolean)
+      const charCount = trimmed.replace(/\s+/g, '').length
+      const useRegex = tokens.length === 1 && charCount <= 4
+      const boundaryRegex = useRegex ? new RegExp(`\\b${this.escapeRegExp(trimmed)}\\b`) : undefined
+
+      variantSet.add(trimmed)
+      variants.push({
+        value: trimmed,
+        tokens,
+        wordCount: tokens.length,
+        charCount,
+        useRegex,
+        boundaryRegex
+      })
+    }
+
+    normalizedKeywords.forEach(keyword => {
+      const base = keyword.toLowerCase()
+      addVariant(base)
+      addVariant(pluralize.singular(base))
+      addVariant(pluralize.plural(base))
+    })
+
+    const excludeRegexes = (mapping.excludeKeywords ?? [])
+      .map(keyword => keyword.trim().toLowerCase())
+      .filter(keyword => keyword.length > 0)
+      .map(keyword => this.createWordBoundaryRegex(keyword))
+    const categorySortOrder = INGREDIENT_CATEGORIES[mapping.category].sortOrder
+
+    return {
+      ...mapping,
+      normalizedKeywords,
+      variantSet,
+      variants,
+      excludeRegexes,
+      categorySortOrder
     }
   }
 
@@ -337,19 +457,28 @@ class IngredientCategorizer {
   }
 
   /**
-   * Get all categories sorted by sort order
+   * Get all categories sorted by sort order (a new array of frozen category objects).
    */
   getAllCategories(): IngredientCategory[] {
     return Object.values(INGREDIENT_CATEGORIES).sort((a, b) => a.sortOrder - b.sortOrder)
   }
 
   /**
-   * Get category by ID
+   * Get a category by id, or `null` if the id is not a built-in category.
+   * @param id e.g. `'PRODUCE'`
    */
   getCategoryById(id: string): IngredientCategory | null {
-    return INGREDIENT_CATEGORIES[id] || null
+    return isCategoryId(id) ? INGREDIENT_CATEGORIES[id] : null
   }
 }
 
-// Export singleton instance
+/** Default instance using the built-in mappings. */
 export const ingredientCategorizer = new IngredientCategorizer()
+
+/**
+ * Convenience wrapper around `ingredientCategorizer.categorizeIngredient`.
+ * @param ingredientText e.g. `'2 cups chopped tomato'`
+ */
+export function categorizeIngredient(ingredientText: string): CategorizedIngredient {
+  return ingredientCategorizer.categorizeIngredient(ingredientText)
+}

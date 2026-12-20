@@ -33,7 +33,7 @@
   "type": "commonjs",
   "dependencies": {
     "@google/genai": "^2.32.0",
-    "@ingredient-categorizer/core": "file:../packages/ingredient-categorizer",
+    "ingredient-categorizer": "file:../packages/ingredient-categorizer",
     "axios": "^1.5.0",
     "bcryptjs": "^3.0.2",
     "compression": "^1.8.1",

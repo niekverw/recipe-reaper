@@ -1,5 +1,5 @@
 import { ingredientParser } from '../utils/ingredientParser'
-import { ingredientCategorizer } from '@ingredient-categorizer/core'
+import { ingredientCategorizer } from 'ingredient-categorizer'
 
 export interface ShoppingListItem {
   id: string

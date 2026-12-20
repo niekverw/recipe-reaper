@@ -1,6 +1,6 @@
-import { IngredientCategory } from './types'
+import type { CategoryId, IngredientCategory } from './types'
 
-export const INGREDIENT_CATEGORIES: Record<string, IngredientCategory> = {
+const categories = {
   PRODUCE: {
     id: 'PRODUCE',
     name: 'Produce',
@@ -61,4 +61,15 @@ export const INGREDIENT_CATEGORIES: Record<string, IngredientCategory> = {
     emoji: '📦',
     sortOrder: 10
   }
+} as const satisfies Record<CategoryId, IngredientCategory>
+
+for (const category of Object.values(categories)) {
+  Object.freeze(category)
 }
+
+/**
+ * All built-in categories keyed by id. The object and every category in it
+ * are frozen, so the shared instances returned in results cannot be mutated.
+ */
+export const INGREDIENT_CATEGORIES: Readonly<Record<CategoryId, IngredientCategory>> =
+  Object.freeze(categories)

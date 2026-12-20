@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import { ingredientCategorizer, INGREDIENT_CATEGORIES } from '@ingredient-categorizer/core'
+import { ingredientCategorizer, INGREDIENT_CATEGORIES } from 'ingredient-categorizer'
 
 /**
  * Lightweight integration test to verify the ingredient categorizer package

@@ -1,14 +1,17 @@
 {
-  "name": "@ingredient-categorizer/core",
+  "name": "ingredient-categorizer",
   "version": "0.1.0",
-  "description": "Smart ingredient categorization library with 1800+ ingredient mappings for grocery shopping organization",
-  "private": false,
+  "description": "Categorize grocery ingredient text into shopping list sections. ~380 built-in ingredients with 1500+ keywords (English), custom mappings supported.",
   "license": "MIT",
-  "author": "Recipe Reaper Contributors",
+  "author": "Niek Verweij",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yourusername/recipeapp.git",
+    "url": "git+https://github.com/niekverw/Recipe-Reaper.git",
     "directory": "packages/ingredient-categorizer"
+  },
+  "homepage": "https://github.com/niekverw/Recipe-Reaper/tree/master/packages/ingredient-categorizer#readme",
+  "bugs": {
+    "url": "https://github.com/niekverw/Recipe-Reaper/issues"
   },
   "keywords": [
     "ingredient",
@@ -18,19 +21,28 @@
     "food",
     "recipe"
   ],
+  "type": "commonjs",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.js"
-    }
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {
@@ -38,8 +50,9 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "lint": "tsc --noEmit",
-    "prepublishOnly": "npm run lint && npm test && npm run build"
+    "lint": "tsc --noEmit -p tsconfig.lint.json",
+    "prepublishOnly": "npm run lint && npm test && npm run build",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "pluralize": "^8.0.0"
@@ -53,6 +66,9 @@
     "typescript": "^5.9.2"
   },
   "engines": {
-    "node": ">=20.19"
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
