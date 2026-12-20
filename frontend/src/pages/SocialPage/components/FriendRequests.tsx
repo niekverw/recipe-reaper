@@ -27,7 +27,7 @@ export function useRequestActions() {
   return {
     isBusy,
     accept: (id: string, householdName: string) =>
-      act(`accept:${id}`, () => friendsApi.accept(id), `You and ${householdName} are now friends`),
+      act(`accept:${id}`, () => friendsApi.accept(id), `You and ${householdName} are now friends. Your fates are bound.`),
     decline: (id: string) => act(`decline:${id}`, () => friendsApi.decline(id), null),
     cancel: (id: string) => act(`cancel:${id}`, () => friendsApi.decline(id), null)
   }

@@ -29,7 +29,7 @@ function FriendLinkPage() {
     return shell(
       <>
         <h1 className="text-title mb-2 text-stone-900 dark:text-stone-50">
-          {missing ? "This link doesn't work" : "Couldn't open this link"}
+          {missing ? "This summons has crumbled" : "Couldn't open this link"}
         </h1>
         <p className="mb-6 text-stone-600 dark:text-stone-400">
           {missing ? 'It may have been copied wrong. Ask your friend to send it again.' : 'Check your connection and try again.'}
@@ -59,14 +59,14 @@ function FriendLinkPage() {
   } else if (relationship === 'own') {
     body = (
       <>
-        <AlertBanner variant="info" description="This is your own friend link. Share it with people you want to be friends with." className="mb-4 text-left" />
+        <AlertBanner variant="info" description="You can't summon yourself. Share this link with people you want to be friends with." className="mb-4 text-left" />
         <Link to="/social?tab=friends" className={buttonClass({ variant: 'primary', size: 'lg', fullWidth: true })}>Go to friends</Link>
       </>
     )
   } else if (relationship === 'friends') {
     body = (
       <>
-        <p className="mb-4 text-stone-600 dark:text-stone-400">You're already friends.</p>
+        <p className="mb-4 text-stone-600 dark:text-stone-400">You're already friends. Your fates are bound.</p>
         <Link to="/social?tab=friends" className={buttonClass({ variant: 'primary', size: 'lg', fullWidth: true })}>Go to friends</Link>
       </>
     )

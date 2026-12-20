@@ -33,7 +33,7 @@ export function useRemoveFriend() {
         await friendsApi.unfriend(householdId)
         queryClient.removeQueries({ queryKey: queryKeys.friendRecipes(householdId) })
         await afterFriendChange()
-        toast({ variant: 'success', message: `Removed ${name}` })
+        toast({ variant: 'success', message: `Removed ${name}. They've been banished.` })
         onRemoved?.()
       } catch (err) {
         toast({ variant: 'error', message: err instanceof Error ? err.message : "Couldn't remove this friend" })

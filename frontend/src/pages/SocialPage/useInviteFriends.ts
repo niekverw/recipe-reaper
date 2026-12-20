@@ -3,7 +3,7 @@ import { friendsApi } from '../../services/friendsApi'
 import { useToast } from '../../components/ui/Toast'
 import { useFriendRefresh } from '../../hooks/useFriendRefresh'
 
-const SHARE_TEXT = 'Add us on Recipe Reaper 💀🍲'
+const SHARE_TEXT = "You've been summoned to Recipe Reaper 💀🍲"
 
 /**
  * Shares the household's friend link: the phone share sheet when there is one,
@@ -33,7 +33,7 @@ export function useInviteFriends() {
         }
       }
       await navigator.clipboard.writeText(`${SHARE_TEXT} ${link}`)
-      toast({ variant: 'success', message: 'Link copied' })
+      toast({ variant: 'success', message: 'Invite link copied. Choose your victims wisely.' })
     } catch (err) {
       toast({ variant: 'error', message: err instanceof Error && !(err instanceof DOMException) ? err.message : "Couldn't copy the link" })
     } finally {

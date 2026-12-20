@@ -43,7 +43,7 @@ export function FriendLinkBanner({ code, returnTo }: Props) {
     <AlertBanner
       className="mb-4"
       variant="info"
-      description={user ? <>Like this? Add <strong>{who}</strong> as a friend.</> : <>Sign up to save this recipe and be friends with <strong>{who}</strong>.</>}
+      description={user ? <>Hungry for more? Add <strong>{who}</strong> as a friend.</> : <>Sign up to save this recipe and be friends with <strong>{who}</strong>.</>}
       onDismiss={() => setDismissed(true)}
       actions={user
         ? <Button size="sm" variant="primary" loading={isAdding} onClick={add}>Add as friend</Button>

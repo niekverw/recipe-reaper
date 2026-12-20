@@ -95,20 +95,20 @@ describe('FriendLinkPage', () => {
     authState.user = { id: 'u1' }
     previewMock.mockResolvedValue(preview('own'))
     const { unmount } = renderLink()
-    expect(await screen.findByText(/This is your own friend link/)).toBeInTheDocument()
+    expect(await screen.findByText(/You can't summon yourself/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Become friends' })).not.toBeInTheDocument()
     unmount()
 
     previewMock.mockResolvedValue(preview('friends'))
     renderLink()
-    expect(await screen.findByText("You're already friends.")).toBeInTheDocument()
+    expect(await screen.findByText("You're already friends. Your fates are bound.")).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Become friends' })).not.toBeInTheDocument()
   })
 
   it('unknown link', async () => {
     previewMock.mockRejectedValue(new ApiError('Not found', 404))
     renderLink()
-    expect(await screen.findByRole('heading', { name: "This link doesn't work" })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: "This summons has crumbled" })).toBeInTheDocument()
   })
 
   it('other errors can be retried', async () => {

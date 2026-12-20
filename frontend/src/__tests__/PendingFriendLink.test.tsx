@@ -46,7 +46,7 @@ describe('PendingFriendLink (after login, sign-up or Google)', () => {
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/recipe/r1?f=abc'))
     expect(connectMock).toHaveBeenCalledTimes(1)
     expect(connectMock).toHaveBeenCalledWith('abc')
-    expect(await screen.findByText('You and The Smiths are now friends')).toBeInTheDocument()
+    expect(await screen.findByText('You and The Smiths are now friends. Your fates are bound.')).toBeInTheDocument()
     expect(takePendingFriendLink()).toBeNull()
   })
 

@@ -54,7 +54,7 @@ export function AddFriends() {
 
   return (
     <section aria-labelledby="add-friends-heading">
-      <h2 id="add-friends-heading" className="mb-2 text-sm font-semibold text-stone-900 dark:text-stone-50">Add friends</h2>
+      <h2 id="add-friends-heading" className="mb-2 text-sm font-semibold text-stone-900 dark:text-stone-50">Add souls</h2>
       <div className="flex flex-wrap gap-2">
         <div className="min-w-[10rem] flex-1">
           <label htmlFor="friend-search" className="sr-only">Search by username</label>
@@ -79,14 +79,14 @@ export function AddFriends() {
           {search.isError ? (
             <p role="alert" className="text-sm text-red-700 dark:text-red-400">Search failed. Try again.</p>
           ) : search.data && search.data.length === 0 ? (
-            <p className="text-sm text-stone-600 dark:text-stone-400">No one found with that username.</p>
+            <p className="text-sm text-stone-600 dark:text-stone-400">No soul by that name. Check the spelling of their @username.</p>
           ) : (
             <ul className="space-y-2">
               {search.data?.map(r => (
                 <li key={r.username} className={rowClass}>
                   <span className="min-w-0 truncate text-sm font-medium text-stone-800 dark:text-stone-100">@{r.username}</span>
                   {r.status === 'outgoing' ? (
-                    <span className="text-sm text-stone-500 dark:text-stone-400">Requested</span>
+                    <span className="text-sm text-stone-500 dark:text-stone-400">Request sent</span>
                   ) : r.status === 'incoming' && r.requestId ? (
                     <Button size="sm" variant="primary" loading={isBusy(`accept:${r.requestId}`)}
                       aria-label={`Accept request from @${r.username}`} onClick={() => accept(r.requestId!, `@${r.username}`)}>
@@ -118,7 +118,7 @@ export function Suggestions() {
 
   return (
     <section aria-labelledby="suggestions-heading">
-      <h2 id="suggestions-heading" className="mb-2 text-sm font-semibold text-stone-900 dark:text-stone-50">You may know</h2>
+      <h2 id="suggestions-heading" className="mb-2 text-sm font-semibold text-stone-900 dark:text-stone-50">Souls you may know</h2>
       <ul className="space-y-2">
         {suggestions.map(s => (
           <li key={s.username} className={rowClass}>

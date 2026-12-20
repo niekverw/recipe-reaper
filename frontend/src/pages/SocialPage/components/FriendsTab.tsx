@@ -30,7 +30,7 @@ function FriendsTab() {
       </p>
 
       {isLoading ? (
-        <p role="status" className="text-sm text-stone-500 dark:text-stone-400">Loading friends...</p>
+        <p role="status" className="text-sm text-stone-500 dark:text-stone-400">Summoning your friends…</p>
       ) : isError || !data ? (
         <AlertBanner
           variant="error"

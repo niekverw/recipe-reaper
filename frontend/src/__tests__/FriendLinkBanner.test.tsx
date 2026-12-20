@@ -48,10 +48,10 @@ describe('FriendLinkBanner (recipe opened with ?f=)', () => {
     authState.user = { id: 'u1' }
     previewMock.mockResolvedValue(preview('none'))
     renderIt()
-    expect(await screen.findByText(/Like this\?/)).toBeInTheDocument()
+    expect(await screen.findByText(/Hungry for more\?/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Add as friend' }))
     await waitFor(() => expect(connectMock).toHaveBeenCalledWith('abc'))
-    await waitFor(() => expect(screen.queryByText(/Like this\?/)).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText(/Hungry for more\?/)).not.toBeInTheDocument())
   })
 
   it('can be dismissed', async () => {

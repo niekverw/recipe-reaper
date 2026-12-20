@@ -55,8 +55,8 @@ describe('SocialPage / Friends tab', () => {
     renderSocial()
     expect(await screen.findByText('@grim-garlic-13')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Change your username' })).toHaveAttribute('href', '/settings#username')
-    expect(screen.getByRole('heading', { name: 'Add friends' })).toBeInTheDocument()
-    for (const hidden of ['Friend requests', 'Friends', 'You may know']) {
+    expect(screen.getByRole('heading', { name: 'Add souls' })).toBeInTheDocument()
+    for (const hidden of ['Friend requests', 'Friends', 'Souls you may know']) {
       expect(screen.queryByRole('heading', { name: hidden })).not.toBeInTheDocument()
     }
     expect(screen.queryByText(/Sent requests/)).not.toBeInTheDocument()
@@ -110,7 +110,7 @@ describe('SocialPage / Friends tab', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Add @ann as a friend' }))
     expect(api.search).toHaveBeenCalledWith('an')
     await waitFor(() => expect(api.sendRequest).toHaveBeenCalledWith('ann'))
-    expect(screen.getByText('Requested')).toBeInTheDocument()
+    expect(screen.getByText('Request sent')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Accept request from @cat' }))
     await waitFor(() => expect(api.accept).toHaveBeenCalledWith('i3'))
   })
@@ -122,7 +122,7 @@ describe('SocialPage / Friends tab', () => {
     await new Promise(r => setTimeout(r, 400))
     expect(api.search).not.toHaveBeenCalled()
     await userEvent.type(input, 'b')
-    expect(await screen.findByText('No one found with that username.')).toBeInTheDocument()
+    expect(await screen.findByText('No soul by that name. Check the spelling of their @username.')).toBeInTheDocument()
   })
 
   it('shows at most 3 suggestions with an Add button', async () => {
@@ -141,7 +141,7 @@ describe('SocialPage / Friends tab', () => {
     renderSocial()
     await userEvent.click(await screen.findByRole('button', { name: 'Share invite link' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('https://x.test/f/abc')))
-    expect(await screen.findByText('Link copied')).toBeInTheDocument()
+    expect(await screen.findByText('Invite link copied. Choose your victims wisely.')).toBeInTheDocument()
   })
 
   it('shows an error with retry when the list fails to load', async () => {

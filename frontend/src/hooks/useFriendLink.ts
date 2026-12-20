@@ -19,7 +19,7 @@ export function useConnectFriendLink() {
     let ok = false
     try {
       const { friend } = await friendsApi.connectByLink(code)
-      toast({ variant: 'success', message: `You and ${friend.householdName} are now friends` })
+      toast({ variant: 'success', message: `You and ${friend.householdName} are now friends. Your fates are bound.` })
       ok = true
     } catch (err) {
       if (isApiError(err) && err.status === 409) {

@@ -94,10 +94,10 @@ describe('Social page tabs', () => {
   it('switches to Friends and back, and an unknown ?tab= opens the Feed', async () => {
     renderFeed()
     await userEvent.click(screen.getByRole('tab', { name: 'Friends' }))
-    expect(await screen.findByRole('heading', { name: 'Add friends' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Add souls' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Friends' })).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(screen.getByRole('tab', { name: 'Feed' }))
-    expect(await screen.findByText(/Nothing here yet/)).toBeInTheDocument()
+    expect(await screen.findByText(/It.s quiet. Too quiet/)).toBeInTheDocument()
   })
 
   it('an unknown ?tab= shows the Feed', async () => {
@@ -114,7 +114,7 @@ describe('Social page tabs', () => {
 
   it('no badge without requests', async () => {
     renderFeed()
-    await screen.findByText(/Nothing here yet/)
+    await screen.findByText(/It.s quiet. Too quiet/)
     expect(screen.getByRole('tab', { name: 'Friends' })).toBeInTheDocument()
   })
 })
@@ -124,15 +124,15 @@ describe('Feed tab', () => {
     friends.list.mockResolvedValue({ friends: [], incoming: [], outgoing: [] })
     api.getRecipesPage.mockResolvedValue(page([item({ id: 'own', name: 'My own soup', canEdit: true })]))
     renderFeed()
-    expect(await screen.findByText(/Nothing here yet/)).toBeInTheDocument()
+    expect(await screen.findByText(/It.s quiet. Too quiet/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Invite friends' })).toBeInTheDocument()
     expect(screen.queryByText('My own soup')).not.toBeInTheDocument()
   })
 
   it('shows a loading state, then the empty state with one Invite friends button', async () => {
     renderFeed()
-    expect(screen.getByText('Loading feed...')).toBeInTheDocument()
-    expect(await screen.findByText(/Nothing here yet/)).toBeInTheDocument()
+    expect(screen.getByText('Gathering the feed…')).toBeInTheDocument()
+    expect(await screen.findByText(/It.s quiet. Too quiet/)).toBeInTheDocument()
     const buttons = screen.getAllByRole('button').filter(b => !b.getAttribute('role'))
     expect(buttons.map(b => b.textContent)).toEqual(['Invite friends'])
     await userEvent.click(buttons[0])

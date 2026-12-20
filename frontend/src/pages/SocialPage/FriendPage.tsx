@@ -85,7 +85,7 @@ function FriendPage() {
       {backLink}
 
       {query.isLoading || !info ? (
-        <p role="status" className="mt-4 text-sm text-stone-500 dark:text-stone-400">Loading recipes...</p>
+        <p role="status" className="mt-4 text-sm text-stone-500 dark:text-stone-400">Unearthing recipes…</p>
       ) : (
         <>
           <div className="mt-2 mb-5 flex items-start justify-between gap-3">

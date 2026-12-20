@@ -87,7 +87,7 @@ function FeedTab() {
   const total = query.data?.pages[query.data.pages.length - 1]?.total ?? 0
 
   if (query.isLoading || friends.isLoading) {
-    return <p role="status" className="text-sm text-stone-500 dark:text-stone-400">Loading feed...</p>
+    return <p role="status" className="text-sm text-stone-500 dark:text-stone-400">Gathering the feed…</p>
   }
   if (query.isError && !query.data) {
     return (
@@ -104,7 +104,7 @@ function FeedTab() {
     return (
       <div className="py-10 text-center">
         <p className="mb-4 text-sm text-stone-600 dark:text-stone-400">
-          Nothing here yet. Invite friends to see the recipes they share.
+          It's quiet. Too quiet. Invite friends to see the recipes they share.
         </p>
         <Button onClick={invite} disabled={isInviting}>Invite friends</Button>
       </div>
