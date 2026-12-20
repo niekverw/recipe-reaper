@@ -1,7 +1,8 @@
-import { screen, fireEvent, act, cleanup } from '@testing-library/react'
+import { screen, fireEvent, cleanup } from '@testing-library/react'
 import { vi, beforeEach, afterEach, describe, it, expect } from 'vitest'
 import NameRow from '../components/settings/NameRow'
 import { renderWithProviders } from '../test/renderWithProviders'
+import { clickSave as save } from '../test/rowHelpers'
 
 const { mockChangeName, mockRefreshUser, authState } = vi.hoisted(() => ({
   mockChangeName: vi.fn(),
@@ -10,7 +11,6 @@ const { mockChangeName, mockRefreshUser, authState } = vi.hoisted(() => ({
 }))
 
 vi.mock('../services/usersApi', () => ({
-  MAX_DISPLAY_NAME_LENGTH: 50,
   usersApi: { changeDisplayName: mockChangeName }
 }))
 
@@ -21,7 +21,6 @@ vi.mock('../contexts/AuthContext', () => ({
 const input = () => screen.getByLabelText('Name') as HTMLInputElement
 const edit = () => screen.getByRole('button', { name: 'Edit name' })
 const open = () => { renderWithProviders(<NameRow />); fireEvent.click(edit()) }
-const save = async () => { await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })) }) }
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -57,14 +56,13 @@ describe('NameRow', () => {
     expect(screen.getByText('Name saved')).toBeInTheDocument()
   })
 
-  it('shows an empty name error in place without calling the server', async () => {
+  it('clears the name when saved empty (the name is optional)', async () => {
+    mockChangeName.mockResolvedValue({ displayName: '', user: {} })
     open()
     fireEvent.change(input(), { target: { value: '   ' } })
     await save()
-    expect(input()).toHaveAccessibleDescription('Enter your name')
-    expect(input()).toHaveAttribute('aria-invalid', 'true')
-    expect(input()).toHaveAccessibleDescription('Enter your name')
-    expect(mockChangeName).not.toHaveBeenCalled()
+    expect(mockChangeName).toHaveBeenCalledWith('')
+    expect(screen.getByText('Name removed')).toBeInTheDocument()
   })
 
   it('rejects a name over 50 characters', async () => {

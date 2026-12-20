@@ -1,11 +1,13 @@
 import { Request, Response } from 'express'
 import crypto from 'crypto'
 import passport from 'passport'
-import { userModel, mapUserRowToUser } from '../models/userModel'
+import { userModel, mapUserRowToUser, UsernameTakenError, EmailTakenError } from '../models/userModel'
 import { SUPPORTED_LANGUAGE_CODES } from '../config/languages'
-import { CreateUserRequest, LoginRequest } from '../types/user'
+import { CreateUserRequest } from '../types/user'
 import { authService, AuthError } from '../services/authService'
 import { logger } from '../utils/logger'
+import { loginIdentifier } from '../utils/loginIdentifier'
+import { validateEmail } from '../utils/email'
 import { getFrontendUrl } from '../utils/frontendUrl'
 
 // Extend Express session to include OAuth state and PKCE
@@ -20,10 +22,10 @@ export const authController = {
   // Register new user
   async register(req: Request, res: Response) {
     try {
-      const { email, password, displayName }: CreateUserRequest = req.body
+      const { username, email, password, displayName }: CreateUserRequest = req.body ?? {}
 
       // Validate registration data using auth service
-      const validation = authService.validateRegistration(email, password, displayName)
+      const validation = authService.validateRegistration(username, password, email, displayName)
       if (!validation.valid) {
         return res.status(400).json({
           error: { message: validation.error }
@@ -31,7 +33,7 @@ export const authController = {
       }
 
       // Register user using auth service
-      const user = await authService.registerUser({ email, password, displayName })
+      const user = await authService.registerUser({ username, email, password, displayName })
 
       // Log the user in automatically
       req.login(user, (err) => {
@@ -49,16 +51,18 @@ export const authController = {
         })
       })
     } catch (error) {
+      if (error instanceof UsernameTakenError || error instanceof EmailTakenError) {
+        return res.status(400).json({ error: { message: error.message } })
+      }
       logger.error('Registration error:', error)
-      const errorMessage = error instanceof Error ? error.message : 'Failed to create user'
-      res.status(400).json({
-        error: { message: errorMessage }
-      })
+      res.status(500).json({ error: { message: 'Failed to create user' } })
     }
   },
 
   // Login user
   async login(req: Request, res: Response) {
+    // Legacy clients send { email } instead of { identifier }; passport-local only reads one field
+    req.body = { ...req.body, identifier: loginIdentifier(req.body) }
     passport.authenticate('local', (err: any, user: any, info: any) => {
       if (err) {
         logger.error('Login error:', err)
@@ -69,7 +73,7 @@ export const authController = {
 
       if (!user) {
         return res.status(401).json({
-          error: { message: info?.message || 'Invalid credentials' }
+          error: { message: 'Invalid username/email or password' }
         })
       }
 
@@ -209,8 +213,9 @@ export const authController = {
   // Request a password reset email
   async forgotPassword(req: Request, res: Response) {
     const { email } = req.body ?? {}
-    if (typeof email !== 'string' || !email.includes('@') || email.length > 320) {
-      return res.status(400).json({ error: { message: 'Please enter a valid email address' } })
+    const invalid = validateEmail(email)
+    if (invalid) {
+      return res.status(400).json({ error: { message: invalid } })
     }
     try {
       await authService.requestPasswordReset(email)

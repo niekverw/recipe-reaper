@@ -20,3 +20,9 @@ export function validateDisplayName(name: unknown): string | null {
   }
   return null
 }
+
+/** Like validateDisplayName, but an empty name is fine (it clears the name). */
+export function validateOptionalDisplayName(name: unknown): string | null {
+  if (typeof name === 'string' && !normalizeDisplayName(name)) return null
+  return validateDisplayName(name)
+}

@@ -12,7 +12,8 @@ import type { ShoppingListItem } from '../services/api'
 export interface OwnerRecord {
   userId: string
   householdId: string | null
-  email?: string
+  email?: string | null
+  username?: string
   displayName?: string
   /** Server said the session ended (not an explicit logout) while unsynced ops were kept; never rebuild a session from it. */
   sessionExpired?: boolean
@@ -103,7 +104,8 @@ export interface EnsureOwnerResult {
 export async function ensureOwner(user: {
   id: string
   householdId?: string | null
-  email?: string
+  email?: string | null
+  username?: string
   displayName?: string
 }): Promise<EnsureOwnerResult> {
   const householdId = user.householdId ?? null
@@ -118,6 +120,7 @@ export async function ensureOwner(user: {
     userId: user.id,
     householdId,
     email: user.email,
+    username: user.username,
     displayName: user.displayName,
   } satisfies OwnerRecord)
   return {

@@ -1,30 +1,16 @@
 import { Router } from 'express'
-import { rateLimit, ipKeyGenerator } from 'express-rate-limit'
 import { authController } from '../controllers/authController'
+import {
+  passwordLimiter, loginLimiter, loginIpLimiter, registerLimiter, accountChangeLimiter
+} from '../middleware/rateLimiters'
 
 export const authRoutes = Router()
 
-// Strict per-IP limit for password endpoints: blocks guessing and email spam
-// (and keeps us inside the email provider's daily quota). Off in tests.
-const passwordLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: () => process.env.NODE_ENV === 'test',
-  keyGenerator: (req) => {
-    const rawIp = req.ip || req.socket.remoteAddress
-    return rawIp ? ipKeyGenerator(rawIp) : 'unknown'
-  },
-  message: { error: { message: 'Too many attempts. Please try again in a few minutes.' } }
-})
-
-
 // POST /auth/register - Register new user
-authRoutes.post('/register', authController.register)
+authRoutes.post('/register', registerLimiter, authController.register)
 
 // POST /auth/login - Login user
-authRoutes.post('/login', authController.login)
+authRoutes.post('/login', loginIpLimiter, loginLimiter, authController.login)
 
 // POST /auth/logout - Logout user
 authRoutes.post('/logout', authController.logout)
@@ -51,4 +37,4 @@ authRoutes.post('/forgot-password', passwordLimiter, authController.forgotPasswo
 authRoutes.post('/reset-password', passwordLimiter, authController.resetPassword)
 
 // POST /auth/change-password - Change the signed-in user's password
-authRoutes.post('/change-password', passwordLimiter, authController.changePassword)
+authRoutes.post('/change-password', accountChangeLimiter, authController.changePassword)

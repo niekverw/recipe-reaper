@@ -91,6 +91,7 @@ export const householdModel = {
     const members: HouseholdMember[] = memberRows.map(row => ({
       id: row.id,
       email: row.email,
+      username: row.username,
       displayName: row.display_name,
       joinedAt: row.created_at
     }))

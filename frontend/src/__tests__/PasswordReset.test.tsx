@@ -13,7 +13,6 @@ const { mockReset, mockChange, mockRefreshUser, authState } = vi.hoisted(() => (
 }))
 
 vi.mock('../services/passwordApi', () => ({
-  MIN_PASSWORD_LENGTH: 6,
   passwordApi: {
     requestReset: vi.fn(),
     resetPassword: mockReset,

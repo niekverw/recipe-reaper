@@ -1,59 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { statusToneClass, useUsernameAvailability } from '../../hooks/useUsernameAvailability'
 import { buttonClass } from '../ui/Button'
 import { useToast } from '../ui/Toast'
 import { FIELD, FIELD_H } from '../ui/fieldStyles'
-import { usersApi, type UsernameAvailability } from '../../services/usersApi'
+import { usersApi } from '../../services/usersApi'
+import { normalizeUsername, USERNAME_MAX_LENGTH } from '../../utils/validation'
 import { INVALID, RowForm, SettingRow, Visibility } from './SettingRow'
 
-const CHECK_DELAY_MS = 400
 const FIELD_ID = 'settings-username'
-
-type Check = { name: string; result: UsernameAvailability } | { name: string; error: string }
 
 function UsernameForm({ close }: { close: () => void }) {
   const { user, refreshUser } = useAuth()
   const { toast } = useToast()
   const current = user?.username ?? ''
   const [value, setValue] = useState(current)
-  const [check, setCheck] = useState<Check | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [isRolling, setIsRolling] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [recheck, setRecheck] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const name = value.trim().toLowerCase()
-  const debounced = useDebouncedValue(name, CHECK_DELAY_MS)
-
-  // Live availability check. The cleanup flag drops responses for names that are no longer current.
-  useEffect(() => {
-    if (!debounced || debounced === current) return
-    let stale = false
-    usersApi.checkUsername(debounced).then(
-      result => { if (!stale) setCheck({ name: debounced, result }) },
-      err => { if (!stale) setCheck({ name: debounced, error: err instanceof Error ? err.message : 'Could not check that username' }) }
-    )
-    return () => { stale = true }
-  }, [debounced, current, recheck])
-
-  const isCurrent = name === current
-  const settled = check !== null && check.name === name
-  const result = settled && 'result' in check ? check.result : null
-  const checkError = settled && 'error' in check ? check.error : null
-  const canSave = !!name && !isCurrent && result?.available === true
-
-  let status: { text: string; tone: 'ok' | 'bad' | 'muted' } | null = null
-  if (error) status = { text: error, tone: 'bad' }
-  else if (!name) status = { text: 'Enter a username', tone: 'muted' }
-  else if (isCurrent) status = { text: 'This is your current username', tone: 'muted' }
-  else if (result) {
-    status = result.available
-      ? { text: 'Available', tone: 'ok' }
-      : { text: result.reason || 'Not available', tone: 'bad' }
-  } else if (checkError) status = { text: checkError, tone: 'bad' }
-  else status = { text: 'Checking...', tone: 'muted' }
+  const name = normalizeUsername(value)
+  const { status: checkStatus, available, recheck } = useUsernameAvailability(name, current)
+  const canSave = !!name && name !== current && available
+  const status = error ? { text: error, tone: 'bad' as const } : checkStatus
 
   const handleRoll = async () => {
     setIsRolling(true)
@@ -82,12 +52,11 @@ function UsernameForm({ close }: { close: () => void }) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
       inputRef.current?.focus()
       // The name may have been taken in the meantime: force a fresh check
-      setCheck(null)
-      setRecheck(n => n + 1)
+      recheck()
     }
   }
 
-  const bad = status?.tone === 'bad'
+  const bad = status.tone === 'bad'
 
   return (
     <RowForm onSubmit={save} onCancel={close} saving={isSaving} saveDisabled={!canSave}>
@@ -106,7 +75,7 @@ function UsernameForm({ close }: { close: () => void }) {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              maxLength={24}
+              maxLength={USERNAME_MAX_LENGTH}
               aria-invalid={bad ? true : undefined}
               aria-describedby={`${FIELD_ID}-status ${FIELD_ID}-visibility`}
             />
@@ -126,13 +95,9 @@ function UsernameForm({ close }: { close: () => void }) {
           id={`${FIELD_ID}-status`}
           role="status"
           aria-live="polite"
-          className={`mt-1.5 min-h-5 text-sm ${
-            status?.tone === 'ok' ? 'text-green-700 dark:text-green-400'
-              : bad ? 'text-red-700 dark:text-red-400'
-              : 'text-stone-500 dark:text-stone-400'
-          }`}
+          className={`mt-1.5 min-h-5 text-sm ${statusToneClass(status.tone)}`}
         >
-          {status?.text}
+          {status.text}
         </p>
       </div>
     </RowForm>
@@ -148,7 +113,7 @@ function UsernameRow({ startEditing = false }: { startEditing?: boolean }) {
       actionLabel="Edit username"
       fieldId={FIELD_ID}
       startEditing={startEditing}
-      visibility={<Visibility kind="shared">Everyone on the app can see this. People find and add you by it.</Visibility>}
+      visibility={<Visibility kind="shared">Everyone on the app can see this. People find and add you by it, and you can also use it to sign in.</Visibility>}
       editor={(close) => <UsernameForm close={close} />}
     />
   )

@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { useToast } from '../ui/Toast'
 import { FIELD, FIELD_H } from '../ui/fieldStyles'
-import { usersApi, MAX_DISPLAY_NAME_LENGTH } from '../../services/usersApi'
+import { usersApi } from '../../services/usersApi'
+import { MAX_DISPLAY_NAME_LENGTH } from '../../utils/validation'
 import { FieldError, INVALID, RowForm, SettingRow, Visibility } from './SettingRow'
+import { useFieldForm } from './useFieldForm'
 
 const FIELD_ID = 'settings-name'
 
@@ -11,35 +11,15 @@ const FIELD_ID = 'settings-name'
 const normalize = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 function NameForm({ close }: { close: () => void }) {
-  const { user, refreshUser } = useAuth()
-  const { toast } = useToast()
+  const { user } = useAuth()
   const current = user?.displayName ?? ''
-  const [value, setValue] = useState(current)
-  const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const fail = (message: string) => {
-    setError(message)
-    inputRef.current?.focus()
-  }
+  const { value, setValue, error, setError, saving, inputRef, fail, commit } = useFieldForm(current, 'Could not save your name')
 
   const save = async () => {
     const name = normalize(value)
-    if (!name) return fail('Enter your name')
     if ([...name].length > MAX_DISPLAY_NAME_LENGTH) return fail(`Use at most ${MAX_DISPLAY_NAME_LENGTH} characters`)
     if (name === current) return close()
-    setSaving(true)
-    setError(null)
-    try {
-      await usersApi.changeDisplayName(name)
-      await refreshUser()
-      toast({ variant: 'success', message: 'Name saved' })
-      close()
-    } catch (err) {
-      setSaving(false)
-      fail(err instanceof Error ? err.message : 'Could not save your name')
-    }
+    if (await commit(() => usersApi.changeDisplayName(name), name ? 'Name saved' : 'Name removed')) close()
   }
 
   return (
@@ -57,6 +37,7 @@ function NameForm({ close }: { close: () => void }) {
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${FIELD_ID}-error` : `${FIELD_ID}-visibility`}
+          placeholder="Optional"
         />
         {error && <FieldError id={`${FIELD_ID}-error`}>{error}</FieldError>}
       </div>
@@ -69,7 +50,7 @@ function NameRow() {
   return (
     <SettingRow
       label="Name"
-      value={user?.displayName}
+      value={user?.displayName || <span className="text-stone-500 dark:text-stone-400">Not set. Friends see your @username.</span>}
       actionLabel="Edit name"
       fieldId={FIELD_ID}
       visibility={<Visibility kind="shared">Your household and friends can see this.</Visibility>}

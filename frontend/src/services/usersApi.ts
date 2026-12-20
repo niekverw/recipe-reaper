@@ -18,9 +18,6 @@ async function request<T>(path: string, init: RequestInit, fallbackError: string
   return data as T
 }
 
-/** Same limit as the server (backend/src/utils/displayName.ts) */
-export const MAX_DISPLAY_NAME_LENGTH = 50
-
 export const usersApi = {
   checkUsername: (username: string) =>
     request<UsernameAvailability>(
@@ -35,6 +32,14 @@ export const usersApi = {
       '/users/me/display-name',
       { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName }) },
       'Could not save your name'
+    ),
+
+  /** `currentPassword` is required for accounts that have a password. */
+  changeEmail: (email: string | null, currentPassword?: string) =>
+    request<{ user: User }>(
+      '/users/me/email',
+      { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, currentPassword }) },
+      'Could not save your email'
     ),
 
   changeUsername: (username: string) =>

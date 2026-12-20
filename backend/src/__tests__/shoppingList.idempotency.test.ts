@@ -1,5 +1,5 @@
 import request from 'supertest'
-import { randomUUID } from 'crypto'
+import { createHash, randomUUID } from 'crypto'
 import { app } from '../index'
 import { PostgreSQLDatabase } from '../models/database-pg'
 
@@ -10,7 +10,7 @@ async function register(tag: string) {
   await db.run('DELETE FROM shopping_lists WHERE user_id IN (SELECT id FROM users WHERE email = $1)', [email])
   await db.run('DELETE FROM shopping_list_ops WHERE user_id IN (SELECT id FROM users WHERE email = $1)', [email])
   await db.run('DELETE FROM users WHERE email = $1', [email])
-  const res = await agent.post('/api/auth/register').send({ displayName: tag, email, password: 'password' })
+  const res = await agent.post('/api/auth/register').send({ username: 'sl-' + createHash('md5').update(tag).digest('hex').slice(0, 10), displayName: tag, email, password: 'password' })
   expect(res.status).toBe(201)
   const row = await db.get<{ id: string }>('SELECT id FROM users WHERE email = $1', [email])
   return { agent, id: row!.id, email }

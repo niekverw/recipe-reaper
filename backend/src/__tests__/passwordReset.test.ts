@@ -34,7 +34,7 @@ describe('Password reset and change', () => {
     await db().run('DELETE FROM users WHERE email = ANY($1)', [[EMAIL, GOOGLE_EMAIL]])
     const res = await request(app)
       .post('/api/auth/register')
-      .send({ email: EMAIL, password: OLD_PASSWORD, displayName: 'Reset User' })
+      .send({ username: 'pwreset-user', email: EMAIL, password: OLD_PASSWORD, displayName: 'Reset User' })
     expect(res.status).toBe(201)
   })
 
@@ -173,7 +173,7 @@ describe('Password reset and change', () => {
       // password hash and set a google_id, as createGoogleUser would have.
       const agent = request.agent(app)
       await agent.post('/api/auth/register')
-        .send({ email: GOOGLE_EMAIL, password: 'temp-pass', displayName: 'Google User' })
+        .send({ username: 'pwreset-google', email: GOOGLE_EMAIL, password: 'temp-pass', displayName: 'Google User' })
       await db().run("UPDATE users SET password_hash = '', google_id = 'g-reset-test' WHERE email = $1", [GOOGLE_EMAIL])
 
       expect((await agent.get('/api/auth/status')).body.user.hasPassword).toBe(false)

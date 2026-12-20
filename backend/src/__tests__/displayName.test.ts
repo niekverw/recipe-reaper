@@ -2,18 +2,14 @@ import request from 'supertest'
 import { app } from '../index'
 import { PostgreSQLDatabase } from '../models/database-pg'
 import { userModel } from '../models/userModel'
+import { registerUser } from './helpers/registerUser'
 import { authService } from '../services/authService'
 import { MAX_DISPLAY_NAME_LENGTH, normalizeDisplayName, validateDisplayName } from '../utils/displayName'
 
 const EMAILS = ['dn-a@example.com', 'dn-g@example.com', 'dn-new@example.com', 'dn-pw@example.com']
 const db = () => PostgreSQLDatabase.getInstance()
 
-async function register(email: string) {
-  const agent = request.agent(app)
-  const res = await agent.post('/api/auth/register').send({ email, password: 'password1', displayName: 'Dn Test' })
-  expect(res.status).toBe(201)
-  return { agent, user: res.body.user }
-}
+const register = (email: string) => registerUser({ email, displayName: 'Dn Test' })
 
 describe('display name validation', () => {
   it('trims and collapses whitespace', () => {
@@ -69,7 +65,6 @@ describe('PUT /api/users/me/display-name', () => {
 
   it.each([
     [{}, /required/],
-    [{ displayName: '   ' }, /required/],
     [{ displayName: 7 }, /required/],
     [{ displayName: 'a'.repeat(MAX_DISPLAY_NAME_LENGTH + 1) }, /at most/],
     [{ displayName: 'bad\u0007' }, /not allowed/]

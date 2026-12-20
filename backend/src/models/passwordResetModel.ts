@@ -14,11 +14,17 @@ export const passwordResetModel = {
   /** Store a new token hash for a user, replacing any earlier unused tokens. */
   async create(userId: string, tokenHash: string, expiresAt: Date): Promise<void> {
     const db = PostgreSQLDatabase.getInstance()
-    await db.run('DELETE FROM password_reset_tokens WHERE user_id = $1 AND used_at IS NULL', [userId])
+    await this.deleteUnusedForUser(userId)
     await db.run(
       'INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at) VALUES ($1, $2, $3, $4)',
       [randomUUID(), userId, tokenHash, expiresAt]
     )
+  },
+
+  /** Invalidate a user's outstanding (unused) reset tokens, e.g. when their email changes. */
+  async deleteUnusedForUser(userId: string): Promise<void> {
+    const db = PostgreSQLDatabase.getInstance()
+    await db.run('DELETE FROM password_reset_tokens WHERE user_id = $1 AND used_at IS NULL', [userId])
   },
 
   /**

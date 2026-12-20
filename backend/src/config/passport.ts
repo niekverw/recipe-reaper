@@ -1,28 +1,35 @@
 import passport from 'passport'
 import { Strategy as LocalStrategy } from 'passport-local'
 import { Strategy as GoogleStrategy, Profile } from 'passport-google-oauth20'
+import crypto from 'crypto'
 import bcrypt from 'bcryptjs'
 import { userModel, mapUserRowToUser } from '../models/userModel'
+import { loginIdentifier } from '../utils/loginIdentifier'
 import { authService } from '../services/authService'
+
+const INVALID_LOGIN = 'Invalid username/email or password'
+// bcrypt hash (cost 12) of a random string; only used to equalize timing for unknown accounts
+const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 12)
 
 // Configure Local Strategy
 passport.use(new LocalStrategy(
   {
-    usernameField: 'email',
+    usernameField: 'identifier',
     passwordField: 'password'
   },
-  async (email: string, password: string, done) => {
+  async (identifier: string, password: string, done) => {
     try {
-      // Find user by email
-      const user = await userModel.findByEmail(email)
-      if (!user) {
-        return done(null, false, { message: 'Invalid email or password' })
+      const id = loginIdentifier({ identifier })
+      if (!id || typeof password !== 'string') {
+        return done(null, false, { message: INVALID_LOGIN })
       }
 
-      // Check password
-      const isValid = await bcrypt.compare(password, user.password_hash)
-      if (!isValid) {
-        return done(null, false, { message: 'Invalid email or password' })
+      const user = await userModel.findByLoginIdentifier(id)
+      // Google-only accounts have no password. Compare against a dummy hash when there is
+      // nothing to check, so response time doesn't reveal whether the account exists.
+      const isValid = await bcrypt.compare(password, user?.password_hash || DUMMY_HASH)
+      if (!user || !user.password_hash || !isValid) {
+        return done(null, false, { message: INVALID_LOGIN })
       }
 
       // Convert user row to user object

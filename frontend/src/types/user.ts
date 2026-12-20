@@ -1,6 +1,8 @@
 export interface User {
   id: string
-  email: string
+  /** Optional: null when the user never gave one */
+  email: string | null
+  /** May be empty */
   displayName: string
   /** Public @handle (lowercase) */
   username: string
@@ -24,20 +26,23 @@ export interface Household {
 
 export interface HouseholdMember {
   id: string
-  email: string
+  email: string | null
   displayName: string
+  username: string
   joinedAt: string
 }
 
 export interface LoginData {
-  email: string
+  /** Username or email */
+  identifier: string
   password: string
 }
 
 export interface RegisterData {
-  email: string
+  username: string
   password: string
-  displayName: string
+  email?: string
+  displayName?: string
 }
 
 export interface CreateHouseholdData {

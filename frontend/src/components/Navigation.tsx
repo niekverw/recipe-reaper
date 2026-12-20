@@ -14,6 +14,7 @@ function Navigation({}: NavigationProps) {
   const location = useLocation()
   const { isDark, toggleTheme } = useTheme()
   const { user } = useAuth()
+  const navName = user ? user.displayName || (user.username ? `@${user.username}` : '') : ''
   const { data: friends } = useFriends(!!user)
   const requestCount = friends?.incoming.length ?? 0
   const { adoptHousehold } = useFriendRefresh()
@@ -117,13 +118,13 @@ function Navigation({}: NavigationProps) {
               {user ? (
                 <RouterLink
                   to="/settings"
-                  aria-label={user.displayName || 'Settings'}
-                  title={user.displayName || 'Settings'}
+                  aria-label={navName || 'Settings'}
+                  title={navName || 'Settings'}
                   aria-current={location.pathname === '/settings' ? 'page' : undefined}
                   className={navLink(location.pathname === '/settings')}
                 >
                   <UserIcon aria-hidden="true" />
-                  <span className="hidden max-w-[10rem] truncate sm:inline">{user.displayName}</span>
+                  <span className="hidden max-w-[10rem] truncate sm:inline">{navName}</span>
                 </RouterLink>
               ) : (
                 <RouterLink to="/login" className={buttonClass({ variant: 'primary', size: 'sm' })}>

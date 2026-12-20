@@ -3,6 +3,7 @@ import request from 'supertest'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { app } from '../index'
+import { registerUser } from './helpers/registerUser'
 import { PostgreSQLDatabase } from '../models/database-pg'
 import { recipeModel } from '../models/recipeModel'
 import { householdModel } from '../models/householdModel'
@@ -22,10 +23,8 @@ async function cleanup() {
 }
 
 async function register(key: string, name = 'Test ' + key) {
-  const agent = request.agent(app)
-  const res = await agent.post('/api/auth/register').send({ email: EMAIL(key), password: 'password1', displayName: name })
-  expect(res.status).toBe(201)
-  return { agent, user: res.body.user, key }
+  const { agent, user } = await registerUser({ email: EMAIL(key), displayName: name })
+  return { agent, user, key }
 }
 
 async function makeHousehold(owner: any, name: string) {

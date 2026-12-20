@@ -24,5 +24,3 @@ export const passwordApi = {
   changePassword: (currentPassword: string | undefined, newPassword: string) =>
     post('/auth/change-password', { currentPassword, newPassword }, 'Could not update your password. Please try again.')
 }
-
-export const MIN_PASSWORD_LENGTH = 6

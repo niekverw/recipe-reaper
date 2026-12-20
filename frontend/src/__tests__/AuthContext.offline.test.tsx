@@ -29,6 +29,15 @@ describe('AuthProvider offline fallback', () => {
     await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('user:u1:h1'))
   })
 
+  it('keeps the username in the offline session so nameless users still get a nav label', async () => {
+    await ensureOwner({ id: 'u1', householdId: null, email: null, username: 'ghoul', displayName: '' })
+    expect((await getOwner())?.username).toBe('ghoul')
+    fetchMock().mockRejectedValue(new TypeError('Failed to fetch'))
+    function Name() { const { user } = useAuth(); return <div data-testid="n">{user?.username}</div> }
+    render(<AuthProvider><Name /></AuthProvider>)
+    await waitFor(() => expect(screen.getByTestId('n')).toHaveTextContent('ghoul'))
+  })
+
   it('stays logged out offline when nothing is persisted', async () => {
     fetchMock().mockRejectedValue(new TypeError('Failed to fetch'))
     render(<AuthProvider><Probe /></AuthProvider>)

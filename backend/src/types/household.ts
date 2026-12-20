@@ -9,7 +9,8 @@ export interface Household {
 
 export interface HouseholdMember {
   id: string
-  email: string
+  email: string | null
+  username: string
   displayName: string
   joinedAt: string
 }

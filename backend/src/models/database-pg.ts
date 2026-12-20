@@ -75,7 +75,7 @@ export class PostgreSQLDatabase {
       const createUsersTable = `
         CREATE TABLE IF NOT EXISTS users (
           id TEXT PRIMARY KEY,
-          email TEXT UNIQUE NOT NULL,
+          email TEXT UNIQUE,
           password_hash TEXT NOT NULL,
           display_name TEXT NOT NULL,
           household_id TEXT,
@@ -205,6 +205,9 @@ export class PostgreSQLDatabase {
       for (const indexQuery of createIndexes) {
         await client.query(indexQuery)
       }
+
+      // Email is optional (username-only accounts; also in migrations/20261220_01_optional_email.sql); UNIQUE still allows many NULLs
+      await client.query('ALTER TABLE users ALTER COLUMN email DROP NOT NULL')
 
       // Add image_sizes column if it doesn't exist (for migration)
       await client.query(`

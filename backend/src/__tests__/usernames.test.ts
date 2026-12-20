@@ -1,5 +1,6 @@
 import request from 'supertest'
 import { app } from '../index'
+import { registerUser } from './helpers/registerUser'
 import { PostgreSQLDatabase } from '../models/database-pg'
 import { userModel } from '../models/userModel'
 import { ensureUsernames } from '../models/usernameBackfill'
@@ -11,12 +12,7 @@ import {
 const EMAILS = ['un-a@example.com', 'un-b@example.com', 'un-g@example.com', 'un-race@example.com']
 const db = () => PostgreSQLDatabase.getInstance()
 
-async function register(email: string) {
-  const agent = request.agent(app)
-  const res = await agent.post('/api/auth/register').send({ email, password: 'password1', displayName: 'Un Test' })
-  expect(res.status).toBe(201)
-  return { agent, user: res.body.user }
-}
+const register = (email: string) => registerUser({ email, displayName: 'Un Test' })
 
 describe('username generator', () => {
   it('always produces valid, short, lowercase handles', () => {
@@ -107,13 +103,13 @@ describe('usernames: signup, uniqueness and endpoints', () => {
     await db().run('DELETE FROM users WHERE id = $1', [u.id])
   })
 
-  it('signup survives repeated generator collisions', async () => {
+  it('Google signup survives repeated generator collisions', async () => {
     const { user: other } = await register(EMAILS[0])
-    // First 6 generated names collide with an existing user, then it must still succeed
+    // The first generated names all collide with an existing user; it must still succeed
     const spy = jest.spyOn(require('../utils/usernameGenerator'), 'generateUsername')
     spy.mockReturnValue(other.username)
     try {
-      const u = await userModel.create({ email: EMAILS[1], password: 'password1', displayName: 'B' })
+      const u = await userModel.createGoogleUser({ email: EMAILS[2], displayName: 'G', googleId: 'un-google-collide' })
       expect(u.username).not.toBe(other.username)
       expect(validateUsernameFormat(u.username)).toBeNull()
     } finally {
@@ -121,21 +117,36 @@ describe('usernames: signup, uniqueness and endpoints', () => {
     }
   })
 
+  it('model create with a taken username (race past the service check) throws UsernameTakenError', async () => {
+    const { user } = await register(EMAILS[0])
+    await expect(userModel.create({ username: user.username.toUpperCase(), email: EMAILS[1], password: 'password1', displayName: '' }))
+      .rejects.toMatchObject({ name: 'UsernameTakenError' })
+  })
+
   it('a duplicate email is not mistaken for a username collision', async () => {
     await register(EMAILS[0])
     const res = await request(app).post('/api/auth/register')
-      .send({ email: EMAILS[0], password: 'password1', displayName: 'Dup' })
+      .send({ username: 'un-dup-email', email: EMAILS[0], password: 'password1', displayName: 'Dup' })
     expect(res.status).toBe(400)
     expect(res.body.error.message).toMatch(/already exists/)
-    // direct model call hits the email unique index and must surface it, not retry forever
-    await expect(userModel.create({ email: EMAILS[0], password: 'password1', displayName: 'Dup' }))
-      .rejects.toMatchObject({ code: '23505' })
+    // direct model call (bypassing the service pre-check) hits the email unique index
+    await expect(userModel.create({ username: 'un-dup-email2', email: EMAILS[0], password: 'password1', displayName: 'Dup' }))
+      .rejects.toMatchObject({ name: 'EmailTakenError' })
   })
 
-  it('requires login on all three endpoints', async () => {
-    expect((await request(app).get('/api/users/username-available?u=abc')).status).toBe(401)
-    expect((await request(app).get('/api/users/username-suggestion')).status).toBe(401)
+  it('changing the username requires login; availability and suggestion are public', async () => {
     expect((await request(app).put('/api/users/me/username').send({ username: 'abc-def' })).status).toBe(401)
+    const avail = await request(app).get('/api/users/username-available?u=un-signed-out-free')
+    expect(avail.status).toBe(200)
+    expect(avail.body).toEqual({ available: true })
+    const { user } = await register(EMAILS[0])
+    // signed out there is no "current" name: your own name just reads as taken
+    expect((await request(app).get('/api/users/username-available').query({ u: user.username })).body)
+      .toMatchObject({ available: false, reason: expect.stringMatching(/taken/) })
+    expect((await request(app).get('/api/users/username-available?u=ab')).body).toMatchObject({ available: false })
+    const sug = await request(app).get('/api/users/username-suggestion')
+    expect(sug.status).toBe(200)
+    expect(validateUsernameFormat(sug.body.username)).toBeNull()
   })
 
   it('username-available: format, reserved, taken (case-insensitive), own, free', async () => {

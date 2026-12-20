@@ -2,9 +2,12 @@ import { randomUUID } from 'crypto'
 import bcrypt from 'bcryptjs'
 import { PostgreSQLDatabase } from './database-pg'
 import { User, CreateUserRequest, UserRow } from '../types/user'
+import { normalizeEmail } from '../utils/email'
+import { isEmailIdentifier } from '../utils/loginIdentifier'
 import { generateUsername, generateThreeWordUsername, generateFallbackUsername, TWO_WORD_ATTEMPTS, THREE_WORD_ATTEMPTS, normalizeUsername } from '../utils/usernameGenerator'
 
 export const USERNAME_INDEX = 'idx_users_username_lower'
+export const EMAIL_CONSTRAINT = 'users_email_key'
 // Two-word tries, then three-word tries, then a few random-hex names
 const MAX_USERNAME_ATTEMPTS = TWO_WORD_ATTEMPTS + THREE_WORD_ATTEMPTS + 5
 
@@ -15,10 +18,23 @@ export class UsernameTakenError extends Error {
   }
 }
 
+export class EmailTakenError extends Error {
+  constructor(message = 'An account with this email already exists') {
+    super(message)
+    this.name = 'EmailTakenError'
+  }
+}
+
 /** True for a unique violation on the username index (not e.g. a duplicate email). */
 export function isUsernameConflict(error: unknown): boolean {
   const e = error as { code?: string; constraint?: string } | null
   return !!e && e.code === '23505' && e.constraint === USERNAME_INDEX
+}
+
+/** True for a unique violation on the email column. */
+export function isEmailConflict(error: unknown): boolean {
+  const e = error as { code?: string; constraint?: string } | null
+  return !!e && e.code === '23505' && e.constraint === EMAIL_CONSTRAINT
 }
 
 /**
@@ -48,39 +64,58 @@ export const userModel = {
 
   async findByEmail(email: string): Promise<UserRow | null> {
     const db = PostgreSQLDatabase.getInstance()
-    const row = await db.get<UserRow>('SELECT * FROM users WHERE email = $1', [email])
+    const row = await db.get<UserRow>('SELECT * FROM users WHERE email = $1', [normalizeEmail(email)])
     return row || null
   },
 
+  async findByGoogleId(googleId: string): Promise<UserRow | null> {
+    const db = PostgreSQLDatabase.getInstance()
+    const row = await db.get<UserRow>('SELECT * FROM users WHERE google_id = $1', [googleId])
+    return row || null
+  },
+
+  /** Case-insensitive username lookup. */
+  async findByUsername(username: string): Promise<UserRow | null> {
+    const db = PostgreSQLDatabase.getInstance()
+    const row = await db.get<UserRow>('SELECT * FROM users WHERE lower(username) = $1', [normalizeUsername(username)])
+    return row || null
+  },
+
+  /** Look up by login identifier: an email if it contains '@', otherwise a username. */
+  async findByLoginIdentifier(identifier: string): Promise<UserRow | null> {
+    return isEmailIdentifier(identifier) ? this.findByEmail(identifier) : this.findByUsername(identifier)
+  },
+
+  /** Create a user with the chosen username (caller validates). Blank email is stored as NULL. */
   async create(data: CreateUserRequest): Promise<User> {
     const db = PostgreSQLDatabase.getInstance()
     const id = randomUUID()
     const now = new Date().toISOString()
+    const username = normalizeUsername(data.username)
+    const email = data.email?.trim() ? normalizeEmail(data.email) : null
+    const displayName = data.displayName ?? ''
 
     // Hash password
     const saltRounds = 12
     const passwordHash = await bcrypt.hash(data.password, saltRounds)
 
-    const sql = `
-      INSERT INTO users (
-        id, email, password_hash, display_name, username, created_at, updated_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7)
-    `
-
-    const username = await insertWithGeneratedUsername(username => db.run(sql, [
-      id,
-      data.email.toLowerCase().trim(),
-      passwordHash,
-      data.displayName.trim(),
-      username,
-      now,
-      now
-    ]))
+    try {
+      await db.run(
+        `INSERT INTO users (
+          id, email, password_hash, display_name, username, created_at, updated_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [id, email, passwordHash, displayName, username, now, now]
+      )
+    } catch (error) {
+      if (isUsernameConflict(error)) throw new UsernameTakenError()
+      if (isEmailConflict(error)) throw new EmailTakenError()
+      throw error
+    }
 
     return {
       id,
-      email: data.email.toLowerCase().trim(),
-      displayName: data.displayName.trim(),
+      email,
+      displayName,
       username,
       hasPassword: true,
       defaultTranslationLanguage: undefined,
@@ -128,6 +163,21 @@ export const userModel = {
     }
   },
 
+  /** Set or remove (null) the user's email. Throws EmailTakenError on a duplicate. */
+  async updateEmail(userId: string, email: string | null): Promise<UserRow | null> {
+    const db = PostgreSQLDatabase.getInstance()
+    try {
+      const result = await db.query(
+        'UPDATE users SET email = $1, updated_at = $2 WHERE id = $3 RETURNING *',
+        [email ? normalizeEmail(email) : null, new Date().toISOString(), userId]
+      )
+      return (result.rows[0] as UserRow | undefined) ?? null
+    } catch (error) {
+      if (isEmailConflict(error)) throw new EmailTakenError()
+      throw error
+    }
+  },
+
   /** Set the user's display name (caller validates and normalizes it). */
   async updateDisplayName(userId: string, displayName: string): Promise<UserRow | null> {
     const db = PostgreSQLDatabase.getInstance()
@@ -157,15 +207,12 @@ export const userModel = {
     return rows
   },
 
-  async emailExists(email: string): Promise<boolean> {
-    const user = await this.findByEmail(email)
-    return !!user
-  },
-
   async createGoogleUser(data: { email: string; displayName: string; googleId: string }): Promise<User> {
     const db = PostgreSQLDatabase.getInstance()
     const id = randomUUID()
     const now = new Date().toISOString()
+    const email = normalizeEmail(data.email)
+    const displayName = data.displayName.trim()
 
     const sql = `
       INSERT INTO users (
@@ -175,9 +222,9 @@ export const userModel = {
 
     const username = await insertWithGeneratedUsername(username => db.run(sql, [
       id,
-      data.email.toLowerCase().trim(),
+      email,
       '', // Empty password hash for Google OAuth users
-      data.displayName.trim(),
+      displayName,
       data.googleId,
       username,
       now,
@@ -186,8 +233,8 @@ export const userModel = {
 
     return {
       id,
-      email: data.email.toLowerCase().trim(),
-      displayName: data.displayName.trim(),
+      email,
+      displayName,
       username,
       googleId: data.googleId,
       hasPassword: false,

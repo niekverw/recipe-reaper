@@ -3,13 +3,18 @@ import { CheckIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline'
 import { useAuth } from '../../contexts/AuthContext'
 import { useFriends } from '../../hooks/useFriends'
 import { apiService } from '../../services/api'
-import type { Household } from '../../types/user'
+import type { Household, HouseholdMember } from '../../types/user'
 import AlertBanner from '../AlertBanner'
 import { Button } from '../ui/Button'
 import { useConfirm } from '../ui/ConfirmDialog'
 import { useToast } from '../ui/Toast'
 import { FIELD, FIELD_H } from '../ui/fieldStyles'
 import { FieldError, HINT, INVALID, RowForm, SettingRow, SettingsCard, SettingsGroup, Visibility } from './SettingRow'
+
+/** Name, else @username, for members who left the optional name empty. */
+function memberName(m: HouseholdMember): string {
+  return m.displayName || `@${m.username}`
+}
 
 /** Single-field form for creating or joining a household. */
 function HouseholdForm({ id, placeholder, mono, saveText, hint, onSave, close }: {
@@ -222,13 +227,13 @@ function HouseholdSection() {
                 {members.map(m => (
                   <li key={m.id} className="flex items-center gap-3 py-1.5">
                     <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-100 text-sm font-medium text-accent-700 dark:bg-accent-900 dark:text-accent-300">
-                      {m.displayName.charAt(0).toUpperCase()}
+                      {memberName(m).replace(/^@/, '').charAt(0).toUpperCase()}
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate text-sm text-stone-900 dark:text-stone-50">
-                        {m.displayName}{m.id === user?.id && <span className="text-stone-500 dark:text-stone-400"> (you)</span>}
+                        {memberName(m)}{m.id === user?.id && <span className="text-stone-500 dark:text-stone-400"> (you)</span>}
                       </span>
-                      <span className="block truncate text-xs text-stone-500 dark:text-stone-400">{m.email}</span>
+                      {m.email && <span className="block truncate text-xs text-stone-500 dark:text-stone-400">{m.email}</span>}
                     </span>
                   </li>
                 ))}

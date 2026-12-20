@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../ui/Toast'
 import { FIELD, FIELD_H, LABEL } from '../ui/fieldStyles'
-import { passwordApi, MIN_PASSWORD_LENGTH } from '../../services/passwordApi'
+import { passwordApi } from '../../services/passwordApi'
+import { passwordTooShortMessage, MIN_PASSWORD_LENGTH } from '../../utils/validation'
 import { FieldError, HINT, INVALID, RowForm, SettingRow } from './SettingRow'
 
 const ERROR_ID = 'settings-password-error'
@@ -29,7 +30,7 @@ function PasswordForm({ close }: { close: () => void }) {
 
   const save = async () => {
     if (hasPassword && !current) return fail('Enter your current password', 'current')
-    if (next.length < MIN_PASSWORD_LENGTH) return fail(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long`, 'next')
+    if (next.length < MIN_PASSWORD_LENGTH) return fail(passwordTooShortMessage, 'next')
     if (next !== confirm) return fail("The new passwords don't match", 'confirm')
     setSaving(true)
     setError(null)
@@ -40,7 +41,7 @@ function PasswordForm({ close }: { close: () => void }) {
         variant: 'success',
         message: hasPassword
           ? 'Password updated. Other devices have been signed out.'
-          : 'Password set. You can now also sign in with your email and password.'
+          : 'Password set. You can now also sign in with your password.'
       })
       close()
     } catch (err) {
@@ -71,10 +72,10 @@ function PasswordForm({ close }: { close: () => void }) {
   return (
     <RowForm onSubmit={save} onCancel={close} saving={saving} saveText={hasPassword ? 'Update password' : 'Set password'}>
       {/* Lets password managers associate the new password with the account */}
-      <input type="email" name="username" autoComplete="username" value={user?.email ?? ''} readOnly hidden />
+      <input type="text" name="username" autoComplete="username" value={user?.email ?? user?.username ?? ''} readOnly hidden />
       {!hasPassword && (
         <p className="text-sm text-stone-600 dark:text-stone-400">
-          Set a password to also sign in with your email.
+          Set a password to also sign in without Google.
         </p>
       )}
       {hasPassword && field('current', 'current-password', 'Current password', current, setCurrent, 'current-password')}

@@ -2,19 +2,21 @@ import { Request, Response } from 'express'
 import { User } from '../types/user'
 import { userModel, mapUserRowToUser, UsernameTakenError } from '../models/userModel'
 import { normalizeUsername, validateUsernameFormat } from '../utils/usernameGenerator'
-import { normalizeDisplayName, validateDisplayName } from '../utils/displayName'
+import { normalizeDisplayName, validateOptionalDisplayName } from '../utils/displayName'
+import { authService, AuthError } from '../services/authService'
 import { logger } from '../utils/logger'
 
 type Availability = { available: boolean; reason?: string; current?: boolean }
 
-async function checkAvailability(user: User, raw: unknown): Promise<Availability> {
+/** `user` is undefined for signed-out callers (the signup form) */
+async function checkAvailability(user: User | undefined, raw: unknown): Promise<Availability> {
   if (typeof raw !== 'string') return { available: false, reason: 'Username is required' }
   const username = normalizeUsername(raw)
   const invalid = validateUsernameFormat(username)
   if (invalid) return { available: false, reason: invalid }
   // Own exact name: nothing to change. A different capitalization of it is a valid edit.
-  if (username === user.username) return { available: true, current: true }
-  if (await userModel.usernameTaken(username, user.id)) {
+  if (user && username === user.username) return { available: true, current: true }
+  if (await userModel.usernameTaken(username, user?.id)) {
     return { available: false, reason: 'That username is already taken' }
   }
   return { available: true }
@@ -23,7 +25,7 @@ async function checkAvailability(user: User, raw: unknown): Promise<Availability
 export const userController = {
   async usernameAvailable(req: Request, res: Response) {
     try {
-      res.json(await checkAvailability(req.user as User, req.query.u))
+      res.json(await checkAvailability(req.user as User | undefined, req.query.u))
     } catch (error) {
       logger.error('Username availability error:', error)
       res.status(500).json({ error: { message: 'Failed to check username' } })
@@ -42,7 +44,7 @@ export const userController = {
   async changeDisplayName(req: Request, res: Response) {
     const user = req.user as User
     const raw = req.body?.displayName
-    const invalid = validateDisplayName(raw)
+    const invalid = validateOptionalDisplayName(raw)
     if (invalid) {
       return res.status(400).json({ error: { message: invalid } })
     }
@@ -55,6 +57,20 @@ export const userController = {
     } catch (error) {
       logger.error('Change display name error:', error)
       res.status(500).json({ error: { message: 'Failed to update your name' } })
+    }
+  },
+
+  async changeEmail(req: Request, res: Response) {
+    const { email, currentPassword } = req.body ?? {}
+    try {
+      const row = await authService.changeEmail((req.user as User).id, email, currentPassword)
+      res.json({ message: row.email ? 'Email updated' : 'Email removed', user: mapUserRowToUser(row) })
+    } catch (error) {
+      if (error instanceof AuthError) {
+        return res.status(error.status).json({ error: { message: error.message } })
+      }
+      logger.error('Change email error:', error)
+      res.status(500).json({ error: { message: 'Failed to update your email' } })
     }
   },
 

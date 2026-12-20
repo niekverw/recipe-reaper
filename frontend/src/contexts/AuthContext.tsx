@@ -47,7 +47,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Make sure persisted offline data belongs to this user; handle user switch / household change.
   const syncOwner = useCallback(async (u: User) => {
     const result = await ensureOwner({
-      id: u.id, householdId: u.householdId ?? null, email: u.email, displayName: u.displayName,
+      id: u.id, householdId: u.householdId ?? null, email: u.email, username: u.username, displayName: u.displayName,
     })
     if (result.wiped) queryClient.clear()
     if (result.householdChanged) {
@@ -118,9 +118,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
           offlineSession.current = true
           setUser({
             id: owner.userId,
-            email: owner.email ?? '',
+            email: owner.email ?? null,
             displayName: owner.displayName ?? '',
-            username: '',
+            username: owner.username ?? '',
             householdId: owner.householdId ?? undefined,
             createdAt: '',
             updatedAt: '',

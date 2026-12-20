@@ -3,7 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AlertBanner from '../components/AlertBanner'
 import { buttonClass } from '../components/ui/Button'
 import { inputClass, labelClass, textLinkClass } from '../components/auth/formStyles'
-import { passwordApi, MIN_PASSWORD_LENGTH } from '../services/passwordApi'
+import { passwordApi } from '../services/passwordApi'
+import { MIN_PASSWORD_LENGTH, passwordTooShortMessage } from '../utils/validation'
 
 function ResetPasswordPage() {
   const navigate = useNavigate()
@@ -18,7 +19,7 @@ function ResetPasswordPage() {
     e.preventDefault()
     if (isLoading) return
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long`)
+      setError(passwordTooShortMessage)
       return
     }
     if (password !== confirm) {
@@ -38,7 +39,7 @@ function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 sm:px-6 lg:px-8">
+    <div className="min-h-[calc(100dvh-4rem)] flex items-center justify-center px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full">
         <div className="bg-surface rounded-2xl border border-stone-200 dark:border-stone-800 p-6 sm:p-8">
           <div className="text-center mb-6">

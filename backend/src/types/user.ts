@@ -1,6 +1,7 @@
 export interface User {
   id: string
-  email: string
+  /** Optional: null for accounts created with just a username */
+  email: string | null
   displayName: string
   /** Public @handle, unique case-insensitively, stored lowercase */
   username: string
@@ -14,19 +15,23 @@ export interface User {
 }
 
 export interface CreateUserRequest {
-  email: string
+  username: string
   password: string
-  displayName: string
+  email?: string | null
+  displayName?: string
 }
 
 export interface LoginRequest {
-  email: string
+  /** Username or email */
+  identifier?: string
+  /** Legacy field (cached clients): treated as the identifier */
+  email?: string
   password: string
 }
 
 export interface UserRow {
   id: string
-  email: string
+  email: string | null
   password_hash: string
   display_name: string
   username: string

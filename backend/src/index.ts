@@ -230,6 +230,11 @@ const requireSignedInForApi = (req: Request, res: Response, next: NextFunction) 
     return next()
   }
 
+  // The signup form checks/suggests usernames before an account exists (see routes/users.ts)
+  if (req.method === 'GET' && /^\/users\/username-(available|suggestion)$/.test(req.path)) {
+    return next()
+  }
+
   const isAuthenticated = typeof req.isAuthenticated === 'function'
     ? req.isAuthenticated()
     : Boolean(req.user)

@@ -19,6 +19,7 @@ describe('Recipe API Tests', () => {
     const registerResponse = await agent
       .post('/api/auth/register')
       .send({
+        username: 'testuser-api',
         displayName: 'testuser',
         email: 'testuser@email.com',
         password: 'password'
@@ -383,6 +384,7 @@ describe('Recipe API Tests', () => {
       await memberAgent
         .post('/api/auth/register')
         .send({
+          username: `hm-${Date.now()}`,
           displayName: 'House Mate',
           email: uniqueEmail,
           password: 'password'
