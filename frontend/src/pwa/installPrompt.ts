@@ -1,4 +1,4 @@
-// Captures `beforeinstallprompt` at module load (import early in main.tsx) and
+// Visits are recorded by PWAInstallPrompt once signed in. Captures `beforeinstallprompt` at module load (import early in main.tsx) and
 // decides when the install prompt may be shown.
 
 export interface BeforeInstallPromptEvent extends Event {
@@ -128,7 +128,6 @@ export function isMobileDevice(): boolean {
 }
 
 if (typeof window !== 'undefined') {
-  recordVisit()
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault()
     deferred = e as BeforeInstallPromptEvent

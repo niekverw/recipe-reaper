@@ -215,7 +215,7 @@ function HouseholdSection() {
               )}
             </div>
             <div className="px-4 pb-1 sm:px-5">
-              <Visibility kind="shared">Your friends, their friends, and anyone with your friend link can see the household name.</Visibility>
+              <Visibility kind="shared">Your friends, their friends, people you send a friend request to, and anyone with your friend link can see the household name.</Visibility>
             </div>
             {members.length > 0 && (
               <ul className="px-4 pt-1 pb-3 sm:px-5" aria-label="Members">

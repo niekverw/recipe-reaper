@@ -9,8 +9,12 @@ import {
   clearDeferredPrompt,
   dismiss,
   shouldShowInstallPrompt,
+  recordVisit,
+  isMobileDevice,
 } from '../pwa/installPrompt'
 import { getInstallInstructions, isChromeLike } from '../pwa/installInstructions'
+
+let visitRecorded = false
 
 function PWAInstallPrompt() {
   const { pathname } = useLocation()
@@ -21,17 +25,30 @@ function PWAInstallPrompt() {
 
   useEffect(() => subscribe(() => force((n) => n + 1)), [])
 
+  // Count visits only while signed in, once per app load
+  const signedIn = !!user
+  useEffect(() => {
+    if (signedIn && !visitRecorded) {
+      visitRecorded = true
+      recordVisit()
+    }
+  }, [signedIn])
+
   const eligible = shouldShowInstallPrompt(pathname, !!user)
   const showPrompt = eligible && !!deferredPrompt
   // Browsers without beforeinstallprompt (iOS, Firefox, ...) get manual steps
-  const showManualPrompt = eligible && !deferredPrompt && !isChromeLike(navigator.userAgent)
+  const showManualPrompt = eligible && !deferredPrompt && !isChromeLike(navigator.userAgent) && isMobileDevice()
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) return
-    void deferredPrompt.prompt()
-    const choice = await deferredPrompt.userChoice
-    clearDeferredPrompt()
-    if (choice.outcome === 'dismissed') dismiss('notNow')
+    try {
+      await deferredPrompt.prompt()
+      const choice = await deferredPrompt.userChoice
+      clearDeferredPrompt()
+      if (choice.outcome === 'dismissed') dismiss('notNow')
+    } catch {
+      clearDeferredPrompt()
+    }
   }
 
   const handleDismiss = (temporary = false) => {

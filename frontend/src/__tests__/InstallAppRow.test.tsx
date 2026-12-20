@@ -42,6 +42,14 @@ describe('InstallAppRow', () => {
     await vi.waitFor(() => expect(state.clear).toHaveBeenCalled())
   })
 
+  it('clears the deferred prompt when prompt() rejects', async () => {
+    const prompt = vi.fn().mockRejectedValue(new Error('nope'))
+    state.deferred = { prompt, userChoice: Promise.resolve({ outcome: 'accepted' }) }
+    render(<InstallAppRow />)
+    await userEvent.click(screen.getByRole('button', { name: 'Install' }))
+    await vi.waitFor(() => expect(state.clear).toHaveBeenCalled())
+  })
+
   it('shows manual steps otherwise', async () => {
     render(<InstallAppRow />)
     expect(screen.queryByRole('button', { name: 'Install' })).not.toBeInTheDocument()

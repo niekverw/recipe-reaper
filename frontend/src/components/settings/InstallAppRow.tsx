@@ -11,9 +11,14 @@ export default function InstallAppRow() {
 
   if (deferred) {
     const install = async () => {
-      void deferred.prompt()
-      await deferred.userChoice
-      clearDeferredPrompt()
+      try {
+        await deferred.prompt()
+        await deferred.userChoice
+      } catch {
+        // prompt failed: fall back to the manual steps
+      } finally {
+        clearDeferredPrompt()
+      }
     }
     return (
       <SettingRow

@@ -162,3 +162,12 @@ describe('UsernameRow', () => {
     expect(input()).toHaveFocus()
   })
 })
+
+describe('UsernameRow accessibility', () => {
+  it('aria-describedby on the input only references ids that exist', () => {
+    renderOpen()
+    const ids = (input().getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+    expect(ids.length).toBeGreaterThan(0)
+    for (const id of ids) expect(document.getElementById(id)).not.toBeNull()
+  })
+})

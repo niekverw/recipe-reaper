@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline'
 import { useAuth } from '../contexts/AuthContext'
@@ -12,7 +12,7 @@ import NameRow from '../components/settings/NameRow'
 import UsernameRow from '../components/settings/UsernameRow'
 import PasswordRow from '../components/settings/PasswordRow'
 import LanguageRow from '../components/settings/LanguageRow'
-import { isStandalone, isMobileDevice } from '../pwa/installPrompt'
+import { isStandalone, isMobileDevice, subscribe } from '../pwa/installPrompt'
 import InstallAppRow from '../components/settings/InstallAppRow'
 import HouseholdSection from '../components/settings/HouseholdSection'
 
@@ -29,7 +29,7 @@ function SettingsPage() {
   const { user, logout } = useAuth()
   const location = useLocation()
   const [error, setError] = useState<string | null>(null)
-  const showInstall = !isStandalone() && isMobileDevice()
+  const showInstall = useSyncExternalStore(subscribe, () => !isStandalone() && isMobileDevice())
   const [humor] = useState(getRandomSettingsHumor)
 
   const handleLogout = async () => {

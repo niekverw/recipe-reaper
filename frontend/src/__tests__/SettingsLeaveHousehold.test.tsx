@@ -76,7 +76,7 @@ describe('who can see each setting', () => {
     expect(screen.getByText(/Only you and the people in your household/)).toBeInTheDocument()
     expect(screen.getByText('Your household and friends can see this.')).toBeInTheDocument()
     expect(screen.getByText(/Everyone on the app can see this/)).toBeInTheDocument()
-    expect(screen.getByText(/Your friends, their friends, and anyone with your friend link/)).toBeInTheDocument()
+    expect(screen.getByText(/Your friends, their friends, people you send a friend request to, and anyone with your friend link/)).toBeInTheDocument()
     expect(await screen.findByText(/Anyone with this code can join your household/)).toBeInTheDocument()
     expect(document.querySelectorAll('svg.size-3\\.5[aria-hidden="true"]').length).toBeGreaterThanOrEqual(5)
   })

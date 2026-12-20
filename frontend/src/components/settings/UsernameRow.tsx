@@ -123,7 +123,7 @@ function UsernameForm({ close }: { close: () => void }) {
           </button>
         </div>
         <p
-          id={`${FIELD_ID}-status ${FIELD_ID}-visibility`}
+          id={`${FIELD_ID}-status`}
           role="status"
           aria-live="polite"
           className={`mt-1.5 min-h-5 text-sm ${
