@@ -6,6 +6,7 @@ import bcrypt from 'bcryptjs'
 import { userModel, mapUserRowToUser } from '../models/userModel'
 import { loginIdentifier } from '../utils/loginIdentifier'
 import { authService } from '../services/authService'
+import { isGoogleEnabled } from '../utils/googleConfig'
 
 const INVALID_LOGIN = 'Invalid username/email or password'
 // bcrypt hash (cost 12) of a random string; only used to equalize timing for unknown accounts
@@ -40,29 +41,31 @@ passport.use(new LocalStrategy(
   }
 ))
 
-passport.use(new GoogleStrategy({
-  clientID: process.env.GOOGLE_CLIENT_ID!,
-  clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-  callbackURL: process.env.GOOGLE_CALLBACK_URL ||
-    (process.env.NODE_ENV === 'production'
-      ? 'https://recipereaper.app/api/auth/google/callback'
-      : 'http://localhost:3001/api/auth/google/callback')
-}, async (accessToken: string, refreshToken: string, profile: Profile, done: (error: any, user?: any) => void) => {
-  try {
-    const email = profile.emails?.[0]?.value
-    if (!email) {
-      return done(new Error('No email found in Google profile'), null)
-    }
-    const fullName = [profile.name?.givenName, profile.name?.familyName].filter(Boolean).join(' ')
-    // The name is only used for a new account; googleSignIn never overwrites an existing one
-    const user = await authService.googleSignIn({ email, googleId: profile.id, displayName: profile.displayName || fullName })
+if (isGoogleEnabled()) {
+  passport.use(new GoogleStrategy({
+    clientID: process.env.GOOGLE_CLIENT_ID!,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    callbackURL: process.env.GOOGLE_CALLBACK_URL ||
+      (process.env.NODE_ENV === 'production'
+        ? 'https://recipereaper.app/api/auth/google/callback'
+        : 'http://localhost:3001/api/auth/google/callback')
+  }, async (accessToken: string, refreshToken: string, profile: Profile, done: (error: any, user?: any) => void) => {
+    try {
+      const email = profile.emails?.[0]?.value
+      if (!email) {
+        return done(new Error('No email found in Google profile'), null)
+      }
+      const fullName = [profile.name?.givenName, profile.name?.familyName].filter(Boolean).join(' ')
+      // The name is only used for a new account; googleSignIn never overwrites an existing one
+      const user = await authService.googleSignIn({ email, googleId: profile.id, displayName: profile.displayName || fullName })
 
-    // Convert to User object for session
-    done(null, mapUserRowToUser(user))
-  } catch (error) {
-    done(error, null)
-  }
-}))
+      // Convert to User object for session
+      done(null, mapUserRowToUser(user))
+    } catch (error) {
+      done(error, null)
+    }
+  }))
+}
 
 // Serialize user for session
 passport.serializeUser((user: any, done) => {

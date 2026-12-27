@@ -26,6 +26,9 @@ function LoginPage() {
         case 'login_failed':
           setError('Login failed after authentication. Please try again.')
           break
+        case 'google_disabled':
+          setError('Google sign-in is not set up on this server.')
+          break
         default:
           setError('Authentication error occurred. Please try again.')
       }

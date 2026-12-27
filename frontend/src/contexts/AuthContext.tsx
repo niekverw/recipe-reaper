@@ -12,6 +12,8 @@ interface AuthContextType {
   user: User | null
   household: Household | null
   isLoading: boolean
+  /** false only when the server has no Google sign-in configured */
+  googleEnabled?: boolean
   login: (data: LoginData) => Promise<void>
   register: (data: RegisterData) => Promise<void>
   logout: () => Promise<void>
@@ -43,6 +45,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null)
   const [household, setHousehold] = useState<Household | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [googleEnabled, setGoogleEnabled] = useState(true)
   const confirm = useConfirm()
   // true while `user` is a minimal user rebuilt from the persisted owner because the server was unreachable
   const offlineSession = useRef(false)
@@ -90,12 +93,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // 5xx / gateway HTML (e.g. Cloudflare 502 during a restart) says nothing about the session:
       // handle it like being offline instead of logging the user out.
       if (!response.ok) throw new NetworkError(`Auth status unavailable (${response.status})`)
-      let data: { authenticated?: boolean; user?: User }
+      let data: { authenticated?: boolean; user?: User; googleEnabled?: boolean }
       try {
         data = await response.json()
       } catch (e) {
         throw new NetworkError('Auth status response was not JSON', { cause: e })
       }
+
+      setGoogleEnabled(data.googleEnabled !== false)
 
       if (data.authenticated && data.user) {
         offlineSession.current = false
@@ -306,6 +311,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     user,
     household,
     isLoading,
+    googleEnabled,
     login,
     register,
     logout,
@@ -314,7 +320,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     joinHousehold,
     leaveHousehold,
     refreshUser
-  }), [user, household, isLoading, login, register, logout, deleteAccount, createHousehold, joinHousehold, leaveHousehold, refreshUser])
+  }), [user, household, isLoading, googleEnabled, login, register, logout, deleteAccount, createHousehold, joinHousehold, leaveHousehold, refreshUser])
 
   return (
     <AuthContext.Provider value={value}>

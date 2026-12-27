@@ -27,6 +27,7 @@ import { User } from './types/user'
 import passport from './config/passport'
 import { logger } from './utils/logger'
 import { getUploadsDir } from './services/imageService'
+import { sessionCookieSecurity } from './utils/sessionCookie'
 import { getCategorizer, SUPPORTED_LANGUAGES } from 'ingredient-categorizer'
 
 // Import connect-pg-simple and create session store
@@ -206,10 +207,9 @@ app.use(session({
   saveUninitialized: false,
   rolling: true,
   cookie: {
-    secure: process.env.NODE_ENV === 'production', // Secure cookies in production (assumes HTTPS)
+    ...sessionCookieSecurity(), // secure in production (assumes HTTPS) unless COOKIE_SECURE says otherwise
     httpOnly: true,
-    maxAge: sessionMaxAgeMs,
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax' // Allow cross-site cookies for OAuth in production
+    maxAge: sessionMaxAgeMs
   }
 }))
 

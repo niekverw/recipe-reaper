@@ -9,6 +9,7 @@ import { logger } from '../utils/logger'
 import { loginIdentifier } from '../utils/loginIdentifier'
 import { validateEmail } from '../utils/email'
 import { getFrontendUrl } from '../utils/frontendUrl'
+import { isGoogleEnabled } from '../utils/googleConfig'
 
 // Extend Express session to include OAuth state and PKCE
 declare module 'express-session' {
@@ -131,12 +132,17 @@ export const authController = {
   status(req: Request, res: Response) {
     res.json({
       authenticated: !!req.user,
-      user: req.user || null
+      user: req.user || null,
+      googleEnabled: isGoogleEnabled()
     })
   },
 
   // Initiate Google OAuth
   googleAuth(req: Request, res: Response, next: any) {
+    if (!isGoogleEnabled()) {
+      return res.redirect(`${getFrontendUrl()}/login?error=google_disabled`)
+    }
+
     // Generate cryptographically secure state parameter to prevent CSRF
     const state = crypto.randomBytes(32).toString('hex')
     req.session.oauthState = state
@@ -171,6 +177,10 @@ export const authController = {
   // Handle Google OAuth callback
   googleAuthCallback(req: Request, res: Response, next: any) {
     const frontendUrl = getFrontendUrl()
+
+    if (!isGoogleEnabled()) {
+      return res.redirect(`${frontendUrl}/login?error=google_disabled`)
+    }
 
     // Validate OAuth state parameter to prevent CSRF attacks
     const { state } = req.query

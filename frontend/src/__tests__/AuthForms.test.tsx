@@ -5,8 +5,8 @@ import { vi, beforeEach, describe, it, expect } from 'vitest'
 import LoginForm from '../components/auth/LoginForm'
 import RegisterForm from '../components/auth/RegisterForm'
 
-const { register, login } = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }))
-vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ register, login }) }))
+const { register, login, auth } = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn(), auth: { googleEnabled: true as boolean | undefined } }))
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ register, login, ...auth }) }))
 
 const { suggest, check } = vi.hoisted(() => ({ suggest: vi.fn(), check: vi.fn() }))
 vi.mock('../services/usersApi', () => ({ usersApi: { suggestUsername: suggest, checkUsername: check } }))
@@ -16,6 +16,7 @@ beforeEach(() => {
   check.mockReset().mockResolvedValue({ available: true })
   register.mockReset().mockResolvedValue(undefined)
   login.mockReset().mockResolvedValue(undefined)
+  auth.googleEnabled = true
 })
 
 describe('RegisterForm', () => {
@@ -121,5 +122,22 @@ describe('LoginForm', () => {
     await userEvent.type(screen.getByLabelText('Password'), 'secret1')
     await userEvent.click(screen.getByRole('button', { name: 'Sign In' }))
     expect(login).toHaveBeenCalledWith({ identifier: 'ghoul', password: 'secret1' })
+  })
+})
+
+describe('LoginForm Google button', () => {
+  const show = () => render(<MemoryRouter><LoginForm /></MemoryRouter>)
+
+  it.each([true, undefined])('is shown when googleEnabled is %s', value => {
+    auth.googleEnabled = value
+    show()
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument()
+  })
+
+  it('is hidden, with its divider, when the server has no Google sign-in', () => {
+    auth.googleEnabled = false
+    show()
+    expect(screen.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Or continue with')).not.toBeInTheDocument()
   })
 })

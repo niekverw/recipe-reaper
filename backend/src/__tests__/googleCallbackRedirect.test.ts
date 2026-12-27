@@ -5,6 +5,13 @@ import { getFrontendUrl } from '../utils/frontendUrl'
 jest.mock('passport', () => ({ __esModule: true, default: { authenticate: jest.fn() } }))
 
 describe('Google callback redirect', () => {
+  const env = { ...process.env }
+  afterEach(() => { process.env = { ...env } })
+  beforeEach(() => {
+    process.env.GOOGLE_CLIENT_ID = 'id'
+    process.env.GOOGLE_CLIENT_SECRET = 'secret'
+  })
+
   const run = () => {
     const req: any = {
       query: { state: 's1' },

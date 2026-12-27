@@ -1,0 +1,19 @@
+# Keep secrets, user photos and local builds out of the image
+**/.env*
+!frontend/.env.production
+.git
+**/node_modules
+**/dist
+**/dist-e2e
+**/venv
+**/.venv
+**/__pycache__
+backend/data
+.handoffs
+.claude
+**/coverage
+**/playwright-report
+**/test-results*
+**/*.log
+**/cookies.txt
+**/*.tsbuildinfo

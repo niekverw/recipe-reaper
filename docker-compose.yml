@@ -1,0 +1,55 @@
+# Self-hosting: cp .env.docker.example .env, fill it in, then `docker compose up -d`
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-recipeapp_user}
+      # Only applied when the volume is first created
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env, see .env.docker.example}
+      POSTGRES_DB: ${DB_NAME:-recipeapp}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h: over TCP, so the temporary server of the first start doesn't count as ready
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      args:
+        VITE_CONTACT_EMAIL: ${VITE_CONTACT_EMAIL:-}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-3001}:3001"
+    env_file:
+      - path: .env
+        required: false
+    # These win over .env
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-recipeapp}
+      DB_USER: ${DB_USER:-recipeapp_user}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env, see .env.docker.example}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env, see .env.docker.example}
+      SCRAPER_PYTHON: /opt/venv/bin/python
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${APP_PORT:-3001}}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-http://localhost:${APP_PORT:-3001}/api/auth/google/callback}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - app-data:/app/backend/data
+
+volumes:
+  db-data:
+  app-data:

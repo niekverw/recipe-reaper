@@ -25,6 +25,48 @@ I built this because the recipe apps I tried had too many features, took too man
 
 ## Running it
 
+### Docker
+
+You need Docker with Compose and a [Gemini API key](https://aistudio.google.com/apikey).
+
+```bash
+cp .env.docker.example .env       # set DB_PASSWORD, SESSION_SECRET and GEMINI_API_KEY
+docker compose up -d
+```
+
+The first start builds the image, which takes a few minutes. Then open http://localhost:3001. The database and photos are kept in Docker volumes.
+
+**Other devices or a domain:** set `FRONTEND_URL` to the exact address you type in the browser (`http://192.168.1.20:3001`, `https://recipes.example.com`); logging in fails from any other address. No HTTPS is included. Behind your own HTTPS proxy, set `COOKIE_SECURE=true`. The PWA install and share target need HTTPS. Run `docker compose up -d` after editing `.env`.
+
+**Google sign-in** is off unless both keys are set; then also set `GOOGLE_CALLBACK_URL` to `<your URL>/api/auth/google/callback`.
+
+The bookmarklet points to your own server. For the [Chrome extension](chrome-extension/), set `frontend` in `chrome-extension/popup.js` to your server's address before loading it.
+
+**Upgrade:**
+
+```bash
+git pull && docker compose up -d --build
+```
+
+**Backup:**
+
+```bash
+docker compose exec -T db sh -c 'pg_dump --clean --if-exists -U "$POSTGRES_USER" "$POSTGRES_DB"' > recipes.sql
+docker compose exec -T app tar -C /app/backend -cz data > photos.tar.gz
+```
+
+**Restore** (replaces the database; photos are copied back over the existing ones):
+
+```bash
+docker compose up -d
+docker compose stop app
+docker compose exec -T db sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" "$POSTGRES_DB"' < recipes.sql
+docker compose run --rm -T --entrypoint tar app -C /app/backend -xz < photos.tar.gz
+docker compose up -d
+```
+
+### Without Docker
+
 You need Node 20.19+, PostgreSQL, Python 3.12+ and a [Gemini API key](https://aistudio.google.com/apikey).
 
 ```bash
@@ -65,6 +107,7 @@ Everything lives in the root `.env`; see `.env.example` for the full list. The o
 |---|---|
 | `GEMINI_API_KEY` | Required |
 | `SESSION_SECRET` | Set this in production |
+| `COOKIE_SECURE` | `false` to log in over plain HTTP with `NODE_ENV=production` |
 | `DB_*` | Defaults match `setup-postgres.sh` |
 | `FRONTEND_URL` | Allowed CORS origin(s), comma-separated |
 | `ALLOW_PUBLIC_API` | `true` lets logged-out visitors browse public recipes |

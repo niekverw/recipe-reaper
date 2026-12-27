@@ -15,7 +15,7 @@ interface LoginFormProps {
 }
 
 function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
-  const { login } = useAuth()
+  const { login, googleEnabled } = useAuth()
   const [formData, setFormData] = useState<LoginData>({
     identifier: '',
     password: ''
@@ -118,34 +118,36 @@ function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
           </button>
         </form>
 
-        <div className="mt-4">
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-stone-300 dark:border-stone-700" />
+        {googleEnabled !== false && (
+          <div className="mt-4">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-stone-300 dark:border-stone-700" />
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="px-2 bg-surface text-stone-500 dark:text-stone-400">
+                  Or continue with
+                </span>
+              </div>
             </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-surface text-stone-500 dark:text-stone-400">
-                Or continue with
-              </span>
-            </div>
-          </div>
 
-          <button
-            onClick={async () => {
-              try {
-                await startGoogleSignIn()
-              } catch (error) {
-                console.error('Failed to generate PKCE pair:', error)
-                setError('Failed to initiate Google authentication. Please try again.')
-              }
-            }}
-            type="button"
-            className={buttonClass({ variant: 'secondary', size: 'lg', fullWidth: true, className: 'mt-4' })}
-          >
-            <GoogleIcon className="w-5 h-5" aria-hidden="true" />
-            Continue with Google
-          </button>
-        </div>
+            <button
+              onClick={async () => {
+                try {
+                  await startGoogleSignIn()
+                } catch (error) {
+                  console.error('Failed to generate PKCE pair:', error)
+                  setError('Failed to initiate Google authentication. Please try again.')
+                }
+              }}
+              type="button"
+              className={buttonClass({ variant: 'secondary', size: 'lg', fullWidth: true, className: 'mt-4' })}
+            >
+              <GoogleIcon className="w-5 h-5" aria-hidden="true" />
+              Continue with Google
+            </button>
+          </div>
+        )}
 
         {onSwitchToRegister && (
           <div className="mt-6 text-center">

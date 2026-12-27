@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { buttonClass } from '../components/ui/Button'
 import PrivacyLink from '../components/auth/PrivacyLink'
+import { BOOKMARKLET_HREF } from './RecipeFormPage/constants/bookmarklet'
 
 const steps = [
   'Download or copy the contents of the chrome-extension folder from GitHub.',
@@ -10,25 +11,23 @@ const steps = [
   'Pin the “Reap this recipe” extension and click it whenever you want to send the current page into Recipe Reaper.'
 ]
 
-const bookmarkletHref = "javascript:(function(){const target='https://recipereaper.app/add-recipe?url='+encodeURIComponent(window.location.href);window.open(target,'_blank');})();"
-
 function AboutPage() {
   const bookmarkletLinkRef = useRef<HTMLAnchorElement | null>(null)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle')
 
   useEffect(() => {
     if (bookmarkletLinkRef.current) {
-      bookmarkletLinkRef.current.setAttribute('href', bookmarkletHref)
+      bookmarkletLinkRef.current.setAttribute('href', BOOKMARKLET_HREF)
     }
   }, [])
 
   const handleCopyBookmarklet = async () => {
     try {
       if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(bookmarkletHref)
+        await navigator.clipboard.writeText(BOOKMARKLET_HREF)
       } else {
         const textarea = document.createElement('textarea')
-        textarea.value = bookmarkletHref
+        textarea.value = BOOKMARKLET_HREF
         textarea.style.position = 'fixed'
         textarea.style.top = '-9999px'
         document.body.appendChild(textarea)
@@ -100,7 +99,7 @@ function AboutPage() {
             className="whitespace-pre-wrap break-all font-mono text-[0.7rem]"
             onClick={highlightBookmarkletCode}
           >
-            <code id="bookmarklet-code">{bookmarkletHref}</code>
+            <code id="bookmarklet-code">{BOOKMARKLET_HREF}</code>
           </pre>
         </div>
         <p className="text-xs text-stone-500 dark:text-stone-400 mt-3">
