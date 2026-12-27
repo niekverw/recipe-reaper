@@ -1,7 +1,7 @@
 [Unit]
 Description=Recipe Reaper Cloudflare tunnel
 Wants=network-online.target
-After=network-online.target recipereaper.service
+After=network-online.target docker.service
 StartLimitIntervalSec=0
 
 [Service]

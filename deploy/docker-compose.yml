@@ -1,0 +1,28 @@
+# recipereaper.app on this machine: only the app runs in Docker. It uses the host's PostgreSQL (shared with
+# pianotuner2) and backend/data. For self-hosting, use the docker-compose.yml in the repo root instead.
+name: recipereaper
+services:
+  app:
+    image: recipereaper-app
+    build:
+      context: ..
+      args:
+        VITE_CONTACT_EMAIL: privacy@recipereaper.app
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    # PostgreSQL and the Cloudflare tunnel both use localhost
+    network_mode: host
+    env_file: ../.env
+    environment:
+      NODE_ENV: production
+      SCRAPER_PYTHON: /opt/venv/bin/python
+      COOKIE_SECURE: "true"
+      # Must match PostgreSQL's timezone: many timestamp columns have no time zone
+      TZ: America/New_York
+    volumes:
+      - ../backend/data:/app/backend/data
+    logging:
+      options:
+        max-size: 10m
+        max-file: "5"

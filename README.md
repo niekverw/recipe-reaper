@@ -27,14 +27,14 @@ I built this because the recipe apps I tried had too many features, took too man
 
 ### Docker
 
-You need Docker with Compose and a [Gemini API key](https://aistudio.google.com/apikey).
+You need Docker with Compose 2.24+ and a [Gemini API key](https://aistudio.google.com/apikey).
 
 ```bash
 cp .env.docker.example .env       # set DB_PASSWORD, SESSION_SECRET and GEMINI_API_KEY
 docker compose up -d
 ```
 
-The first start builds the image, which takes a few minutes. Then open http://localhost:3001. The database and photos are kept in Docker volumes.
+The first start builds the image, which takes a few minutes. Then open http://localhost:3001. The database and photos are kept in Docker volumes. They survive restarts, upgrades and `docker compose down`, but `docker compose down -v` deletes them.
 
 **Other devices or a domain:** set `FRONTEND_URL` to the exact address you type in the browser (`http://192.168.1.20:3001`, `https://recipes.example.com`); logging in fails from any other address. No HTTPS is included. Behind your own HTTPS proxy, set `COOKIE_SECURE=true`. The PWA install and share target need HTTPS. Run `docker compose up -d` after editing `.env`.
 
