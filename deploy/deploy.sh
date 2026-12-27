@@ -1,29 +1,25 @@
 #!/usr/bin/env bash
-# Build the committed code into a new image and replace the live container. If the build fails, the live app keeps running.
+# Build the working tree and restart the live app. If the build fails, the app is not restarted.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+# Same Node version as the service
+export PATH="/home/tafelplankje/.nvm/versions/node/v20.19.5/bin:$PATH"
+
 if [[ -n "$(git status --porcelain)" ]]; then
-  echo "Working tree is not clean; commit first." >&2
+  echo "Working tree is not clean; commit or stash first." >&2
   exit 1
 fi
 
-compose=(docker compose -f deploy/docker-compose.yml)
+npm run build
+sudo systemctl restart recipereaper
 
-# Keep the running version as recipereaper-app:previous for a rollback
-if docker image inspect recipereaper-app:latest >/dev/null 2>&1; then
-  docker tag recipereaper-app:latest recipereaper-app:previous
-fi
-
-"${compose[@]}" build
-if ! "${compose[@]}" up -d --wait --wait-timeout 90; then
-  echo "App did not become healthy; check: docker logs --tail 50 recipereaper-app-1" >&2
-  echo "Rollback: see deploy/README.md" >&2
-  exit 1
-fi
-
-curl -fsS --max-time 5 http://localhost:3001/health
-echo; echo "Live: $(git log -1 --format='%h %s')"
-
-# Remove images of older deploys
-docker image prune -f --filter label=com.docker.compose.project=recipereaper >/dev/null
+for _ in {1..60}; do
+  if curl -fsS --max-time 2 http://localhost:3001/health 2>/dev/null; then
+    echo; echo "Live: $(git log -1 --format='%h %s')"
+    exit 0
+  fi
+  sleep 1
+done
+echo "App did not become healthy; check: journalctl -u recipereaper -n 50" >&2
+exit 1
