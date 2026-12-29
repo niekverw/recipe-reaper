@@ -32,7 +32,8 @@ export default defineConfig({
       registerType: 'autoUpdate', // new SW skips waiting + claims clients; page reloads itself (see PWAUpdateToast)
       devOptions: { enabled: false },
       injectRegister: null,
-      includeAssets: ['favicon-16x16.png', 'favicon-32x32.png', 'icon-192.png', 'icon-512.png', 'icon.svg'],
+      // Icons are precached by workbox.globPatterns below; listing them here too would duplicate the entries
+      includeManifestIcons: false,
       manifest: {
         name: 'Recipe Reaper',
         short_name: 'Recipe Reaper',
@@ -58,13 +59,13 @@ export default defineConfig({
             purpose: 'any'
           },
           {
-            src: 'icon-192.png',
+            src: 'icon-maskable-192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'maskable'
           },
           {
-            src: 'icon-512.png',
+            src: 'icon-maskable-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable'
@@ -87,19 +88,23 @@ export default defineConfig({
         ],
         share_target: {
           action: '/share-target',
-          method: 'POST',
-          enctype: 'application/x-www-form-urlencoded',
+          method: 'GET', // served by the precached app shell, so sharing also works offline
           params: {
+            title: 'title',
             url: 'url',
             text: 'text'
           }
         }
       },
       workbox: {
+        // One self-contained sw.js: a separate library file that fails to load leaves a worker that caches nothing
+        inlineWorkboxRuntime: true,
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp}'],
+        // The backend must serve every precached file (backend/src/utils/servedPaths.ts), or the install fails
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,woff2}'],
+        globIgnores: ['icon-black.svg', 'icon-white.svg'], // not used by the app
         // Only recipe images are cached at runtime. /api is never cached (offline data lives in IndexedDB).
         // Upload filenames are UUIDs, so a URL's content never changes -> CacheFirst is safe.
         runtimeCaching: [
@@ -108,7 +113,8 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'recipe-images',
-              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              // about 80 saved recipes (50 household + 30 opened) with up to 4 images each, plus room
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] }
             }
           }

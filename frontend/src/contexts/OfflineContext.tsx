@@ -11,6 +11,8 @@ interface OfflineContextType {
   lastSavedAt: number | null
 }
 
+export const OFFLINE_SOCIAL = "You're offline. Friends and the feed need a connection."
+
 const OfflineContext = createContext<OfflineContextType | undefined>(undefined)
 
 interface OfflineProviderProps {

@@ -5,6 +5,7 @@
  *   owner                          -> OwnerRecord        (who the stored data belongs to)
  *   sl:{userId}:{householdId|none} -> ShoppingListRecord (snapshot + outbox)
  *   recent:{userId}                -> RecentRecord       (owned by recent.ts)
+ *   library:{userId}               -> LibraryRecord      (owned by library.ts)
  */
 import { createStore, get, set, del, clear, keys, type UseStore } from 'idb-keyval'
 import type { ShoppingListItem } from '../services/api'
@@ -46,10 +47,18 @@ export interface RecentRecord<R = unknown> {
   recipes: Record<string, { recipe: R; savedAt: number }>
 }
 
+export interface LibraryRecord<R = unknown> {
+  /** Household the recipes were fetched in (null = none); a mismatch with the owner means the set is stale. */
+  householdId: string | null
+  syncedAt: number
+  recipes: R[]
+}
+
 export const OWNER_KEY = 'owner'
 export const shoppingListKey = (userId: string, householdId: string | null | undefined) =>
   `sl:${userId}:${householdId || 'none'}`
 export const recentKey = (userId: string) => `recent:${userId}`
+export const libraryKey = (userId: string) => `library:${userId}`
 
 const IMAGE_CACHE = 'recipe-images'
 /** localStorage keys that hold user data and must not survive a user switch / logout (pwa-api-calls: request URLs). */

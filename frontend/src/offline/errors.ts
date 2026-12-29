@@ -1,6 +1,6 @@
 /** Thrown by apiService when fetch itself fails (offline, DNS, connection refused). */
 export class NetworkError extends Error {
-  constructor(message = 'Network request failed', options?: { cause?: unknown }) {
+  constructor(message = "Can't reach the server. Check your connection.", options?: { cause?: unknown }) {
     super(message)
     this.name = 'NetworkError'
     if (options?.cause !== undefined) (this as { cause?: unknown }).cause = options.cause

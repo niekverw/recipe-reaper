@@ -8,9 +8,10 @@ interface BottomActionBarProps {
   onCancel: () => void
   hasChanges?: boolean
   onShowChanges?: () => void
+  offline?: boolean
 }
 
-const BottomActionBar = ({ loading, isEdit, isFormValid, onCancel, hasChanges, onShowChanges }: BottomActionBarProps) => (
+const BottomActionBar = ({ loading, isEdit, isFormValid, onCancel, hasChanges, onShowChanges, offline }: BottomActionBarProps) => (
   <div className="fixed bottom-0 left-0 right-0 bg-surface border-t border-stone-200 dark:border-stone-800 z-40 safe-area-inset-bottom">
     <div className="flex items-center gap-2 px-4 py-2.5 max-w-3xl mx-auto">
       {hasChanges && (
@@ -28,7 +29,7 @@ const BottomActionBar = ({ loading, isEdit, isFormValid, onCancel, hasChanges, o
         size="lg"
         icon={CheckIcon}
         loading={loading}
-        disabled={!isFormValid}
+        disabled={!isFormValid || offline}
         className="flex-[2]"
       >
         {loading ? (isEdit ? 'Updating...' : 'Creating...') : (isEdit ? 'Update' : 'Save')}

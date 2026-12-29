@@ -40,6 +40,7 @@ let seqCounter = 0
 let generation = 0 // bumped on reset so late async work doesn't resurrect wiped data
 let persistChain: Promise<void> = Promise.resolve()
 let drainPromise: Promise<void> | null = null
+let drainAgain = false // drain() was called while a run was still going
 let inFlightOpId: string | null = null
 let backoffIndex = 0
 let retryTimer: ReturnType<typeof setTimeout> | null = null
@@ -67,8 +68,13 @@ export const getUnsyncedCount = () => state.ops.length + state.failed.length
 export function setIdleHandler(fn: (() => Promise<void> | void) | null) { idleHandler = fn }
 
 const PERSIST_LOCK = 'rr-shopping-outbox-persist'
-/** Op ids we last saw on disk; lets a merge tell "removed by another tab" from "added by another tab". */
-let lastSeenIds = new Set<string>()
+type OpList = 'ops' | 'failed'
+type OpLists = { ops?: OutboxOp[]; failed?: OutboxOp[] }
+const listOf = ({ ops = [], failed = [] }: OpLists) => new Map<string, OpList>([
+  ...ops.map(o => [o.opId, 'ops'] as const), ...failed.map(o => [o.opId, 'failed'] as const),
+])
+/** Which list each op was in when we last saw it on disk; tells another tab's changes from our unwritten ones. */
+let lastSeen = new Map<string, OpList>()
 let channel: BroadcastChannel | null = null
 
 function withPersistLock<T>(fn: () => Promise<T>): Promise<T> {
@@ -79,20 +85,30 @@ function withPersistLock<T>(fn: () => Promise<T>): Promise<T> {
 
 const byAge = (a: OutboxOp, b: OutboxOp) => a.createdAt - b.createdAt || a.seq - b.seq
 
-function mergeOps(mem: OutboxOp[], disk: OutboxOp[]): OutboxOp[] {
-  const diskIds = new Set(disk.map(o => o.opId))
-  const memIds = new Set(mem.map(o => o.opId))
-  const keptMem = mem.filter(o => diskIds.has(o.opId) || !lastSeenIds.has(o.opId)) // gone from disk => finished elsewhere
-  const added = disk.filter(o => !o.held && !memIds.has(o.opId) && !lastSeenIds.has(o.opId)) // new from another tab (held ops stay private to their tab until released)
-  if (!added.length && keptMem.length === mem.length) return mem
-  return [...keptMem, ...added].sort(byAge)
+/** Three-way merge of memory, disk and lastSeen. An op ends up in at most one of the two lists. */
+function mergeList(list: OpList, mem: Required<OpLists>, disk: OpLists): OutboxOp[] {
+  const memAt = listOf(mem)
+  const diskAt = listOf(disk)
+  const kept = mem[list].filter(o => {
+    const there = diskAt.get(o.opId)
+    if (!there) return !lastSeen.has(o.opId) // gone from disk => finished elsewhere
+    return there === list || lastSeen.get(o.opId) !== list // else moved to the other list by another tab
+  })
+  const added = (disk[list] ?? []).filter(o => {
+    const here = memAt.get(o.opId)
+    // new from another tab (held ops stay private to their tab until released), or moved by it
+    if (!here) return !o.held && !lastSeen.has(o.opId)
+    return here !== list && lastSeen.get(o.opId) === here
+  })
+  if (!added.length && kept.length === mem[list].length) return mem[list]
+  return [...kept, ...added].sort(byAge)
 }
 
 /** Merge what is on disk (other tabs) into memory. Must run under the persist lock. */
 function mergeFromDisk(rec: ShoppingListRecord | undefined) {
   if (!rec) return
-  const ops = mergeOps(state.ops, rec.ops ?? [])
-  const failed = mergeOps(state.failed, rec.failed ?? [])
+  const ops = mergeList('ops', state, rec)
+  const failed = mergeList('failed', state, rec)
   const patch: Partial<OutboxState> = {}
   if (ops !== state.ops) patch.ops = ops
   if (failed !== state.failed) patch.failed = failed
@@ -113,7 +129,8 @@ function persist(): Promise<void> {
       items: state.items, savedAt: state.savedAt, ops: state.ops, failed: state.failed,
     }
     await dbSet(key, record)
-    lastSeenIds = new Set([...state.ops, ...state.failed].map(o => o.opId))
+    // What was written, not the current state: an op finished during the write is still on disk
+    lastSeen = listOf(record)
     channel?.postMessage({ key })
   })).catch(e => console.warn('outbox persist failed', e))
   return persistChain
@@ -126,9 +143,13 @@ function reloadFromDisk() {
   const gen = generation
   persistChain = persistChain.then(() => withPersistLock(async () => {
     if (gen !== generation) return
-    mergeFromDisk(await dbGet<ShoppingListRecord>(key))
+    const rec = await dbGet<ShoppingListRecord>(key)
+    mergeFromDisk(rec)
     if (gen !== generation) return
-    lastSeenIds = new Set([...state.ops, ...state.failed].map(o => o.opId))
+    // Only what is on disk (ops not written yet must survive the next merge); another tab's held ops stay unseen
+    const mine = new Set([...state.ops, ...state.failed].map(o => o.opId))
+    const visible = (o: OutboxOp) => !o.held || mine.has(o.opId)
+    lastSeen = listOf({ ops: rec?.ops?.filter(visible), failed: rec?.failed?.filter(visible) })
     void drain()
   })).catch(() => {})
 }
@@ -153,7 +174,7 @@ function resetMemory() {
   inFlightOpId = null
   completedOps = new Set()
   seqCounter = 0
-  lastSeenIds = new Set()
+  lastSeen = new Map()
   state = initialState()
   listeners.forEach(l => l())
 }
@@ -171,10 +192,16 @@ function attachListeners() {
   })
 }
 
-/** Load the persisted record for this scope and start draining. */
-export async function activate(userId: string, householdId: string | null | undefined): Promise<void> {
+let activation: Promise<void> = Promise.resolve()
+
+/** Load the persisted record for this scope and start draining. Resolves once ops can be enqueued. */
+export function activate(userId: string, householdId: string | null | undefined): Promise<void> {
   const key = shoppingListKey(userId, householdId)
-  if (state.scopeKey === key) return
+  if (state.scopeKey !== key) activation = load(key)
+  return activation
+}
+
+async function load(key: string): Promise<void> {
   attachListeners()
   openChannel()
   resetMemory()
@@ -182,7 +209,7 @@ export async function activate(userId: string, householdId: string | null | unde
   setState({ scopeKey: key, ready: false })
   const rec = await dbGet<ShoppingListRecord>(key)
   if (gen !== generation) return
-  lastSeenIds = new Set([...(rec?.ops ?? []), ...(rec?.failed ?? [])].map(o => o.opId))
+  lastSeen = listOf(rec ?? {})
   const ops = (rec?.ops ?? []).map(o => ({ ...o, held: undefined })) // leftover holds (closed mid-Undo) are released
   seqCounter = Math.max(0, ...ops.map(o => o.seq), ...(rec?.failed ?? []).map(o => o.seq))
   setState({
@@ -288,7 +315,7 @@ export function setSnapshot(items: ShoppingListItem[]) {
   void persist()
 }
 
-async function send(op: OutboxOp): Promise<Record<string, string> | undefined> {
+async function send(op: OutboxOp): Promise<{ idMap?: Record<string, string>; items?: ShoppingListItem[] } | undefined> {
   const opts = { idempotencyKey: op.opId }
   const p = op.payload as Record<string, unknown>
   switch (op.type) {
@@ -300,7 +327,7 @@ async function send(op: OutboxOp): Promise<Record<string, string> | undefined> {
         scale: p.scale as number | undefined,
         clientId: (p.clientId as string | undefined) ?? op.itemId,
       }, opts)
-      return res?.idMap
+      return res
     }
     case 'toggle':
       await apiService.updateShoppingListItem(op.itemId, { isCompleted: !!p.isCompleted }, opts)
@@ -325,6 +352,14 @@ function remapIds(idMap: Record<string, string> | undefined) {
     failed: state.failed.map(fix),
     items: state.items ? state.items.map(i => (map.has(i.id) ? { ...i, id: map.get(i.id)! } : i)) : state.items,
   })
+}
+
+/** Keep just-added rows on screen until the list is fetched again (it may be a long queue). */
+function upsertItems(rows: ShoppingListItem[] | undefined) {
+  if (!rows?.length || !state.items) return
+  const byId = new Map(rows.map(r => [r.id, r]))
+  const known = new Set(state.items.map(i => i.id))
+  setState({ items: [...rows.filter(r => !known.has(r.id)), ...state.items.map(i => byId.get(i.id) ?? i)] })
 }
 
 function scheduleBackoff() {
@@ -361,9 +396,9 @@ async function runDrain(): Promise<void> {
       if (!op) break
       if (op.held) { blocked = true; break }
       inFlightOpId = op.opId
-      let idMap: Record<string, string> | undefined
+      let added: Awaited<ReturnType<typeof send>>
       try {
-        idMap = await send(op)
+        added = await send(op)
       } catch (err) {
         inFlightOpId = null
         if (gen !== generation) return
@@ -401,7 +436,8 @@ async function runDrain(): Promise<void> {
       drainEpoch++
       backoffIndex = 0
       removeOp(op.opId)
-      remapIds(idMap)
+      remapIds(added?.idMap)
+      upsertItems(added?.items)
       void persist()
     }
   } finally {
@@ -413,10 +449,21 @@ async function runDrain(): Promise<void> {
   }
 }
 
+/** The next op could be sent right now (not held, paused, waiting for a retry or offline). */
+function sendable(): boolean {
+  const next = state.ops[0]
+  return !!next && !next.held && state.ready && !state.paused && !retryTimer &&
+    (typeof navigator === 'undefined' || navigator.onLine !== false)
+}
+
 /** Send queued ops now. Safe to call from anywhere; concurrent calls share one run. */
 export function drain(): Promise<void> {
-  if (drainPromise) return drainPromise
+  if (drainPromise) {
+    drainAgain = true
+    return drainPromise
+  }
   if (state.ops.length === 0) return Promise.resolve()
+  drainAgain = false
   const run = async () => {
     const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined
     if (locks?.request) {
@@ -427,7 +474,11 @@ export function drain(): Promise<void> {
       await runDrain()
     }
   }
-  drainPromise = run().catch(e => console.warn('drain failed', e)).finally(() => { drainPromise = null })
+  drainPromise = run().catch(e => console.warn('drain failed', e)).then(() => {
+    drainPromise = null
+    // e.g. enqueued during the idle refresh, after the send loop had already ended
+    if (drainAgain && sendable()) return drain()
+  })
   return drainPromise
 }
 

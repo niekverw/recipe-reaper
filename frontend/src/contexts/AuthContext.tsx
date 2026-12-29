@@ -3,6 +3,10 @@ import { User, Household, LoginData, RegisterData, CreateHouseholdData, JoinHous
 import { ensureOwner, expireSession, getOwner, wipeAll } from '../offline/db'
 import { NetworkError, isNetworkError } from '../offline/errors'
 import * as outbox from '../offline/outbox'
+import { library, useLibrarySync } from '../offline/library'
+import { isStandalone, requestPersistentStorage } from '../offline/persist'
+import { GET_TIMEOUT_MS, withTimeout } from '../offline/timeout'
+import type { OwnerRecord } from '../offline/db'
 import { activate as activateShoppingList } from '../offline/shoppingListStore'
 import { queryClient } from '../query/client'
 import { usersApi } from '../services/usersApi'
@@ -41,6 +45,37 @@ interface AuthProviderProps {
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
 
+/** Start from the saved session when /auth/status takes longer than this. */
+export const SLOW_AUTH_MS = 3_000
+/** How often to ask again while running on the saved session. */
+export const AUTH_RETRY_MS = 30_000
+
+/** The minimal user an offline (or slow) start runs with. */
+const userFromOwner = (owner: OwnerRecord): User => ({
+  id: owner.userId,
+  email: owner.email ?? null,
+  displayName: owner.displayName ?? '',
+  username: owner.username ?? '',
+  householdId: owner.householdId ?? undefined,
+  createdAt: '',
+  updatedAt: '',
+})
+
+/** GET with a hard timeout that also covers the body. */
+function getJson<T>(path: string): Promise<T> {
+  return withTimeout(GET_TIMEOUT_MS, null, async signal => {
+    const response = await fetch(`${API_BASE_URL}${path}`, { credentials: 'include', signal })
+    // 5xx / gateway HTML (e.g. Cloudflare 502 during a restart) says nothing about the session:
+    // handle it like being offline instead of logging the user out.
+    if (!response.ok) throw new NetworkError(`${path} unavailable (${response.status})`)
+    try {
+      return await response.json() as T
+    } catch (e) {
+      throw new NetworkError(`${path} response was not JSON`, { cause: e })
+    }
+  })
+}
+
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null)
   const [household, setHousehold] = useState<Household | null>(null)
@@ -49,6 +84,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const confirm = useConfirm()
   // true while `user` is a minimal user rebuilt from the persisted owner because the server was unreachable
   const offlineSession = useRef(false)
+  // Bumped by every status check, login and logout: an answer to an older request is ignored
+  const authSeq = useRef(0)
+  const checking = useRef(0)
 
   // Make sure persisted offline data belongs to this user; handle user switch / household change.
   const syncOwner = useCallback(async (u: User) => {
@@ -57,6 +95,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     })
     if (result.wiped) queryClient.clear()
     if (result.householdChanged) {
+      await library.clear(u.id)
       // Friends, friend code, feed and lists belong to the old household: drop and reload what is on screen
       void queryClient.resetQueries()
       const prev = result.previousHouseholdId ?? null
@@ -72,39 +111,41 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [confirm])
 
   const loadHousehold = useCallback(async () => {
+    const seq = authSeq.current
     try {
-      const response = await fetch(`${API_BASE_URL}/households/current`, {
-        credentials: 'include'
-      })
-      if (response.ok) {
-        const data = await response.json()
-        setHousehold(data.household)
-      }
+      const data = await getJson<{ household: Household | null }>('/households/current')
+      if (seq === authSeq.current) setHousehold(data.household)
     } catch (error) {
       console.error('Failed to load household:', error)
     }
   }, [])
 
   const checkAuthStatus = useCallback(async () => {
+    const seq = ++authSeq.current
+    const stale = () => seq !== authSeq.current
+    let answered = false
+    let settled = false
+    // A server that accepts the connection but doesn't answer: don't keep a signed-in user waiting
+    const slow = setTimeout(async () => {
+      const owner = await getOwner()
+      // Once answered, the rest (e.g. the household-change dialog) is allowed to take its time
+      if (stale() || settled || answered || !owner || owner.sessionExpired) return
+      offlineSession.current = true
+      setUser(prev => prev ?? userFromOwner(owner))
+      setIsLoading(false)
+    }, SLOW_AUTH_MS)
+    checking.current++
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/status`, {
-        credentials: 'include'
-      })
-      // 5xx / gateway HTML (e.g. Cloudflare 502 during a restart) says nothing about the session:
-      // handle it like being offline instead of logging the user out.
-      if (!response.ok) throw new NetworkError(`Auth status unavailable (${response.status})`)
-      let data: { authenticated?: boolean; user?: User; googleEnabled?: boolean }
-      try {
-        data = await response.json()
-      } catch (e) {
-        throw new NetworkError('Auth status response was not JSON', { cause: e })
-      }
+      const data = await getJson<{ authenticated?: boolean; user?: User; googleEnabled?: boolean }>('/auth/status')
+      answered = true
+      if (stale()) return
 
       setGoogleEnabled(data.googleEnabled !== false)
 
       if (data.authenticated && data.user) {
         offlineSession.current = false
         await syncOwner(data.user)
+        if (stale()) return
         setUser(data.user)
         outbox.resume()
         await loadHousehold()
@@ -113,6 +154,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (offlineSession.current) {
           offlineSession.current = false
           setUser(null)
+          setHousehold(null)
         }
         await expireSession()
         if (!(await getOwner())) queryClient.clear()
@@ -122,27 +164,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
         // Server unreachable (offline): keep the persisted user so cached data stays usable.
         // authenticated:false / 401 responses are NOT network errors and do not reach this branch.
         const owner = await getOwner()
-        if (owner && !owner.sessionExpired) {
+        if (!stale() && owner && !owner.sessionExpired) {
           offlineSession.current = true
-          setUser({
-            id: owner.userId,
-            email: owner.email ?? null,
-            displayName: owner.displayName ?? '',
-            username: owner.username ?? '',
-            householdId: owner.householdId ?? undefined,
-            createdAt: '',
-            updatedAt: '',
-          })
+          setUser(prev => prev ?? userFromOwner(owner))
         }
       } else {
         console.error('Failed to check auth status:', error)
       }
     } finally {
-      setIsLoading(false)
+      settled = true
+      clearTimeout(slow)
+      checking.current--
+      if (!stale()) setIsLoading(false)
     }
   }, [loadHousehold, syncOwner])
 
   const login = useCallback(async (loginData: LoginData) => {
+    authSeq.current++
     const response = await fetch(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
       headers: {
@@ -158,14 +196,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error(data.error?.message || 'Login failed')
     }
 
+    authSeq.current++
     offlineSession.current = false
     await syncOwner(data.user)
     setUser(data.user)
+    setIsLoading(false)
     outbox.resume()
     await loadHousehold()
   }, [loadHousehold, syncOwner])
 
   const register = useCallback(async (registerData: RegisterData) => {
+    authSeq.current++
     const response = await fetch(`${API_BASE_URL}/auth/register`, {
       method: 'POST',
       headers: {
@@ -181,15 +222,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error(data.error?.message || 'Registration failed')
     }
 
+    authSeq.current++
     offlineSession.current = false
     await syncOwner(data.user)
     setUser(data.user)
+    setIsLoading(false)
     setHousehold(null) // New users don't have households
   }, [syncOwner])
 
   // Forget the user and everything cached for them on this device (shared by logout and account deletion)
   const endLocalSession = useCallback(async () => {
+    authSeq.current++
     offlineSession.current = false
+    setIsLoading(false)
     setUser(null)
     setHousehold(null)
     await wipeAll()
@@ -210,6 +255,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (!ok) return
     }
 
+    authSeq.current++
     const response = await fetch(`${API_BASE_URL}/auth/logout`, {
       method: 'POST',
       credentials: 'include'
@@ -236,11 +282,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
     checkAuthStatus()
   }, [checkAuthStatus])
 
-  // Re-validate the session once connectivity returns after an offline start
+  // Re-validate an offline session. A slow server fires no `online` event, so also retry when the
+  // app is looked at again and on a timer.
   useEffect(() => {
+    const retry = () => {
+      if (offlineSession.current && !checking.current && document.visibilityState === 'visible') void checkAuthStatus()
+    }
+    // Back online: ask even if an older request is still hanging on the dead connection
     const onOnline = () => { if (offlineSession.current) void checkAuthStatus() }
     window.addEventListener('online', onOnline)
-    return () => window.removeEventListener('online', onOnline)
+    document.addEventListener('visibilitychange', retry)
+    const timer = setInterval(retry, AUTH_RETRY_MS)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      document.removeEventListener('visibilitychange', retry)
+      clearInterval(timer)
+    }
   }, [checkAuthStatus])
 
   // Load the persisted shopping list / outbox for the current user+household and start syncing
@@ -249,7 +306,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     if (!userId) return
     void activateShoppingList(userId, userHouseholdId)
+    if (isStandalone()) requestPersistentStorage()
   }, [userId, userHouseholdId])
+
+  useLibrarySync(userId, userHouseholdId)
 
   const createHousehold = useCallback(async (householdData: CreateHouseholdData) => {
     const response = await fetch(`${API_BASE_URL}/households`, {

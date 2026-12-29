@@ -7,13 +7,14 @@ interface ActionButtonsProps {
   onCancel: () => void
   hasChanges?: boolean
   onShowChanges?: () => void
+  offline?: boolean
 }
 
-const ActionButtons = ({ loading, isEdit, onCancel, hasChanges, onShowChanges }: ActionButtonsProps) => (
+const ActionButtons = ({ loading, isEdit, onCancel, hasChanges, onShowChanges, offline }: ActionButtonsProps) => (
   <div
     className="flex justify-center gap-3 pt-4 pb-24"
   >
-    <Button type="submit" variant="primary" icon={CheckIcon} loading={loading} className="px-6">
+    <Button type="submit" variant="primary" icon={CheckIcon} loading={loading} disabled={offline} className="px-6">
       {loading ? (isEdit ? 'Updating...' : 'Creating...') : (isEdit ? 'Update Recipe' : 'Save Recipe')}
     </Button>
     {hasChanges && (

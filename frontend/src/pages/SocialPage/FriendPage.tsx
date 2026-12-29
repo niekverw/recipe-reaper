@@ -5,6 +5,7 @@ import { ArrowLeftIcon, UserMinusIcon } from '@heroicons/react/24/outline'
 import { Button } from '../../components/ui/Button'
 import { OneItemMenu } from '../../components/ui/OneItemMenu'
 import AlertBanner from '../../components/AlertBanner'
+import { OFFLINE_SOCIAL, useOptionalOffline } from '../../contexts/OfflineContext'
 import { RecipeGrid } from '../../components/recipes/RecipeGrid'
 import { LoadMoreSentinel } from '../../components/recipes/LoadMoreSentinel'
 import { useAuth } from '../../contexts/AuthContext'
@@ -25,6 +26,7 @@ function FriendPage() {
   const navigate = useNavigate()
   const removeFriend = useRemoveFriend()
   const save = useSaveRecipe()
+  const isOnline = useOptionalOffline()?.isOnline ?? true
 
   const query = useInfiniteQuery({
     queryKey: queryKeys.friendRecipes(householdId),
@@ -52,6 +54,15 @@ function FriendPage() {
       Friends
     </Link>
   )
+
+  if (!isOnline && !query.data) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-6">
+        {backLink}
+        <div className="mt-4"><AlertBanner variant="info" description={OFFLINE_SOCIAL} /></div>
+      </div>
+    )
+  }
 
   if (query.isError) {
     const notFriend = isApiError(query.error) && query.error.status === 404

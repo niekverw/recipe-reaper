@@ -56,6 +56,28 @@ describe('Shopping list idempotency & routes', () => {
     expect(res.body.idMap).toEqual({ [clientId]: first.body.items[0].id })
   })
 
+  it('adds up only equal units, one line per request', async () => {
+    for (const line of [
+      '200 g butter', '1 tbsp butter', '1 kg sugar', '50 g sugar',
+      '100g butter', '2 tablespoons butter', 'flour', '200 g flour',
+      '1-2 onions', '1 onions',
+    ]) {
+      await a.agent.post('/api/shopping-list').send({ ingredients: [line], clientId: randomUUID() }).expect(201)
+    }
+    const list = await a.agent.get('/api/shopping-list').expect(200)
+    expect(list.body.map((i: any) => i.ingredient).sort()).toEqual([
+      '1 kg sugar', '1 onions', '1-2 onions', '200 g flour', '3 tablespoon butter', '300 gram butter', '50 g sugar', 'flour',
+    ])
+  })
+
+  it('maps the clientId of a skipped duplicate to the existing row', async () => {
+    const first = await a.agent.post('/api/shopping-list').send({ ingredients: ['salt'] }).expect(201)
+    const clientId = randomUUID()
+    const res = await a.agent.post('/api/shopping-list').send({ ingredients: ['salt'], clientId }).expect(201)
+    expect(res.body.skipped).toBe(1)
+    expect(res.body.idMap).toEqual({ [clientId]: first.body.items[0].id })
+  })
+
   it('idMap is stored with the idempotent response and identity-maps a new row', async () => {
     const clientId = randomUUID()
     const key = randomUUID()

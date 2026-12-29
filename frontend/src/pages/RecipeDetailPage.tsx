@@ -23,6 +23,8 @@ import { apiService, Recipe, IngredientCategory } from '../services/api'
 import { useSaveRecipe } from '../hooks/useSaveRecipe'
 import { isNetworkError, isApiError } from '../offline/errors'
 import { recent } from '../offline/recent'
+import { getSavedRecipe, library } from '../offline/library'
+import { addRecipeItems } from '../offline/shoppingListStore'
 import { useOptionalOffline } from '../contexts/OfflineContext'
 import { useAuth } from '../contexts/AuthContext'
 import { IngredientHelper } from '../utils/ingredientHelper'
@@ -58,6 +60,9 @@ interface ShoppingListButtonState {
   isLoading: boolean
   justAdded: boolean
 }
+
+/** Show the saved copy when the server has not answered after this long. */
+export const SLOW_RECIPE_MS = 3_000
 
 /** Tapping a tag searches the tab the recipe belongs to: yours, your friends' or the public one. */
 function tagSearch(recipe: Recipe, tag: string) {
@@ -274,6 +279,8 @@ function RecipeDetailPage() {
   const [recipe, setRecipe] = useState<Recipe | null>(null)
   // Set when the recipe came from the on-device copy instead of the server
   const [cachedAt, setCachedAt] = useState<number | null>(null)
+  // The saved copy is on screen while the server's answer is still on its way
+  const [waiting, setWaiting] = useState(false)
   const offline = cachedAt !== null || !isOnline
   const offlineTitle = offline ? 'Unavailable offline' : undefined
   const [loading, setLoading] = useState(true)
@@ -357,6 +364,21 @@ function RecipeDetailPage() {
   }
 
   useEffect(() => {
+    // Set when another recipe is opened: a late answer for this one is ignored
+    let stale = false
+    let slow: ReturnType<typeof setTimeout> | undefined
+    let answered = false
+
+    // `early`: the request is still running, so the server's answer wins if it beats the database
+    const showSaved = async (early = false) => {
+      const saved = id && userId ? await getSavedRecipe(userId, id) : undefined
+      if (stale || !saved || (early && answered)) return false
+      setRecipe(saved.recipe)
+      setCachedAt(saved.savedAt)
+      setLoading(false)
+      return true
+    }
+
     const loadRecipe = async () => {
       if (!id) {
         setError('No recipe ID provided')
@@ -369,33 +391,50 @@ function RecipeDetailPage() {
         setError(null)
         setFriendShared(false)
         setCachedAt(null)
+        setWaiting(false)
+        slow = setTimeout(async () => {
+          if (await showSaved(true) && !answered) setWaiting(true)
+        }, SLOW_RECIPE_MS)
         const fetchedRecipe = await apiService.getRecipe(id, shareTokenRef.current, friendCodeRef.current)
+        answered = true
+        if (stale) return
         setRecipe(fetchedRecipe)
+        setCachedAt(null)
         if (userId) void recent.touch(userId, fetchedRecipe)
       } catch (err) {
+        answered = true
+        if (stale) return
+        const unreachable = isNetworkError(err) || (isApiError(err) && err.status >= 500)
+        if (unreachable && await showSaved()) return
+        if (stale) return
         if (isNetworkError(err) && userId) {
-          const saved = await recent.get(userId, id)
-          if (saved) {
-            setRecipe(saved.recipe)
-            setCachedAt(saved.savedAt)
-            return
-          }
           setError("You're offline and this recipe hasn't been saved on this device.")
         } else {
           if (isApiError(err) && (err.status === 403 || err.status === 404)) {
             setFriendShared(err.code === 'FRIEND_SHARED')
-            if (userId) void recent.remove(userId, id)
+            if (userId) {
+              void recent.remove(userId, id)
+              void library.remove(userId, id)
+            }
           }
           setError(err instanceof Error ? err.message : 'Failed to load recipe')
         }
         console.error('Failed to load recipe:', err)
       } finally {
-        setLoading(false)
+        clearTimeout(slow)
+        if (!stale) {
+          setWaiting(false)
+          setLoading(false)
+        }
       }
     }
 
     loadRecipe()
     loadAvailableTags()
+    return () => {
+      stale = true
+      clearTimeout(slow)
+    }
   }, [id, userId, reloadKey])
 
   // Keep the address bar shareable: for a Private recipe that the viewer can edit,
@@ -700,21 +739,14 @@ function RecipeDetailPage() {
 
       if (ingredientsToAdd.length === 0) return
 
-      await apiService.addToShoppingList({
-        ingredients: ingredientsToAdd,
-        recipeId: recipe.id,
-        recipeName: recipe.name,
-        scale: scale
-      })
+      await addRecipeItems(user.id, user.householdId, recipe, ingredientsToAdd, scale)
 
       // Clear selected ingredients after adding
       setCheckedIngredients(new Set())
 
       // Show success state
       shoppingListButton.setSuccess()
-
-      // Could show a success toast notification here
-      console.log(`Added ${ingredientsToAdd.length} ingredients to shopping list`)
+      if (offline) toast({ variant: 'info', message: "Saved. It will sync when you're online." })
 
     } catch (err) {
       shoppingListButton.setError()
@@ -817,7 +849,7 @@ function RecipeDetailPage() {
       {cachedAt !== null && (
         <div role="status" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
           Saved copy from {new Date(cachedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
-          {' · '}some actions are unavailable offline
+          {' · '}{waiting ? 'loading the latest version…' : 'some actions are unavailable offline'}
         </div>
       )}
       {friendCode && <FriendLinkBanner code={friendCode} returnTo={`/recipe/${recipe.id}?f=${encodeURIComponent(friendCode)}`} />}

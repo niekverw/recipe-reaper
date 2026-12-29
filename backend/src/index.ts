@@ -26,6 +26,7 @@ import { ipBlocker } from './middleware/ipBlocker'
 import { User } from './types/user'
 import passport from './config/passport'
 import { logger } from './utils/logger'
+import { isServedPath } from './utils/servedPaths'
 import { getUploadsDir } from './services/imageService'
 import { sessionCookieSecurity } from './utils/sessionCookie'
 import { getCategorizer, SUPPORTED_LANGUAGES } from 'ingredient-categorizer'
@@ -95,6 +96,36 @@ const notFoundRateLimitMax = parsePositiveInt(
 const sessionMaxAgeDays = parsePositiveInt(process.env.SESSION_MAX_AGE_DAYS, 465)
 const sessionMaxAgeMs = sessionMaxAgeDays * 24 * 60 * 60 * 1000
 
+// Share target. Installed apps with the old manifest still POST shared content here (the current one uses GET).
+// Mounted before CORS and the session on purpose: the OS sends this form with a foreign or "null" Origin, and it
+// only redirects to the app page, so it needs no login and changes nothing.
+const shareTargetLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false })
+// Limits are on the encoded length, so the redirect URL stays well below what servers and proxies accept
+const SHARE_PARAM_LIMITS = { title: 500, url: 2000, text: 8000 }
+
+const shareTargetLocation = (body: Record<string, unknown>): string => {
+  const params = new URLSearchParams()
+  for (const [name, limit] of Object.entries(SHARE_PARAM_LIMITS)) {
+    const value = body[name]
+    if (typeof value !== 'string' || !value) continue
+    const chars = Array.from(value.slice(0, limit)) // by code point, never splitting an emoji
+    while (new URLSearchParams({ [name]: chars.join('') }).toString().length > limit) {
+      chars.length = Math.floor(chars.length * 0.9)
+    }
+    params.set(name, chars.join(''))
+  }
+  const query = params.toString()
+  return query ? `/share-target?${query}` : '/share-target'
+}
+
+app.post('/share-target',
+  shareTargetLimiter,
+  express.urlencoded({ extended: false, limit: '64kb' }),
+  (req: Request, res: Response) => res.redirect(303, shareTargetLocation(req.body ?? {})),
+  // Too large or unreadable: still open the app rather than show an error page
+  (_err: unknown, _req: Request, res: Response, _next: NextFunction) => res.redirect(303, '/share-target')
+)
+
 app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (like mobile apps, curl requests, Postman)
@@ -163,6 +194,9 @@ const conditionalNotFoundLimiter = (req: any, res: any, next: any) => {
     '/favicon-32x32.png',
     '/icon-192.png',
     '/icon-512.png',
+    '/icon-maskable-192.png',
+    '/icon-maskable-512.png',
+    '/apple-touch-icon.png',
     '/icon.svg',
 
     // Netlify config files
@@ -346,66 +380,7 @@ app.use(errorHandler)
 if (true) { // Always apply whitelist - was: process.env.NODE_ENV === 'production'
   app.get(/^\/(?!api|uploads).*/, conditionalNotFoundLimiter, (req, res) => {
     // Only allow legitimate React app routes and static assets
-    const allowedPaths = [
-      // React app routes
-      '/',
-      '/login',
-      '/forgot-password',
-      '/reset-password',
-      '/dashboard',
-      '/auth/callback',
-      '/share-target',
-      '/recipe/',           // Covers /recipe/:id and /recipe/:id/edit
-      '/add-recipe',
-      '/shopping-list',
-      '/settings',
-      '/privacy',
-      '/social',            // Social page
-      '/social/',           // /social/friends/:id
-      '/f/',                // Friend links /f/:code
-
-      // Static assets and PWA files
-      '/assets/',           // Bundled JS/CSS files
-      '/manifest.webmanifest',
-      '/sw.js',
-      '/registerSW.js',
-      '/workbox-',          // Workbox files (starts with)
-
-      // Icons and favicons
-      '/favicon-16x16.png',
-      '/favicon-32x32.png',
-      '/icon-192.png',
-      '/icon-512.png',
-      '/icon.svg',
-
-      // Netlify config files
-      '/_headers',
-      '/_redirects',
-
-      // Extension downloads and other static bundles
-      '/extensions/',
-      '/about'
-    ]
-
-    // Check if path matches any allowed pattern
-    const isAllowed = allowedPaths.some(allowedPath => {
-      let matches = false
-
-      // Special case: root path "/" should only match exactly "/"
-      if (allowedPath === '/') {
-        matches = req.path === '/'
-      } else if (allowedPath.endsWith('/')) {
-        // For directory-like paths, allow startsWith (e.g., /recipe/ matches /recipe/123)
-        matches = req.path.startsWith(allowedPath)
-      } else {
-        // For specific files, require exact match to prevent path traversal
-        matches = req.path === allowedPath
-      }
-
-      return matches
-    })
-
-    if (!isAllowed) {
+    if (!isServedPath(req.path)) {
       logger.debug('Blocked unauthorized path:', req.path)
       return res.status(404).send('Not Found')
     }

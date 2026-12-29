@@ -1,5 +1,7 @@
 import { Household, User } from '../types/user'
 import { ApiError, NetworkError } from '../offline/errors'
+import { GET_TIMEOUT_MS, OUTBOX_TIMEOUT_MS, withTimeout } from '../offline/timeout'
+import { emitRecipeChange } from '../offline/recipeEvents'
 
 const translateScraperErrorMessage = (message: string | undefined | null): string | undefined => {
   if (!message) return message ?? undefined
@@ -205,11 +207,21 @@ export interface ShoppingListRequestOptions {
   idempotencyKey?: string
 }
 
+/** Only keyed (outbox) writes are safe to abort and repeat. */
+const outboxTimeout = (opts?: ShoppingListRequestOptions) => (opts?.idempotencyKey ? OUTBOX_TIMEOUT_MS : undefined)
+
 const idempotencyHeaders = (opts?: ShoppingListRequestOptions): Record<string, string> =>
   opts?.idempotencyKey ? { 'Idempotency-Key': opts.idempotencyKey } : {}
 
 class ApiService {
-  private async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  /** GETs time out by default; writes only when the caller says they are safe to repeat. */
+  private request<T>(endpoint: string, options?: RequestInit, timeoutMs?: number): Promise<T> {
+    const isGet = (options?.method || 'GET') === 'GET'
+    return withTimeout(timeoutMs ?? (isGet ? GET_TIMEOUT_MS : undefined), options?.signal,
+      signal => this.send<T>(endpoint, signal ? { ...options, signal } : options))
+  }
+
+  private async send<T>(endpoint: string, options?: RequestInit): Promise<T> {
     const url = `${API_BASE_URL}${endpoint}`
     const startTime = performance.now()
 
@@ -231,7 +243,7 @@ class ApiService {
       })
     } catch (err) {
       // fetch() only rejects (with a TypeError) when the request never got a response
-      if (err instanceof TypeError) throw new NetworkError(err.message, { cause: err })
+      if (err instanceof TypeError) throw new NetworkError(undefined, { cause: err })
       throw err
     }
 
@@ -314,6 +326,10 @@ class ApiService {
   }
 
   // Recipe CRUD operations
+  async getAuthStatus(): Promise<{ authenticated?: boolean; user?: { id: string } }> {
+    return this.request('/auth/status')
+  }
+
   async getRecipesPage(
     filters: RecipeFilters & { fields?: 'summary'; mine?: boolean } = {}
   ): Promise<{ recipes: Recipe[]; total: number }> {
@@ -359,6 +375,7 @@ class ApiService {
       body: JSON.stringify(data),
     })
 
+    emitRecipeChange()
     return response.recipe
   }
 
@@ -372,6 +389,7 @@ class ApiService {
       body: JSON.stringify(data),
     })
 
+    emitRecipeChange()
     return response.recipe
   }
 
@@ -383,6 +401,7 @@ class ApiService {
     await this.request<void>(`/recipes/${id}`, {
       method: 'DELETE',
     })
+    emitRecipeChange({ deletedId: id })
   }
 
   async getComments(recipeId: string): Promise<RecipeComment[]> {
@@ -525,6 +544,7 @@ class ApiService {
       method: 'POST',
     })
 
+    emitRecipeChange()
     return response
   }
 
@@ -594,10 +614,12 @@ class ApiService {
 
   // Duplicate your own recipe, or save someone else's as a private copy (an existing copy is returned, alreadySaved)
   async copyRecipe(id: string, data: { shareToken?: string } = {}): Promise<{ recipe: Recipe; alreadySaved: boolean }> {
-    return this.request<{ recipe: Recipe; alreadySaved: boolean }>(`/recipes/${id}/copy`, {
+    const response = await this.request<{ recipe: Recipe; alreadySaved: boolean }>(`/recipes/${id}/copy`, {
       method: 'POST',
       body: JSON.stringify(data),
     })
+    emitRecipeChange()
+    return response
   }
 
   // Check if recipe name exists in public recipes
@@ -630,7 +652,7 @@ class ApiService {
       method: 'POST',
       headers: idempotencyHeaders(opts),
       body: JSON.stringify(data)
-    })
+    }, outboxTimeout(opts))
     return result
   }
 
@@ -639,7 +661,7 @@ class ApiService {
       method: 'PUT',
       headers: idempotencyHeaders(opts),
       body: JSON.stringify(data)
-    })
+    }, outboxTimeout(opts))
     return result
   }
 
@@ -647,7 +669,7 @@ class ApiService {
     const result = await this.request<{ message: string }>(`/shopping-list/${id}`, {
       method: 'DELETE',
       headers: idempotencyHeaders(opts)
-    })
+    }, outboxTimeout(opts))
     return result
   }
 

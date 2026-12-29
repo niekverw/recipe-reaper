@@ -116,6 +116,17 @@ export class ShoppingListService {
   }
 
   /**
+   * Lines with the same key may be combined: same normalised unit (none is its own) and same ingredient.
+   * A range ("1-2 cups") has no single amount to add up: no key, always its own row.
+   */
+  private static combineKey(text: string): string | null {
+    const parsed = ingredientParser.parseIngredient(text)[0]
+    if (!parsed || parsed.quantity2) return null
+    const name = parsed.description.toLowerCase().replace(/\s+/g, ' ').trim()
+    return `${parsed.unitOfMeasureID ?? ''}|${name}`
+  }
+
+  /**
    * Attempts to combine quantities from two ingredients
    * Returns the combined ingredient text or null if combination fails
    */
@@ -163,16 +174,19 @@ export class ShoppingListService {
     itemsToAdd: Array<Omit<ShoppingListItem, 'id' | 'createdAt' | 'updatedAt'>>
     itemsToUpdate: Array<{ item: ShoppingListItem; newIngredient: string; newQuantity: string }>
     skippedCount: number
+    /** The existing row behind each skipped duplicate */
+    skippedItems: ShoppingListItem[]
   }> {
     const itemsToAdd: Array<Omit<ShoppingListItem, 'id' | 'createdAt' | 'updatedAt'>> = []
     const itemsToUpdate: Array<{ item: ShoppingListItem; newIngredient: string; newQuantity: string }> = []
     let skippedCount = 0
+    const skippedItems: ShoppingListItem[] = []
 
-    // Group existing items by normalized ingredient text for quick lookup
-    const existingByNormalizedText = new Map<string, ShoppingListItem>()
+    // Group existing items by unit + ingredient: quantities only add up in the same unit
+    const existingByKey = new Map<string, ShoppingListItem>()
     for (const item of existingItems) {
-      const normalized = this.normalizeIngredientText(item.ingredient)
-      existingByNormalizedText.set(normalized, item)
+      const key = this.combineKey(item.ingredient)
+      if (key) existingByKey.set(key, item)
     }
 
     for (const ingredient of ingredients) {
@@ -191,26 +205,27 @@ export class ShoppingListService {
       const categorized = this.categorizeIngredient(scaledIngredient, languages)
 
       // Check if we already have this exact ingredient
-      const normalizedNew = this.normalizeIngredientText(scaledIngredient)
-      const existingItem = existingByNormalizedText.get(normalizedNew)
+      const key = this.combineKey(scaledIngredient)
+      const existingItem = key ? existingByKey.get(key) : undefined
 
-      if (existingItem && parsedIngredient) {
+      if (key && existingItem && parsedIngredient) {
         // Try to combine quantities
         const combinedIngredient = this.combineQuantities(existingItem, parsedIngredient)
 
         if (combinedIngredient && parsedIngredient.quantity) {
           // Update existing item
-          itemsToUpdate.push({
-            item: existingItem,
-            newIngredient: combinedIngredient,
-            newQuantity: (parseFloat(existingItem.quantity || '0') + parsedIngredient.quantity).toString()
-          })
+          const newQuantity = (parseFloat(existingItem.quantity || '0') + parsedIngredient.quantity).toString()
+          itemsToUpdate.push({ item: existingItem, newIngredient: combinedIngredient, newQuantity })
+          // A later line in this request adds to the new total
+          existingByKey.set(key, { ...existingItem, ingredient: combinedIngredient, quantity: newQuantity })
           continue
-        } else {
+        } else if (existingItem.quantity || !parsedIngredient.quantity) {
           // Can't combine quantities, but it's the same ingredient - skip
           skippedCount++
+          skippedItems.push(existingItem)
           continue
         }
+        // Only the new line has a quantity: keep it as its own row
       }
 
       // Add as new item
@@ -231,7 +246,7 @@ export class ShoppingListService {
       itemsToAdd.push(newItem)
     }
 
-    return { itemsToAdd, itemsToUpdate, skippedCount }
+    return { itemsToAdd, itemsToUpdate, skippedCount, skippedItems }
   }
 
   /**

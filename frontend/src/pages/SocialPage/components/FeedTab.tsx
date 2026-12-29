@@ -3,6 +3,7 @@ import { Link, useNavigationType } from 'react-router-dom'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { BookOpenIcon, ChatBubbleLeftIcon, PhotoIcon } from '@heroicons/react/24/outline'
 import AlertBanner from '../../../components/AlertBanner'
+import { OFFLINE_SOCIAL, useOptionalOffline } from '../../../contexts/OfflineContext'
 import { RecipeCard } from '../../../components/RecipeCard'
 import { CommentPhoto } from '../../../components/recipes/CommentPhoto'
 import { CommentText } from '../../../components/recipes/commentEmoji'
@@ -96,6 +97,7 @@ function FeedTab() {
   const friends = useFriends()
   const { invite, isInviting } = useInviteFriends()
   const navigationType = useNavigationType()
+  const isOnline = useOptionalOffline()?.isOnline ?? true
 
   const query = useInfiniteQuery({
     queryKey: queryKeys.feed,
@@ -120,6 +122,7 @@ function FeedTab() {
   }, [query.data])
   const total = query.data?.pages[query.data.pages.length - 1]?.total ?? 0
 
+  if (!isOnline && !query.data) return <AlertBanner variant="info" description={OFFLINE_SOCIAL} />
   if (query.isLoading || friends.isLoading) {
     return <p role="status" className="text-sm text-stone-500 dark:text-stone-400">Gathering the feed…</p>
   }

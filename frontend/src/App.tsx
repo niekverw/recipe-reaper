@@ -86,8 +86,8 @@ function App() {
             <PageTracker />
             <PendingFriendLink />
             <div className="min-h-dvh bg-canvas text-stone-900 dark:text-stone-100">
-              <OfflineIndicator />
               <Navigation />
+              <OfflineIndicator />
               {/* Offset content for fixed mobile header */}
               <main className="pt-16 sm:pt-0">
                 <Suspense fallback={<LoadingScreen message="Loading page..." />}>

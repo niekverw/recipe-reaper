@@ -5,6 +5,7 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { apiService, Recipe, CreateRecipeData, Visibility } from '../../services/api'
 import { ApiError } from '../../offline/errors'
 import { useAuth } from '../../contexts/AuthContext'
+import { useOptionalOffline } from '../../contexts/OfflineContext'
 import { IngredientHelper } from '../../utils/ingredientHelper'
 import { isOurUploadedImage, deleteUploadedImage } from '../../utils/imageUtils'
 import AlertBanner from '../../components/AlertBanner'
@@ -53,6 +54,7 @@ function RecipeFormPage() {
   const location = useLocation()
   const { user, household } = useAuth()
   const isEdit = Boolean(id)
+  const offline = !(useOptionalOffline()?.isOnline ?? true)
 
   const [formData, setFormData] = useState<RecipeFormData>({
     name: '',
@@ -204,11 +206,11 @@ function RecipeFormPage() {
     } else if (location.state?.importUrl) {
       setImportUrl(location.state.importUrl)
       setImportType('url')
-      handleImportUrl(location.state.importUrl)
+      if (!offline) handleImportUrl(location.state.importUrl) // offline: filled in, imported by hand later
     } else if (location.state?.importText) {
       setImportText(location.state.importText)
       setImportType('text')
-      handleImportText(location.state.importText)
+      if (!offline) handleImportText(location.state.importText) // offline: filled in, imported by hand later
     }
   }, [isEdit, id, location.state])
 
@@ -780,6 +782,8 @@ function RecipeFormPage() {
     e.preventDefault()
     setError(null)
 
+    if (offline) return
+
     if (!formData.name.trim()) {
       setError('Recipe name is required')
       return
@@ -987,6 +991,14 @@ function RecipeFormPage() {
         />
       )}
 
+      {offline && (
+        <AlertBanner
+          variant="warning"
+          description={`You're offline. Saving and importing need a connection.${isEdit ? '' : ' Your draft stays on this device.'}`}
+          isCompact
+        />
+      )}
+
       {pendingDraft && (
         <AlertBanner
           variant="info"
@@ -1032,6 +1044,7 @@ function RecipeFormPage() {
 
       {(!isEdit || Boolean(formData.sourceUrl)) && (
         <ImportRecipeCard
+          offline={offline}
           mode={isEdit ? 'reimport' : 'create'}
           importType={importType}
           setImportType={setImportType}
@@ -1110,6 +1123,7 @@ function RecipeFormPage() {
 
         {!canShowFloatingActions && (
           <ActionButtons
+            offline={offline}
             loading={loading}
             isEdit={isEdit}
             onCancel={handleCancel}
@@ -1120,6 +1134,7 @@ function RecipeFormPage() {
       </form>
 
       <BottomActionBar
+        offline={offline}
         loading={loading}
         isEdit={isEdit}
         isFormValid={isFormValid}

@@ -6,6 +6,8 @@ import { useSyncExternalStore } from 'react'
 import { apiService, type ShoppingListItem } from '../services/api'
 import { isNetworkError } from './errors'
 import * as outbox from './outbox'
+import { requestPersistentStorage } from './persist'
+import { scaleIngredient } from '../utils/scaleIngredient'
 import type { OutboxOp } from './db'
 
 /** Pure: overlay pending ops (in seq order) on a server snapshot. */
@@ -18,7 +20,7 @@ export function applyOps(snapshot: ShoppingListItem[], ops: OutboxOp[]): Shoppin
         .map((text, i): ShoppingListItem => ({
           id: ingredients.length === 1 ? op.itemId : `${op.itemId}:${i}`,
           userId: '',
-          ingredient: text,
+          ingredient: scaleIngredient(text, (op.payload.scale as number | undefined) ?? 1),
           recipeId: op.payload.recipeId as string | undefined,
           recipeName: op.payload.recipeName as string | undefined,
           isCompleted: false,
@@ -116,11 +118,33 @@ export function newClientId(): string { return crypto.randomUUID() }
 export function addManualItem(text: string): string {
   const clientId = newClientId()
   outbox.enqueue({ type: 'add', itemId: clientId, payload: { ingredients: [text], clientId } })
+  requestPersistentStorage()
   return clientId
+}
+
+/**
+ * Queue a recipe's ingredients. One op per ingredient: the server only maps a client id to its row for
+ * single-ingredient adds, so ticking or deleting a line before the sync still reaches the right row.
+ */
+export async function addRecipeItems(
+  userId: string, householdId: string | null | undefined,
+  recipe: { id: string; name: string }, ingredients: string[], scale: number,
+): Promise<void> {
+  await outbox.activate(userId, householdId)
+  for (const text of ingredients) {
+    const clientId = newClientId()
+    outbox.enqueue({
+      type: 'add', itemId: clientId,
+      payload: { ingredients: [text], recipeId: recipe.id, recipeName: recipe.name, scale, clientId },
+    })
+  }
+  await outbox.flushPersist()
+  requestPersistentStorage()
 }
 
 export function toggleItem(id: string, isCompleted: boolean) {
   outbox.enqueue({ type: 'toggle', itemId: id, payload: { isCompleted } })
+  requestPersistentStorage()
 }
 
 export function deleteItem(id: string) {

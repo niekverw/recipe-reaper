@@ -7,10 +7,10 @@
  * owner record, so there is no race with ensureOwner on a fresh login.
  */
 import { apiService, type Recipe } from '../services/api'
-import { dbGet, dbSet, recentKey, type RecentRecord } from './db'
+import { dbGet, dbSet, libraryKey, recentKey, type LibraryRecord, type RecentRecord } from './db'
 
 export const MAX_RECENT = 30
-const IMAGE_CACHE = 'recipe-images'
+export const IMAGE_CACHE = 'recipe-images'
 
 export interface CachedRecipe {
   recipe: Recipe
@@ -19,9 +19,9 @@ export interface CachedRecipe {
 
 type Record_ = RecentRecord<Recipe>
 
-// Serialise read-modify-write cycles so concurrent touches don't lose updates.
+// Serialise read-modify-write cycles (recent and library) so concurrent changes don't lose updates.
 let queue: Promise<unknown> = Promise.resolve()
-function exclusive<T>(fn: () => Promise<T>): Promise<T> {
+export function exclusive<T>(fn: () => Promise<T>): Promise<T> {
   const run = queue.then(fn, fn)
   queue = run.catch(() => undefined)
   return run
@@ -33,7 +33,7 @@ async function load(userId: string): Promise<Record_> {
 }
 
 /** Resolve to the URL the <img> requests; only /uploads/ is handled by the SW cache. */
-function resolveUpload(path: string): string | null {
+export function resolveUpload(path: string): string | null {
   try {
     const url = apiService.constructImageUrl(path)
     return new URL(url, location.href).pathname.startsWith('/uploads/') ? url : null
@@ -68,11 +68,15 @@ function prefetchUrlsFor(recipe: Recipe): string[] {
   return [...urls].map(resolveUpload).filter((u): u is string => !!u)
 }
 
-async function deleteFromImageCache(urls: string[]): Promise<void> {
+/** Delete cached images that neither the recent list nor the library still shows. */
+export async function deleteUnusedImages(userId: string, urls: string[]): Promise<void> {
   if (typeof caches === 'undefined' || urls.length === 0) return
   try {
+    const viewed = Object.values((await load(userId)).recipes).map(e => e.recipe)
+    const library = (await dbGet<LibraryRecord<Recipe>>(libraryKey(userId)))?.recipes ?? []
+    const used = new Set([...viewed, ...library].flatMap(imageUrlsFor))
     const cache = await caches.open(IMAGE_CACHE)
-    await Promise.all(urls.map(u => cache.delete(u)))
+    await Promise.all(urls.filter(u => !used.has(u)).map(u => cache.delete(u)))
   } catch { /* ignore */ }
 }
 
@@ -100,12 +104,9 @@ export const recent = {
         delete rec.recipes[id]
       }
       // An updated recipe may have replaced its image; drop the old files.
-      if (previous) {
-        const keep = new Set(imageUrlsFor(recipe))
-        stale.push(...imageUrlsFor(previous).filter(u => !keep.has(u)))
-      }
+      if (previous) stale.push(...imageUrlsFor(previous))
       await dbSet(recentKey(userId), rec)
-      await deleteFromImageCache(stale)
+      await deleteUnusedImages(userId, stale)
       prefetchImages(recipe)
     })
   },
@@ -128,7 +129,7 @@ export const recent = {
       rec.ids = rec.ids.filter(i => i !== id)
       delete rec.recipes[id]
       await dbSet(recentKey(userId), rec)
-      if (entry) await deleteFromImageCache(imageUrlsFor(entry.recipe))
+      if (entry) await deleteUnusedImages(userId, imageUrlsFor(entry.recipe))
     })
   },
 }

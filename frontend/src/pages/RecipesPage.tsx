@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { apiService } from '../services/api'
@@ -23,8 +23,11 @@ import { LoadMoreSentinel } from '../components/recipes/LoadMoreSentinel'
 import { queryKeys } from '../query/keys'
 import { useConfirm } from '../components/ui/ConfirmDialog'
 import { useToast } from '../components/ui/Toast'
-import { RecentlyViewed } from '../components/recipes/RecentlyViewed'
+import { useSavedRecipes } from '../hooks/useSavedRecipes'
 import { useOptionalOffline } from '../contexts/OfflineContext'
+
+/** Offer the saved recipes when loading takes longer than this. */
+const SLOW_LOAD_MS = 3_000
 
 function getPageTitle(scope: RecipeTab, user: User | null) {
   if (!user) return 'Public Recipes'
@@ -61,7 +64,25 @@ function RecipesPage() {
     recipes, total, isLoading, isFetchingNextPage, hasNextPage, isFetchNextPageError, fetchNextPage,
     error: loadError, refetch
   } = useRecipes({ scope, search: searchQuery, tags: selectedTags, sortBy, mine: onlyMine && scope === 'my' })
-  const availableTags = useAvailableTags(scope)
+  const serverTags = useAvailableTags(scope)
+
+  const [isSlow, setIsSlow] = useState(false)
+  useEffect(() => {
+    if (!isLoading) { setIsSlow(false); return }
+    const timer = setTimeout(() => setIsSlow(true), SLOW_LOAD_MS)
+    return () => clearTimeout(timer)
+  }, [isLoading])
+  const slow = isSlow && isLoading
+
+  // Nothing from the server (offline, failed or slow): the same page, with the recipes saved on this device.
+  // Offline the first tab always uses them: a list loaded before can't be searched or scrolled further.
+  const showSaved = !!user && ((!isOnline && scope === 'my') ||
+    (recipes.length === 0 && (!isOnline || slow || (!!loadError && !isLoading))))
+  const saved = useSavedRecipes(user, showSaved, {
+    scope, search: searchQuery, tags: selectedTags, sortBy, mine: onlyMine && scope === 'my'
+  })
+  const savedRecipes = showSaved && !(saved.nothingSaved && recipes.length > 0) ? saved.recipes : null
+  const availableTags = showSaved && serverTags.length === 0 ? saved.tags : serverTags
 
   const [dismissedLoadError, setDismissedLoadError] = useState<string | null>(null)
   const error = loadError && loadError !== dismissedLoadError ? loadError : null
@@ -127,7 +148,7 @@ function RecipesPage() {
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             {user ? (
-              <ScopeTabs scope={scope} count={total} showFriends={hasFriends} onSelect={handleSelectScope} />
+              <ScopeTabs scope={scope} count={savedRecipes ? savedRecipes.length : total} showFriends={hasFriends} onSelect={handleSelectScope} />
             ) : (
               <RecipeCountBadge count={total} />
             )}
@@ -155,7 +176,8 @@ function RecipesPage() {
           </div>
         </div>
 
-        {error && (
+        {/* The offline bar on top already says why there is no fresh data */}
+        {error && isOnline && (
           <AlertBanner
             variant="error"
             description={error}
@@ -168,11 +190,29 @@ function RecipesPage() {
           />
         )}
 
-        {(!isOnline || (loadError && !isLoading && recipes.length === 0)) && (
-          <RecentlyViewed userId={user?.id} reason={isOnline ? 'error' : 'offline'} />
+        {savedRecipes && (
+          <>
+            {isOnline && (
+              <p className="text-sm text-stone-600 dark:text-stone-400">Showing the recipes saved on this device.</p>
+            )}
+            {savedRecipes.length > 0 ? (
+              <RecipeGrid
+                recipes={savedRecipes}
+                viewMode={filters.viewMode}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                onCopy={save}
+                onTagClick={addTag}
+              />
+            ) : (
+              <p className="py-12 text-center text-sm text-stone-500 dark:text-stone-400">
+                {saved.nothingSaved ? 'Nothing saved on this device yet.' : 'No saved recipes match.'}
+              </p>
+            )}
+          </>
         )}
 
-        {!isOnline && recipes.length === 0 ? null : isLoading ? (
+        {savedRecipes || ((!isOnline || (loadError && !isLoading)) && recipes.length === 0) ? null : isLoading ? (
           <RecipesLoading humor={loadingHumor} viewMode={filters.viewMode} />
         ) : recipes.length === 0 ? (
           <RecipesEmptyState

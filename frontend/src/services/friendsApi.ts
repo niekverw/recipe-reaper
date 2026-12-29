@@ -1,4 +1,5 @@
 import { ApiError, NetworkError } from '../offline/errors'
+import { GET_TIMEOUT_MS, withTimeout } from '../offline/timeout'
 import type { Recipe } from './api'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
@@ -33,22 +34,29 @@ export interface FriendRecipes {
   total: number
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  let response: Response
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      credentials: 'include',
-      ...init,
-      headers: init.body ? { 'Content-Type': 'application/json' } : undefined
+function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const isGet = (init.method || 'GET') === 'GET'
+  return withTimeout(isGet ? GET_TIMEOUT_MS : undefined, init.signal, async signal => {
+    let response: Response
+    try {
+      response = await fetch(`${API_BASE_URL}${path}`, {
+        credentials: 'include',
+        ...init,
+        signal,
+        headers: init.body ? { 'Content-Type': 'application/json' } : undefined
+      })
+    } catch (err) {
+      throw new NetworkError(undefined, { cause: err })
+    }
+    const data = await response.json().catch(err => {
+      if (signal?.aborted) throw err
+      return {}
     })
-  } catch (err) {
-    throw new NetworkError(err instanceof Error ? err.message : undefined, { cause: err })
-  }
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    throw new ApiError(data.error?.message || `Something went wrong (${response.status})`, response.status)
-  }
-  return data as T
+    if (!response.ok) {
+      throw new ApiError(data.error?.message || `Something went wrong (${response.status})`, response.status)
+    }
+    return data as T
+  })
 }
 
 const post = <T>(path: string, body?: unknown) =>

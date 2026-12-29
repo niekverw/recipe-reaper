@@ -36,6 +36,7 @@ interface ImportRecipeCardProps {
   isImportingGemini: boolean
   isImportingImage: boolean
   handleImport: () => void
+  offline?: boolean
   handleImportFromTextGemini: () => void
   handleImportFromImage: () => void
   importError: string | null
@@ -78,6 +79,7 @@ const ImportRecipeCard = ({
   isImportingGemini,
   isImportingImage,
   handleImport,
+  offline,
   handleImportFromTextGemini,
   handleImportFromImage,
   importError,
@@ -282,7 +284,7 @@ const ImportRecipeCard = ({
             type="button"
             onClick={() => !isImporting && handleImport()}
             aria-disabled={!canImportFromUrl}
-            disabled={isImporting}
+            disabled={isImporting || offline}
             className={buttonClass({ variant: 'primary', className: 'w-full sm:w-auto sm:self-start' })}
           >
             {isImporting ? (
@@ -320,7 +322,7 @@ const ImportRecipeCard = ({
             <button
               type="button"
               onClick={handleImportFromTextGemini}
-              disabled={isImporting || isImportingGemini || !importText.trim()}
+              disabled={offline || isImporting || isImportingGemini || !importText.trim()}
               className={buttonClass({ variant: 'primary' })}
             >
               {isImportingGemini ? (
@@ -410,7 +412,7 @@ const ImportRecipeCard = ({
           <button
             type="button"
             onClick={handleImportFromImage}
-            disabled={isImportingImage || !importImage}
+            disabled={offline || isImportingImage || !importImage}
             className={buttonClass({ variant: 'primary', fullWidth: true })}
           >
             {isImportingImage ? (

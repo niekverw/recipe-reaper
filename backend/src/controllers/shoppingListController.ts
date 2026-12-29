@@ -204,6 +204,9 @@ export const shoppingListController = {
         const touched = [...addedItems, ...updatedItems]
         if (clientId && ingredients.length === 1 && touched.length === 1) {
           idMap[clientId] = touched[0].id
+        } else if (clientId && ingredients.length === 1 && result.skippedItems.length === 1) {
+          // Skipped as a duplicate: later changes to the client's line belong to the existing row
+          idMap[clientId] = result.skippedItems[0].id
         }
 
         const out = {

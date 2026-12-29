@@ -3,6 +3,7 @@ import { ChevronRightIcon, PencilIcon, UserMinusIcon } from '@heroicons/react/24
 import { Button } from '../../../components/ui/Button'
 import { OneItemMenu } from '../../../components/ui/OneItemMenu'
 import AlertBanner from '../../../components/AlertBanner'
+import { OFFLINE_SOCIAL, useOptionalOffline } from '../../../contexts/OfflineContext'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useFriends } from '../../../hooks/useFriends'
 import { formatMembers } from '../../../services/friendsApi'
@@ -14,6 +15,9 @@ function FriendsTab() {
   const { user } = useAuth()
   const { data, isLoading, isError, error, refetch } = useFriends()
   const removeFriend = useRemoveFriend()
+  const isOnline = useOptionalOffline()?.isOnline ?? true
+
+  if (!isOnline && !data) return <AlertBanner variant="info" description={OFFLINE_SOCIAL} />
 
   return (
     <div className="space-y-6">

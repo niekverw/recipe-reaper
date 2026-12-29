@@ -1,46 +1,40 @@
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+
+const isHttpUrl = (value: string) => /^https?:\/\/\S+$/i.test(value)
+
+/** First http(s) link in a piece of shared text, without the punctuation that follows it. */
+function findUrl(text: string): string | null {
+  let url = /https?:\/\/[^\s<>"]+/i.exec(text)?.[0]
+  if (!url) return null
+  url = url.replace(/[.,;:!?'\]}]+$/, '')
+  // "(see https://x.test/a)": drop the closing bracket, but keep the one in ".../Soup_(food)"
+  while (url.endsWith(')') && url.split(')').length > url.split('(').length) {
+    url = url.slice(0, -1).replace(/[.,;:!?]+$/, '')
+  }
+  return url
+}
+
+/** What to import from the shared fields. Android usually puts the link in `text`. */
+function importStateFor(params: URLSearchParams) {
+  const url = params.get('url')?.trim() ?? ''
+  const text = params.get('text')?.trim() ?? ''
+  const title = params.get('title')?.trim() ?? ''
+
+  const link = isHttpUrl(url) ? url : findUrl(url) ?? findUrl(text) ?? findUrl(title)
+  if (link) return { importUrl: link, importType: 'url' }
+  const rest = text || url
+  return rest ? { importText: rest, importType: 'text' } : undefined
+}
 
 export default function ShareTargetPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
 
   useEffect(() => {
-    // Handle the shared content
-    const handleSharedContent = async () => {
-      try {
-        // Get URL parameters from the share
-        const urlParams = new URLSearchParams(window.location.search)
-        const sharedUrl = urlParams.get('url')
-        const sharedText = urlParams.get('text')
-
-        if (sharedUrl) {
-          // Navigate to add recipe page with the shared URL
-          navigate('/add-recipe', {
-            state: {
-              importUrl: sharedUrl,
-              importType: 'url'
-            }
-          })
-        } else if (sharedText) {
-          // Navigate to add recipe page with the shared text
-          navigate('/add-recipe', {
-            state: {
-              importText: sharedText,
-              importType: 'text'
-            }
-          })
-        } else {
-          // No shared content, just go to add recipe
-          navigate('/add-recipe')
-        }
-      } catch (error) {
-        console.error('Error handling shared content:', error)
-        navigate('/add-recipe')
-      }
-    }
-
-    handleSharedContent()
-  }, [navigate])
+    // replace: going back from the form must not land here and import again
+    navigate('/add-recipe', { replace: true, state: importStateFor(searchParams) })
+  }, [navigate, searchParams])
 
   return (
     <div className="min-h-dvh flex items-center justify-center">
